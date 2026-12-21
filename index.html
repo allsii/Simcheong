@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=deepsea4" />
+    <link rel="stylesheet" href="css/style.css?v=deepsea5" />
 
     <noscript
       ><style>
@@ -322,6 +322,15 @@
             </div>
           </div>
 
+          <!-- 심청 탭에서만 보이는 '젖은 편지' -->
+          <section class="letter-hall" id="simLetters" aria-labelledby="simLettersTitle" hidden>
+            <div class="letter-hall-head">
+              <h3 id="simLettersTitle">젖은 편지</h3>
+              <p>물속 깊은 궁궐까지 흘러든, 심청이 아버지께 띄운 편지들</p>
+            </div>
+            <ul class="letter-list" id="letterList"></ul>
+          </section>
+
           <nav class="scene-foot" aria-label="다음으로">
             <button class="text-btn" type="button" data-go="nations">← 국가</button>
             <button class="text-btn" type="button" data-go="palace">다음 · 수중궁전 →</button>
@@ -467,6 +476,31 @@
       </section>
     </main>
 
+    <!-- 젖은 편지 펼쳐 보기 -->
+    <div
+      class="letter-modal"
+      id="letterModal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="letterModalTitle"
+      hidden
+    >
+      <div class="letter-modal-backdrop" data-letter-close></div>
+      <div class="letter-modal-panel" id="letterModalPanel" role="document" tabindex="-1">
+        <button class="letter-close" id="letterClose" type="button" data-letter-close aria-label="편지 닫기">
+          ×
+        </button>
+        <figure class="letter-paper">
+          <img id="letterModalImg" src="" alt="" draggable="false" />
+        </figure>
+        <div class="letter-reader" id="letterReader">
+          <p class="letter-reader-kicker">젖은 편지 · 아버지께</p>
+          <h2 id="letterModalTitle"></h2>
+          <div class="letter-body" id="letterModalBody"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 하단 물방울 메뉴 -->
     <nav class="dock" id="dock" inert aria-label="주요 메뉴">
       <button type="button" data-go="world">
@@ -490,6 +524,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=deepsea4"></script>
+    <script src="js/app.js?v=deepsea5"></script>
   </body>
 </html>

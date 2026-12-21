@@ -513,7 +513,7 @@
     let x,
       y,
       best = -Infinity;
-    for (let tries = 0; tries < 80; tries++) {
+    for (let tries = 0; tries < 220; tries++) {
       const px = rand(pad, Math.max(pad + 1, fw - pad));
       const py = rand(pad, Math.max(pad + 1, fh - pad));
       const gap = Math.min(...circles.map((c) => Math.hypot(px - c.x, py - c.y) - c.rad - size / 2));
@@ -567,15 +567,42 @@
     );
   }
 
+  // 작은 물방울 크기 3단계 — 아기 기포(8~14px) · 작은 방울(16~24px) · 중간 방울(28~48px)
+  const MINI_TIERS = [
+    [8, 14],
+    [16, 24],
+    [28, 48],
+  ];
+  let miniSizeQueue = [];
+  function hubMiniCount() {
+    return bubbleField.clientWidth < 640 ? 10 : 16;
+  }
+  function planMiniSizes(count) {
+    // 세 단계가 고르게 섞이도록 단계를 한 바퀴씩 돌린 뒤 섞는다
+    const tiers = Array.from({ length: count }, (_, i) => i % MINI_TIERS.length);
+    for (let i = tiers.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [tiers[i], tiers[j]] = [tiers[j], tiers[i]];
+    }
+    return tiers.map((t) => Math.round(rand(MINI_TIERS[t][0], MINI_TIERS[t][1])));
+  }
+  function nextMiniSize() {
+    if (!miniSizeQueue.length) miniSizeQueue = planMiniSizes(hubMiniCount());
+    return miniSizeQueue.shift();
+  }
+
   function addMini(delay = 0) {
-    const size = Math.round(rand(25, 38));
+    const size = nextMiniSize();
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'mini-bubble';
     el.tabIndex = -1;
     el.setAttribute('aria-label', '작은 물방울 터뜨리기');
     el.style.setProperty('--s', size + 'px');
-    el.style.setProperty('--dur', rand(3.4, 5.6).toFixed(2) + 's');
+    // 아기 기포도 손가락으로 누르기 편하도록 투명한 누름 영역을 넓힌다
+    el.style.setProperty('--hit', Math.max(5, Math.round((36 - size) / 2)) + 'px');
+    // 작은 방울일수록 가볍게 빨리 떠오른다
+    el.style.setProperty('--dur', (2.9 + size * 0.045 + rand(0.1, 0.9)).toFixed(2) + 's');
     el.style.setProperty('--d', -rand(0, 4) + 's');
     placeMini(el, size);
     el.addEventListener('click', () => popMiniBubble(el, size));
@@ -591,7 +618,8 @@
     if (currentScene !== 'hub') return;
     hubGeneration++;
     $$('.mini-bubble, .bub-shard', bubbleField).forEach((n) => n.remove());
-    const count = bubbleField.clientWidth < 640 ? 10 : 16;
+    const count = hubMiniCount();
+    miniSizeQueue = planMiniSizes(count);
     for (let i = 0; i < count; i++) addMini(i * 45);
   }
 
@@ -881,6 +909,9 @@
       stagePrev.hidden = true;
       stageNext.hidden = true;
     }
+
+    // '젖은 편지'는 심청 탭을 볼 때만 아래에 함께 보인다
+    simLetters.hidden = !isSim;
   }
 
   charTabs.forEach((tab) => {
@@ -926,6 +957,129 @@
       stepStage(e.key === 'ArrowRight' ? 1 : -1);
       const active = stagePills[curStage];
       if (active) active.focus();
+    }
+  });
+
+  /* ───────────────────────── 3-1. 심청 · 젖은 편지 ───────────────────────── */
+
+  // 여러 통의 편지를 차례로 담아 둘 수 있는 목록 (첫 번째: 삼백 팔십 두 번째 소식)
+  const SIM_LETTERS = [
+    {
+      id: '382',
+      title: '삼백 팔십 두 번째 소식',
+      img: 'assets/simcheong-letter-382.webp',
+      alt: '또박또박 적은 심청의 편지가 담긴 누런 한지 편지지와 붉은 낙관 세 개',
+      body: `아버지, 청입니다.
+삼백 팔십 두 번째 소식을 전합니다.
+
+오늘은 처음으로 글을 써봤읍니다.
+
+혹여나 제가 보낸 편지가 그림이라 글이 없어서 어떻게 답장을 써야할지 몰라 못보내신걸까봐
+열심히 글도 배웠읍니다.
+자헌이 제대로 썼는지도 봐줬읍니다.
+
+저는 잘 지냅니다. 공부도 잘하고 가리는 것도 없고 말도 잘 듣고 지냅니다.
+만나게 되면 아버지의 보물이 얼마나 빛이 나는지 보여드리고 싶읍니다.
+
+아버지
+많이 보고 싶읍니다.
+
+이제는 답장을 주실 수 있을런지요?
+기다리겠읍니다.
+
+기다리는건 익숙하니 천천히 보내주셔도 됩니다.
+
+-심청이 올림`,
+    },
+  ];
+
+  const simLetters = $('#simLetters');
+  const letterList = $('#letterList');
+  const letterModal = $('#letterModal');
+  const letterModalPanel = $('#letterModalPanel');
+  const letterModalImg = $('#letterModalImg');
+  const letterModalTitle = $('#letterModalTitle');
+  const letterModalBody = $('#letterModalBody');
+  const letterClose = $('#letterClose');
+  let lastLetterFocus = null;
+
+  function letterLead(body) {
+    return body
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .join(' ');
+  }
+
+  SIM_LETTERS.forEach((letter) => {
+    const li = document.createElement('li');
+    li.className = 'letter-item';
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'letter-card';
+    card.dataset.letter = letter.id;
+    card.setAttribute('aria-haspopup', 'dialog');
+    card.setAttribute('aria-label', letter.title + ' 편지 펼쳐 보기');
+    const thumb = document.createElement('span');
+    thumb.className = 'letter-thumb';
+    thumb.innerHTML = '<img src="' + letter.img + '" alt="" loading="lazy" decoding="async" />';
+    const meta = document.createElement('span');
+    meta.className = 'letter-meta';
+    meta.innerHTML =
+      '<span class="letter-kicker">심청이 아버지께</span>' +
+      '<strong class="letter-title"></strong>' +
+      '<span class="letter-preview"></span>' +
+      '<span class="letter-open">편지 펼쳐 보기 <i aria-hidden="true">↗</i></span>';
+    meta.querySelector('.letter-title').textContent = letter.title;
+    meta.querySelector('.letter-preview').textContent = letterLead(letter.body);
+    card.append(thumb, meta);
+    card.addEventListener('click', () => openLetter(letter, card));
+    li.appendChild(card);
+    letterList.appendChild(li);
+  });
+
+  function openLetter(letter, trigger) {
+    lastLetterFocus = trigger || document.activeElement;
+    letterModalTitle.textContent = letter.title;
+    letterModalImg.src = letter.img;
+    letterModalImg.alt = letter.alt;
+    letterModalBody.textContent = letter.body;
+    letterModal.hidden = false;
+    document.body.classList.add('letter-open');
+    letterModalPanel.scrollTop = 0;
+    letterClose.focus({ preventScroll: true });
+  }
+
+  function closeLetter() {
+    if (letterModal.hidden) return;
+    letterModal.hidden = true;
+    document.body.classList.remove('letter-open');
+    if (lastLetterFocus && document.contains(lastLetterFocus)) lastLetterFocus.focus({ preventScroll: true });
+  }
+
+  letterModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-letter-close]')) closeLetter();
+  });
+  letterModal.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeLetter();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const focusable = $$('button, [href], [tabindex]:not([tabindex="-1"])', letterModal).filter(
+      (node) => !node.hidden && node.offsetParent !== null,
+    );
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
     }
   });
 
@@ -1698,6 +1852,14 @@
   const HUB_WHALE_SPR = { x: 1066, y: 90, w: 484, h: 182 };
   // 아주 느린 일방향 유영 속도(무대 좌표 px/s): 1672px 무대를 가로지르는 데 약 119초
   const HUB_WHALE_SPEED = 14;
+  // 가슴지느러미가 붙은 어깨 관절 (whale-hub-body.webp / whale-hub-fin.webp 공통 스프라이트 좌표)
+  const HUB_WHALE_SHOULDER = { x: 162, y: 112 };
+  // 꼬리짓 주기(초)와 끝에서의 좌우 흔들림 폭(px)
+  const HUB_WHALE_TAIL_CYCLE = 6.4;
+  const HUB_WHALE_TAIL_AMP = 17;
+  // 가슴지느러미 젓기 주기(초)와 최대 각도(도)
+  const HUB_WHALE_FIN_CYCLE = 8.2;
+  const HUB_WHALE_FIN_ANGLE = 9;
   // 등불 중심 좌표(원본 일러스트 픽셀): 처마·창가·다리·계단·난간의 등불들
   const HUB_LANTERNS = [
     { x: 180, y: 506, r: 62, c: 30, dur: 6.4, delay: -0.8, min: 0.56 },
@@ -1737,11 +1899,13 @@
   }
 
   const hubBgImg = new Image();
-  const hubWhaleImg = new Image();
+  const hubWhaleBodyImg = new Image();
+  const hubWhaleFinImg = new Image();
   const hubMaskImg = new Image();
   let hubBgCanvas = null;
   let hubBgReady = false,
     hubWhaleReady = false,
+    hubWhaleFinReady = false,
     hubMaskReady = false;
   let hubSeaK = 1,
     hubWhaleK = 1;
@@ -1812,18 +1976,47 @@
     ctx.translate(cx, cy);
     ctx.rotate(rot);
     ctx.translate(-cx, -cy);
-    // 몸통을 잘게 나눠 꼬리 쪽으로 갈수록 크게 출렁이는 느린 헤엄 리듬
-    const cols = 30,
+    // 몸통을 잘게 나눠 허리 뒤쪽부터 꼬리 끝으로 갈수록 크게 출렁이는 느린 꼬리짓
+    const flapT = (Math.PI * 2 * t) / HUB_WHALE_TAIL_CYCLE;
+    const tailWave = (u) => {
+      if (reduceMotion) return 0;
+      const grow = Math.pow(Math.max(0, (u - 0.42) / 0.58), 1.35);
+      return Math.sin(flapT - u * 3.4) * HUB_WHALE_TAIL_AMP * grow;
+    };
+    const cols = 34,
       colW = S.w / cols;
     for (let i = 0; i < cols; i++) {
       const u = i / (cols - 1);
-      let sway = 0;
-      if (!reduceMotion) {
-        const grow = Math.pow(Math.max(0, (u - 0.16) / 0.84), 2.1);
-        sway = Math.sin((Math.PI * 2 * t) / 8.5 - u * 3.2) * 4.4 * grow;
-      }
+      const sway = tailWave(u);
       const sw = Math.min(colW + 0.6, S.w - i * colW);
-      ctx.drawImage(hubWhaleImg, i * colW, 0, sw, S.h, bx + i * colW, by + sway, sw, S.h);
+      // 꼬리지느러미(u>0.70)는 꼬리짓에 맞춰 세로로 살짝 줄었다 늘어나며 비틀린다
+      const twist = Math.max(0, (u - 0.7) / 0.3);
+      if (twist > 0) {
+        const squash = 1 - 0.15 * Math.pow(twist, 1.2) * Math.sin(flapT - u * 3.4 + 1.15);
+        ctx.save();
+        ctx.translate(bx + i * colW, by + sway + 30);
+        ctx.scale(1, squash);
+        ctx.drawImage(hubWhaleBodyImg, i * colW, 0, sw, S.h, 0, -30, sw, S.h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(hubWhaleBodyImg, i * colW, 0, sw, S.h, bx + i * colW, by + sway, sw, S.h);
+      }
+    }
+    // 가슴지느러미: 어깨 관절을 축으로 느릿느릿 ±9° 노 젓듯이 움직인다
+    if (hubWhaleFinReady) {
+      const uShoulder = HUB_WHALE_SHOULDER.x / S.w;
+      const finSway = tailWave(uShoulder);
+      const paddle = reduceMotion
+        ? 0
+        : ((HUB_WHALE_FIN_ANGLE * Math.PI) / 180) * Math.sin((Math.PI * 2 * t) / HUB_WHALE_FIN_CYCLE + 0.9);
+      const px = bx + HUB_WHALE_SHOULDER.x;
+      const py = by + finSway + HUB_WHALE_SHOULDER.y;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(paddle);
+      ctx.translate(-px, -py);
+      ctx.drawImage(hubWhaleFinImg, bx, by + finSway, S.w, S.h);
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -1919,11 +2112,16 @@
     if (!reduceMotion && hubFxActive()) drawHubSea(performance.now());
   };
   hubBgImg.src = 'assets/depths-hub.webp';
-  hubWhaleImg.onload = () => {
+  hubWhaleBodyImg.onload = () => {
     hubWhaleReady = true;
     if (reduceMotion || hubFxActive()) drawHubWhale(performance.now());
   };
-  hubWhaleImg.src = 'assets/whale-hub.webp';
+  hubWhaleFinImg.onload = () => {
+    hubWhaleFinReady = true;
+    if (reduceMotion || hubFxActive()) drawHubWhale(performance.now());
+  };
+  hubWhaleBodyImg.src = 'assets/whale-hub-body.webp';
+  hubWhaleFinImg.src = 'assets/whale-hub-fin.webp';
   hubMaskImg.onload = () => {
     hubMaskReady = true;
     if (!reduceMotion && hubFxActive()) drawHubSea(performance.now());
