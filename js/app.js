@@ -7,7 +7,7 @@
 
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
-  const SCENES = ['gate', 'hub', 'world', 'characters', 'palace', 'play'];
+  const SCENES = ['gate', 'hub', 'world', 'characters', 'palace', 'fest', 'play'];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ───────────────────────── 배경: 물방울 & 발광 입자 ───────────────────────── */
@@ -214,26 +214,31 @@
     if (name === 'palace') centerMapOnEnter();
   }
 
-  // 해문 열림
+  // 해문 열림 — 거대한 두 문짝이 좌우로 열리며 뒤편 허브가 드러난다
   const gateBtn = $('#gateBtn');
-  if (gateBtn) {
-    gateBtn.addEventListener('click', () => {
-      if (document.body.classList.contains('gate-opening')) return;
-      gateBtn.disabled = true;
-      document.body.classList.add('gate-opening');
-      const arch = $('.gate-arch');
-      if (arch) {
-        const r = arch.getBoundingClientRect();
-        bigBurst(r.left + r.width / 2, r.top + r.height * 0.45, 34);
-      }
-      const delay = reduceMotion ? 250 : 1450;
-      setTimeout(() => {
-        document.body.classList.remove('gate-opening');
-        gateBtn.disabled = false;
-        setScene('hub', { push: true });
-      }, delay);
-    });
+  const gateWrap = $('.gate-wrap');
+  const gateHub = $('#scene-hub');
+  let gateBusy = false;
+
+  function openGate() {
+    if (gateBusy || document.body.classList.contains('gate-opening')) return;
+    gateBusy = true;
+    if (gateBtn) gateBtn.disabled = true;
+    document.body.classList.add('gate-opening');
+    if (gateHub) gateHub.classList.add('active'); // 문 뒤편의 수중궁전 허브
+    bigBurst(window.innerWidth / 2, window.innerHeight * 0.5, 44);
+    const delay = reduceMotion ? 250 : 1650;
+    setTimeout(() => {
+      gateBusy = false;
+      document.body.classList.remove('gate-opening');
+      if (gateBtn) gateBtn.disabled = false;
+      if (gateHub) gateHub.classList.remove('active');
+      setScene('hub', { push: true });
+    }, delay);
   }
+
+  if (gateBtn) gateBtn.addEventListener('click', openGate);
+  if (gateWrap) gateWrap.addEventListener('click', openGate);
 
   // data-go 버튼 (허브 카드, 하단 독, 이전/다음 버튼)
   document.addEventListener('click', (e) => {
@@ -554,151 +559,151 @@
 
   const ROOMS = [
     {
-      id: 'haemun', name: '이중 해문', zone: 'center', x: 500, y: 920,
+      id: 'haemun', name: '이중 해문', zone: 'center', x: 500, y: 920, kind: 'gate', w: 16.8, double: true,
       pos: '궁전의 맨 남쪽 · 바깥 바다와 맞닿은 곳',
       desc: '바깥 바다와 궁궐을 가르는 두 겹의 해문. 문 밖으로는 수중 시장과 거주구가 펼쳐지고, 이 두 문을 지나야 궁 안으로 들 수 있어요.',
       links: ['jeongjeon']
     },
     {
-      id: 'jeongjeon', name: '정전', zone: 'center', x: 500, y: 760,
+      id: 'jeongjeon', name: '정전', zone: 'center', x: 500, y: 760, kind: 'grand', w: 19.6,
       pos: '중앙 축 · 외전 한가운데',
       desc: '조회와 포상이 열리는 궁의 으뜸 건물. 궁중의 큰 의식이 열리고, 공이 있는 이들에게 상을 내리는 자리입니다.',
       links: ['haemun', 'jungmun', 'suguncheong', 'naeuiwon']
     },
     {
-      id: 'jungmun', name: '중문', zone: 'center', x: 500, y: 620,
+      id: 'jungmun', name: '중문', zone: 'center', x: 500, y: 620, kind: 'gate', w: 10.4,
       pos: '진주마당 남쪽 · 정전 북쪽',
       desc: '궁 안으로 드는 이를 확인하는 문. 출입하는 사람의 이름과 용건을 여기서 살핍니다.',
       links: ['jeongjeon', 'jinju']
     },
     {
-      id: 'jinju', name: '진주마당', zone: 'center', x: 500, y: 480,
+      id: 'jinju', name: '진주마당', zone: 'center', x: 500, y: 480, kind: 'plaza', w: 17.4,
       pos: '중앙 축 한가운데 · 동서 길이 만나는 곳',
       desc: '놀이와 행사가 열리는 넓은 마당. 아이들의 웃음소리와 발소리가 가장 자주 들리는 곳이에요.',
       links: ['jungmun', 'byeoljeon', 'sanho', 'yunseul']
     },
     {
-      id: 'byeoljeon', name: '별전', zone: 'center', x: 500, y: 340,
+      id: 'byeoljeon', name: '별전', zone: 'center', x: 500, y: 340, kind: 'hall', w: 14,
       pos: '진주마당 북쪽 · 내전문 남쪽',
       desc: '내전문 밖에서 보고하고 손님을 맞으며 아이를 돌보는 곳. 안쪽 내전은 왕족만 들어갈 수 있어, 이야기를 주고받는 자리는 대개 이 별전입니다.',
       links: ['jinju', 'naejeonmun', 'daltokki']
     },
     {
-      id: 'naejeonmun', name: '내전문', zone: 'center', x: 500, y: 225,
+      id: 'naejeonmun', name: '내전문', zone: 'center', x: 500, y: 225, kind: 'gate', w: 9.2,
       pos: '별전 북쪽 · 내전으로 드는 문',
       desc: '내전으로 드는 문. 이 문 안쪽은 파도 왕국의 왕족만 들어갈 수 있습니다.',
       links: ['byeoljeon', 'chimjeon']
     },
     {
-      id: 'chimjeon', name: '침전', zone: 'inner', x: 500, y: 115,
+      id: 'chimjeon', name: '침전', zone: 'inner', x: 500, y: 115, kind: 'grand', w: 19,
       pos: '내전 한가운데 · 어서재와 수라헌 사이',
       desc: '황제의 잠자리. 내전의 한가운데에 자리하고, 서쪽 어서재와 동쪽 수라헌과 길로 이어져 있습니다.',
       links: ['naejeonmun', 'eoseojae', 'suraheon']
     },
     {
-      id: 'eoseojae', name: '어서재', zone: 'inner', x: 330, y: 115,
+      id: 'eoseojae', name: '어서재', zone: 'inner', x: 330, y: 115, kind: 'house', w: 11,
       pos: '내전 서쪽 · 침전 서쪽',
       desc: '장계와 해도, 글과 그림을 다루는 작업실. 바다 지도와 문서가 조용히 쌓여 있는 곳입니다.',
       links: ['chimjeon']
     },
     {
-      id: 'suraheon', name: '수라헌', zone: 'inner', x: 670, y: 115,
+      id: 'suraheon', name: '수라헌', zone: 'inner', x: 670, y: 115, kind: 'house', w: 11,
       pos: '내전 동쪽 · 침전 동쪽',
       desc: '황제가 식사하고 차를 마시는 곳. 음식은 문 밖에서 전달받습니다.',
       links: ['chimjeon']
     },
     {
-      id: 'hyeonmujae', name: '현무재', zone: 'outer', x: 160, y: 760,
+      id: 'hyeonmujae', name: '현무재', zone: 'outer', x: 160, y: 760, kind: 'house', w: 10.4,
       pos: '외전 맨 서쪽 · 수군청 옆',
       desc: '장군 배석교의 숙소. 정전 서쪽, 수군청 옆에 자리하고 있습니다.',
       links: ['suguncheong']
     },
     {
-      id: 'suguncheong', name: '수군청', zone: 'outer', x: 330, y: 760,
+      id: 'suguncheong', name: '수군청', zone: 'outer', x: 330, y: 760, kind: 'hall', w: 12.6,
       pos: '외전 서쪽 · 정전 서쪽',
       desc: '군무를 보고 숙직이 서는 곳. 장교들의 짧은 발걸음이 하루 종일 오가는 곳이에요.',
       links: ['hyeonmujae', 'jeongjeon']
     },
     {
-      id: 'naeuiwon', name: '내의원', zone: 'outer', x: 670, y: 760,
+      id: 'naeuiwon', name: '내의원', zone: 'outer', x: 670, y: 760, kind: 'house', w: 11,
       pos: '외전 동쪽 · 정전 동쪽',
       desc: '궁중의 진찰과 약을 맡는 곳. 약초 냄새가 은은히 배어 있습니다.',
       links: ['jeongjeon', 'yeongbingwan']
     },
     {
-      id: 'yeongbingwan', name: '영빈관', zone: 'outer', x: 840, y: 760,
+      id: 'yeongbingwan', name: '영빈관', zone: 'outer', x: 840, y: 760, kind: 'hall', w: 15,
       pos: '외전 맨 동쪽 · 내의원 옆',
       desc: '다른 나라에서 온 사신이 머무는 곳. 손님을 맞이하는 자리가 마련되어 있습니다.',
       links: ['naeuiwon']
     },
     {
-      id: 'geune', name: '그네마당', zone: 'road', x: 140, y: 480,
+      id: 'geune', name: '그네마당', zone: 'road', x: 140, y: 480, kind: 'swing', w: 12.4,
       pos: '동서 길 맨 서쪽 · 산호정원 서쪽',
       desc: '모래밭과 나무 그네가 있는 놀이터. 아이들이 가장 좋아하는 길목입니다.',
       links: ['sanho']
     },
     {
-      id: 'sanho', name: '산호정원', zone: 'road', x: 320, y: 480,
+      id: 'sanho', name: '산호정원', zone: 'road', x: 320, y: 480, kind: 'garden', w: 13.6,
       pos: '동서 길 서쪽 · 진주마당 서쪽',
       desc: '산책하기 좋은 산호 정원. 동서 길의 한가운데이면서, 남서쪽의 연못과 북서쪽의 산호담 모퉁이로도 이어집니다.',
       links: ['geune', 'jinju', 'sanhodam', 'yeonmot']
     },
     {
-      id: 'yunseul', name: '윤슬재', zone: 'road', x: 680, y: 480,
+      id: 'yunseul', name: '윤슬재', zone: 'road', x: 680, y: 480, kind: 'house', w: 11,
       pos: '동서 길 동쪽 · 진주마당 동쪽',
       desc: '주자헌의 숙소. 진주마당 동쪽, 유리회랑으로 가는 길목에 있습니다.',
       links: ['jinju', 'yuri', 'daltokki', 'soban']
     },
     {
-      id: 'yuri', name: '유리회랑', zone: 'road', x: 815, y: 480,
+      id: 'yuri', name: '유리회랑', zone: 'road', x: 815, y: 480, kind: 'corridor', w: 14.4,
       pos: '동서 길 동쪽 · 윤슬재 동쪽',
       desc: '긴 걸상을 두고 고래가 헤엄치는 것을 바라보는 유리 복도. 물빛이 바닥에 일렁입니다.',
       links: ['yunseul', 'baewung']
     },
     {
-      id: 'baewung', name: '배웅창', zone: 'road', x: 938, y: 480,
+      id: 'baewung', name: '배웅창', zone: 'road', x: 938, y: 480, kind: 'window', w: 7.4,
       pos: '유리회랑의 끝',
       desc: '유리회랑 끝에서 편지 상자가 보이는 구간. 달마다 상자가 떠오르는 것을 이곳에서 끝까지 배웅합니다.',
       links: ['yuri']
     },
     {
-      id: 'daltokki', name: '달토끼방', zone: 'east', x: 695, y: 340,
+      id: 'daltokki', name: '달토끼방', zone: 'east', x: 695, y: 340, kind: 'house', w: 11.4, special: 'moon',
       pos: '별전 동쪽 · 윤슬재 위쪽',
       desc: '심청이 머무는 방. 낮은 요와 따뜻한 물로 씻는 자리, 물고기가 보이는 낮은 창이 있습니다. 자라면서 책상과 옷궤가 놓였어요.',
       links: ['byeoljeon', 'yunseul']
     },
     {
-      id: 'soban', name: '소반채', zone: 'east', x: 835, y: 600,
+      id: 'soban', name: '소반채', zone: 'east', x: 835, y: 600, kind: 'annex', w: 8.6,
       pos: '윤슬재 동쪽 · 수라간 옆',
       desc: '심청과 궁인들이 함께 밥과 간식을 먹는 곳입니다.',
       links: ['yunseul', 'suragan']
     },
     {
-      id: 'suragan', name: '수라간', zone: 'east', x: 940, y: 600,
+      id: 'suragan', name: '수라간', zone: 'east', x: 940, y: 600, kind: 'annex', w: 8.6, steam: true,
       pos: '동쪽 맨 끝 · 소반채 옆',
       desc: '음식을 만들고 차리는 조리간. 따뜻한 김이 늘 피어 있습니다.',
       links: ['soban']
     },
     {
-      id: 'sanhodam', name: '산호담 모퉁이', zone: 'west', x: 140, y: 330,
+      id: 'sanhodam', name: '산호담 모퉁이', zone: 'west', x: 140, y: 330, kind: 'wall', w: 12.4,
       pos: '큰길에서 잘 보이지 않는 궁궐 구석',
       desc: '큰길에서는 잘 보이지 않는 궁궐의 구석. 약과를 나눠 먹기 좋은 자리이고, 가까이 오는 발소리는 또렷이 들립니다.',
       links: ['sanho']
     },
     {
-      id: 'yeonmot', name: '연못', zone: 'west', x: 120, y: 595,
+      id: 'yeonmot', name: '연못', zone: 'west', x: 120, y: 595, kind: 'pond', w: 12.8,
       pos: '산호정원 남서쪽',
       desc: '산호정원 서쪽의 연못. 돌다리를 건너면 물빛정이 나옵니다.',
       links: ['sanho', 'mulbit']
     },
     {
-      id: 'mulbit', name: '물빛정', zone: 'west', x: 255, y: 690,
+      id: 'mulbit', name: '물빛정', zone: 'west', x: 255, y: 690, kind: 'pavilion', w: 8.2,
       pos: '연못가 돌다리를 건넌 곳',
       desc: '연못가 돌다리를 건너 도착하는 정자. 낮잠을 자거나 차를 마시기 좋습니다.',
       links: ['yeonmot']
     },
     {
-      id: 'secret', name: '산호담 모퉁이 너머…?', zone: 'secret', x: 62, y: 250, secret: true,
+      id: 'secret', name: '산호담 모퉁이 너머…?', zone: 'secret', x: 62, y: 250, kind: 'secret', w: 9, secret: true,
       pos: '산호담 모퉁이 너머…?',
       desc: '산호담 모퉁이를 지나면 큰길에서는 보이지 않는 무언가가 더 있다는 이야기. 그곳에 무엇이 있는지는 아무도 말해 주지 않아요.',
       links: ['sanhodam']
@@ -711,6 +716,455 @@
   const roomPanel = $('#roomPanel');
   const SVG_NS = 'http://www.w3.org/2000/svg';
   let activeRoom = null;
+
+  /* ── 규모·성격별 궁궐 건물 그림 (SVG) ── */
+
+  const BLD_VB = {
+    grand: [200, 150], hall: [160, 120], house: [120, 90], annex: [100, 70], gate: [140, 100],
+    corridor: [240, 70], window: [90, 90], plaza: [180, 150], garden: [170, 120], swing: [150, 110],
+    pond: [160, 110], pavilion: [110, 110], wall: [160, 110], secret: [110, 64]
+  };
+
+  function tileLines(n, xt0, xt1, xb0, xb1, yt, yb, ctrl) {
+    let s = '';
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const xt = xt0 + (xt1 - xt0) * t;
+      const xb = xb0 + (xb1 - xb0) * t;
+      const cx = xt + ctrl * (xb - xt);
+      const cy = yt + 0.5 * (yb - yt);
+      s += '<path d="M' + xt.toFixed(1) + ' ' + (yt - 5).toFixed(1) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + xb.toFixed(1) + ' ' + (yb + 3).toFixed(1) + '"/>';
+    }
+    return s;
+  }
+  function eaveDots(n, x0, x1, yFn, r) {
+    let s = '';
+    for (let i = 0; i < n; i++) {
+      const x = x0 + (x1 - x0) * (i / (n - 1));
+      s += '<circle cx="' + x.toFixed(1) + '" cy="' + yFn(x).toFixed(1) + '" r="' + r + '"/>';
+    }
+    return s;
+  }
+  function roofGrads(u, silver) {
+    const a = silver ? ['#86acd9', '#315e8a', '#142c4a'] : ['#2f8398', '#134d63', '#062436'];
+    const g = silver ? ['#f6faff', '#c9d8ef', '#8296b6'] : ['#fbecc0', '#dcb36a', '#8d6a2e'];
+    return '<linearGradient id="' + u + 'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a[0] + '"/><stop offset=".5" stop-color="' + a[1] + '"/><stop offset="1" stop-color="' + a[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + g[0] + '"/><stop offset=".55" stop-color="' + g[1] + '"/><stop offset="1" stop-color="' + g[2] + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + (silver ? '#3a6491' : '#1a6379') + '"/><stop offset="1" stop-color="' + (silver ? '#162f4d' : '#082a3c') + '"/></linearGradient>' +
+      '<linearGradient id="' + u + 'd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + (silver ? '#dfe9f8' : '#e9c06c') + '"/><stop offset=".5" stop-color="' + (silver ? '#a9bddb' : '#c9963f') + '"/><stop offset="1" stop-color="' + (silver ? '#6e83a5' : '#8a5f22') + '"/></linearGradient>';
+  }
+  function dancheong(x, y, w, h) {
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#17645d" stroke="#c9a15a" stroke-width=".8"/>' +
+      '<path d="M' + x + ' ' + (y + h * 0.4).toFixed(1) + ' H' + (x + w) + '" stroke="#e8c77a" stroke-width="' + (h * 0.36).toFixed(1) + '" stroke-dasharray="3 4" opacity=".85"/>' +
+      '<path d="M' + x + ' ' + (y + h * 0.4).toFixed(1) + ' H' + (x + w) + '" stroke="#a33a2a" stroke-width="' + (h * 0.36).toFixed(1) + '" stroke-dasharray="3 4" stroke-dashoffset="3.5" opacity=".85"/>';
+  }
+
+  function bldGrand(u) {
+    const roofP = 'M4 90 C 24 74 46 58 64 46 L 136 46 C 154 58 176 74 196 90 C 160 84 122 82 100 82 C 78 82 40 84 4 90 Z';
+    const roofU = 'M48 46 C 60 36 70 28 80 24 L 120 24 C 130 28 140 36 152 46 C 130 52 116 54 100 54 C 84 54 70 52 48 46 Z';
+    const eaveLow = x => 82 + 8 * Math.pow((x - 100) / 96, 2);
+    const eaveUp = x => 50 + 4 * Math.pow((x - 100) / 52, 2);
+    let s = '<svg class="bld" viewBox="0 0 200 150" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath><clipPath id="' + u + 'c2"><path d="' + roofU + '"/></clipPath></defs>';
+    s += '<ellipse cx="100" cy="140" rx="96" ry="9" fill="var(--zc)" opacity=".14"/>';
+    // platform & steps
+    s += '<rect x="8" y="128" width="184" height="16" rx="2" fill="#12394c" stroke="#c9a15a" stroke-width="1"/>';
+    s += '<path d="M8 128 H192" stroke="#f0d794" stroke-width="1.4" opacity=".85"/>';
+    s += '<path d="M86 128 h28 v16 h-28 z" fill="#1d4e64" stroke="#c9a15a" stroke-width=".8"/>';
+    s += '<path d="M86 134 h28 M86 139.5 h28" stroke="#c9a15a" stroke-width=".8" opacity=".7"/>';
+    // body
+    s += '<rect x="30" y="88" width="140" height="42" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width="1"/>';
+    for (const x of [34, 57, 80, 103, 126, 149]) s += '<rect x="' + x + '" y="88" width="5" height="42" fill="url(#' + u + 'd)" stroke="#5c431c" stroke-width=".6"/>';
+    for (const x of [43, 66, 89, 112, 135]) {
+      s += '<rect x="' + x + '" y="97" width="16" height="25" fill="#06202f" stroke="#e8c77a" stroke-width=".9"/>';
+      s += '<path d="M' + (x + 8) + ' 97 V122 M' + x + ' 106 H' + (x + 16) + ' M' + x + ' 113.5 H' + (x + 16) + '" stroke="#e8c77a" stroke-width=".55" opacity=".8"/>';
+    }
+    // dancheong
+    s += dancheong(26, 82, 148, 9);
+    // lower roof
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="40" width="200" height="60" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width="1.1" stroke-linecap="round" opacity=".9">' + tileLines(12, 64, 136, 12, 188, 46, 86, .62) + '</g>';
+    s += '<rect x="0" y="40" width="200" height="60" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.6" stroke-linejoin="round"/>';
+    s += '<path d="M4 90 C 40 84 78 82 100 82 C 122 82 160 84 196 90" fill="none" stroke="url(#' + u + 'g)" stroke-width="2.6" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5">' + eaveDots(9, 16, 184, x => eaveLow(x) - 1, 2.5) + '</g>';
+    // upper roof
+    s += '<g clip-path="url(#' + u + 'c2)"><rect x="40" y="20" width="120" height="40" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".9" stroke-linecap="round" opacity=".9">' + tileLines(8, 80, 120, 56, 144, 24, 50, .6) + '</g></g>';
+    s += '<path d="' + roofU + '" fill="none" stroke="#e8c77a" stroke-width="1.3" stroke-linejoin="round"/>';
+    s += '<path d="M48 46 C 70 52 84 54 100 54 C 116 54 130 52 152 46" fill="none" stroke="url(#' + u + 'g)" stroke-width="2.2" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".4">' + eaveDots(6, 60, 140, x => eaveUp(x) - 1, 1.9) + '</g>';
+    // ridge & chimi
+    s += '<rect x="76" y="18" width="48" height="9" rx="3" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".8"/>';
+    s += '<path d="M76 27 C 68 25 62 20 59 12 C 67 16 73 18 80 19 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".6"/>';
+    s += '<path d="M124 27 C 132 25 138 20 141 12 C 133 16 127 18 120 19 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".6"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldHall(u) {
+    const roofP = 'M2 72 C 18 58 36 44 52 32 L 108 32 C 124 44 142 58 158 72 C 128 66 100 64 80 64 C 60 64 32 66 2 72 Z';
+    const eave = x => 64 + 8 * Math.pow((x - 80) / 78, 2);
+    let s = '<svg class="bld" viewBox="0 0 160 120" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="80" cy="113" rx="76" ry="7" fill="var(--zc)" opacity=".14"/>';
+    s += '<rect x="8" y="104" width="144" height="12" rx="2" fill="#12394c" stroke="#c9a15a" stroke-width=".9"/>';
+    s += '<path d="M8 104 H152" stroke="#f0d794" stroke-width="1.2" opacity=".8"/>';
+    s += '<path d="M70 104 h20 v12 h-20 z" fill="#1d4e64" stroke="#c9a15a" stroke-width=".7"/>';
+    s += '<rect x="24" y="64" width="112" height="42" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width=".9"/>';
+    for (const x of [28, 61, 94, 127]) s += '<rect x="' + x + '" y="66" width="5" height="40" fill="url(#' + u + 'd)" stroke="#5c431c" stroke-width=".5"/>';
+    for (const x of [38, 70, 102]) {
+      s += '<rect x="' + x + '" y="76" width="20" height="24" fill="#06202f" stroke="#e8c77a" stroke-width=".8"/>';
+      s += '<path d="M' + (x + 10) + ' 76 V100 M' + x + ' 88 H' + (x + 20) + '" stroke="#e8c77a" stroke-width=".5" opacity=".8"/>';
+    }
+    s += dancheong(20, 62, 120, 8);
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="26" width="160" height="50" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width="1" stroke-linecap="round" opacity=".9">' + tileLines(10, 52, 108, 8, 152, 32, 66, .62) + '</g>';
+    s += '<rect x="0" y="26" width="160" height="50" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.4" stroke-linejoin="round"/>';
+    s += '<path d="M2 72 C 32 66 60 64 80 64 C 100 64 128 66 158 72" fill="none" stroke="url(#' + u + 'g)" stroke-width="2.3" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".45">' + eaveDots(7, 14, 146, x => eave(x) - 1, 2.1) + '</g>';
+    s += '<rect x="50" y="26" width="60" height="8" rx="3" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".7"/>';
+    s += '<path d="M50 34 C 44 32 40 28 38 22 C 44 25 48 27 53 27 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '<path d="M110 34 C 116 32 120 28 122 22 C 116 25 112 27 107 27 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldHouse(u, opt) {
+    opt = opt || {};
+    const silver = !!opt.silver;
+    const roofP = 'M2 56 C 14 46 28 34 40 26 L 80 26 C 92 34 106 46 118 56 C 94 50 72 48 60 48 C 48 48 26 50 2 56 Z';
+    const eave = x => 48 + 8 * Math.pow((x - 60) / 58, 2);
+    const line = silver ? '#4a6f9c' : '#3b93a8';
+    let s = '<svg class="bld" viewBox="0 0 120 90" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, silver);
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="60" cy="84" rx="56" ry="6" fill="var(--zc)" opacity=".14"/>';
+    s += '<rect x="6" y="78" width="108" height="9" rx="2" fill="#12394c" stroke="#c9a15a" stroke-width=".8"/>';
+    s += '<path d="M6 78 H114" stroke="#f0d794" stroke-width="1" opacity=".8"/>';
+    s += '<rect x="20" y="52" width="80" height="28" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width=".8"/>';
+    for (const x of [23, 57, 93]) s += '<rect x="' + x + '" y="53" width="4" height="27" fill="url(#' + u + 'd)" stroke="#5c431c" stroke-width=".4"/>';
+    for (const x of [31, 68]) {
+      s += '<rect x="' + x + '" y="58" width="20" height="16" fill="#06202f" stroke="#e8c77a" stroke-width=".7"/>';
+      s += '<path d="M' + (x + 10) + ' 58 V74 M' + x + ' 66 H' + (x + 20) + '" stroke="#e8c77a" stroke-width=".45" opacity=".8"/>';
+    }
+    s += dancheong(16, 48, 88, 7);
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="22" width="120" height="38" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="' + line + '" stroke-width=".9" stroke-linecap="round" opacity=".9">' + tileLines(8, 40, 80, 8, 112, 26, 50, .62) + '</g>';
+    s += '<rect x="0" y="22" width="120" height="38" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.3" stroke-linejoin="round"/>';
+    s += '<path d="M2 56 C 26 50 48 48 60 48 C 72 48 94 50 118 56" fill="none" stroke="url(#' + u + 'g)" stroke-width="2" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".4">' + eaveDots(6, 14, 106, x => eave(x) - 1, 1.8) + '</g>';
+    s += '<rect x="38" y="20" width="44" height="7" rx="3" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".6"/>';
+    if (silver) {
+      // 초승달과 토끼
+      s += '<path d="M99 4 A 9.5 9.5 0 1 0 112 19 A 7.4 7.4 0 1 1 99 4 Z" fill="#f6faff" stroke="#8296b6" stroke-width=".7"/>';
+      s += '<g stroke="#7f93b4" stroke-width=".7">';
+      s += '<ellipse cx="15.5" cy="15" rx="2" ry="6" fill="#f6faff" transform="rotate(-14 15.5 15)"/>';
+      s += '<ellipse cx="21" cy="14.5" rx="2" ry="6" fill="#f6faff" transform="rotate(10 21 14.5)"/>';
+      s += '<circle cx="18" cy="23" r="5" fill="#f6faff"/>';
+      s += '</g>';
+      s += '<circle cx="16.4" cy="22.6" r=".9" fill="#315e8a"/><circle cx="19.8" cy="22.6" r=".9" fill="#315e8a"/>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function bldAnnex(u, opt) {
+    opt = opt || {};
+    const roofP = 'M2 44 C 12 36 24 26 34 20 L 66 20 C 76 26 88 36 98 44 C 78 39 60 37 50 37 C 40 37 22 39 2 44 Z';
+    const eave = x => 37 + 7 * Math.pow((x - 50) / 48, 2);
+    let s = '<svg class="bld" viewBox="0 0 100 70" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="50" cy="65" rx="46" ry="5" fill="var(--zc)" opacity=".14"/>';
+    s += '<rect x="5" y="60" width="90" height="7" rx="1.5" fill="#12394c" stroke="#c9a15a" stroke-width=".7"/>';
+    s += '<rect x="18" y="42" width="64" height="20" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width=".7"/>';
+    for (const x of [21, 48, 77]) s += '<rect x="' + x + '" y="43" width="3.5" height="19" fill="url(#' + u + 'd)"/>';
+    for (const x of [27, 56]) s += '<rect x="' + x + '" y="47" width="17" height="11" fill="#06202f" stroke="#e8c77a" stroke-width=".6"/>';
+    s += dancheong(14, 39, 72, 6);
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="16" width="100" height="32" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".8" stroke-linecap="round" opacity=".9">' + tileLines(6, 34, 66, 8, 92, 20, 40, .62) + '</g>';
+    s += '<rect x="0" y="16" width="100" height="32" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.2" stroke-linejoin="round"/>';
+    s += '<path d="M2 44 C 22 39 40 37 50 37 C 60 37 78 39 98 44" fill="none" stroke="url(#' + u + 'g)" stroke-width="1.8" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".35">' + eaveDots(5, 12, 88, x => eave(x) - 1, 1.6) + '</g>';
+    s += '<rect x="32" y="15" width="36" height="6" rx="2.5" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    if (opt.steam) {
+      s += '<g fill="none" stroke="#dff3ee" stroke-width="2" stroke-linecap="round" opacity=".62">';
+      s += '<path d="M36 13 C 31 9 39 6 35 1"/><path d="M50 11 C 45 7 53 4 49 -1"/><path d="M64 13 C 59 9 67 6 63 1"/>';
+      s += '</g>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  function bldGate(u, opt) {
+    opt = opt || {};
+    const roofP = 'M2 42 C 16 32 34 20 48 14 L 92 14 C 106 20 124 32 138 42 C 110 36 84 34 70 34 C 56 34 30 36 2 42 Z';
+    const eave = x => 34 + 8 * Math.pow((x - 70) / 68, 2);
+    let s = '<svg class="bld" viewBox="0 0 140 100" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="70" cy="93" rx="66" ry="6" fill="var(--zc)" opacity=".14"/>';
+    s += '<rect x="4" y="82" width="132" height="14" rx="1.5" fill="#1b4256" stroke="#c9a15a" stroke-width=".9"/>';
+    s += '<path d="M4 89 H136" stroke="#c9a15a" stroke-width=".6" opacity=".6"/>';
+    s += '<path d="M30 82 V96 M56 82 V96 M84 82 V96 M110 82 V96" stroke="#c9a15a" stroke-width=".6" opacity=".45"/>';
+    s += '<rect x="12" y="44" width="116" height="40" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width=".9"/>';
+    s += '<rect x="14" y="46" width="5" height="38" fill="url(#' + u + 'd)"/>';
+    s += '<rect x="121" y="46" width="5" height="38" fill="url(#' + u + 'd)"/>';
+    const arch = (ax) => {
+      let a = '<path d="M' + ax + ' 84 V65 A16 16 0 0 1 ' + (ax + 32) + ' 65 V84 Z" fill="#04141f" stroke="#f0d794" stroke-width="1.6"/>';
+      a += '<rect x="' + (ax + 3) + '" y="69" width="12" height="15" fill="#0f3f55" stroke="#c9a15a" stroke-width=".7"/>';
+      a += '<rect x="' + (ax + 17) + '" y="69" width="12" height="15" fill="#0f3f55" stroke="#c9a15a" stroke-width=".7"/>';
+      a += '<circle cx="' + (ax + 16) + '" cy="77" r="3.4" fill="#f7e2a6" opacity=".9"/>';
+      return a;
+    };
+    if (opt.double) {
+      s += arch(30) + arch(78);
+    } else {
+      s += arch(54);
+    }
+    s += dancheong(8, 39, 124, 8);
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="8" width="140" height="38" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".9" stroke-linecap="round" opacity=".9">' + tileLines(8, 48, 92, 8, 132, 14, 38, .62) + '</g>';
+    s += '<rect x="0" y="8" width="140" height="38" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.3" stroke-linejoin="round"/>';
+    s += '<path d="M2 42 C 30 36 56 34 70 34 C 84 34 110 36 138 42" fill="none" stroke="url(#' + u + 'g)" stroke-width="2.1" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".4">' + eaveDots(7, 14, 126, x => eave(x) - 1, 1.9) + '</g>';
+    s += '<rect x="46" y="8" width="48" height="8" rx="3" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".7"/>';
+    s += '<path d="M46 16 C 40 14 36 10 34 4 C 40 7 44 9 49 9 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '<path d="M94 16 C 100 14 104 10 106 4 C 100 7 96 9 91 9 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldCorridor(u) {
+    const roofP = 'M2 42 C 14 32 28 22 42 16 L 198 16 C 212 22 226 32 238 42 C 200 34 160 32 120 32 C 80 32 40 34 2 42 Z';
+    const eave = x => 32 + 10 * Math.pow((x - 120) / 118, 2);
+    let s = '<svg class="bld" viewBox="0 0 240 70" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<linearGradient id="' + u + 'gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f2f2"/><stop offset=".55" stop-color="#4aa5b8"/><stop offset="1" stop-color="#155a72"/></linearGradient>';
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="120" cy="66" rx="114" ry="4" fill="var(--zc)" opacity=".14"/>';
+    s += '<rect x="4" y="58" width="232" height="8" rx="1.5" fill="#12394c" stroke="#c9a15a" stroke-width=".8"/>';
+    s += '<rect x="14" y="44" width="212" height="15" fill="url(#' + u + 'gl)" stroke="#c9a15a" stroke-width=".9" opacity=".92"/>';
+    s += '<path d="M22 57 L44 46 M52 57 L74 46 M92 57 L114 46 M132 57 L154 46 M172 57 L194 46" stroke="#eafcfa" stroke-width="1.2" opacity=".4"/>';
+    for (let i = 0; i < 9; i++) {
+      const x = 15.5 + i * 26.1;
+      s += '<rect x="' + (x - 1.7).toFixed(1) + '" y="43" width="3.4" height="17" fill="url(#' + u + 'd)"/>';
+    }
+    s += dancheong(10, 39, 220, 5);
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="10" width="240" height="34" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".9" stroke-linecap="round" opacity=".9">' + tileLines(18, 42, 198, 8, 232, 16, 36, .66) + '</g>';
+    s += '<rect x="0" y="10" width="240" height="34" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.3" stroke-linejoin="round"/>';
+    s += '<path d="M2 42 C 40 34 80 32 120 32 C 160 32 200 34 238 42" fill="none" stroke="url(#' + u + 'g)" stroke-width="2.1" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".4">' + eaveDots(14, 14, 226, x => eave(x) - 1, 1.8) + '</g>';
+    s += '<rect x="58" y="10" width="124" height="7" rx="3" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".6"/>';
+    s += '<path d="M58 17 C 50 15 44 10 42 4 C 50 8 54 10 62 10 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '<path d="M182 17 C 190 15 196 10 198 4 C 190 8 186 10 178 10 Z" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldWindow(u) {
+    const roofP = 'M4 44 C 16 34 26 24 34 18 L 56 18 C 64 24 74 34 86 44 C 66 38 54 36 45 36 C 36 36 24 38 4 44 Z';
+    const eave = x => 36 + 8 * Math.pow((x - 45) / 42, 2);
+    let s = '<svg class="bld" viewBox="0 0 90 90" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<linearGradient id="' + u + 'gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6faf7"/><stop offset=".5" stop-color="#54b3c4"/><stop offset="1" stop-color="#12536a"/></linearGradient>';
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="45" cy="86" rx="40" ry="5" fill="var(--zc)" opacity=".16"/>';
+    s += '<rect x="18" y="44" width="54" height="38" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width=".9"/>';
+    s += '<circle cx="45" cy="58" r="21" fill="url(#' + u + 'gl)" stroke="#f0d794" stroke-width="2.6"/>';
+    s += '<circle cx="45" cy="58" r="21" fill="none" stroke="#f7e2a6" stroke-width=".8" opacity=".8"/>';
+    s += '<path d="M45 37 V79 M24 58 H66" stroke="#0b3547" stroke-width="1.4" opacity=".7"/>';
+    s += '<circle cx="45" cy="58" r="12" fill="none" stroke="#0b3547" stroke-width="1.1" opacity=".6"/>';
+    s += '<circle cx="40" cy="51" r="4" fill="#fff" opacity=".65"/>';
+    s += '<rect x="10" y="80" width="70" height="8" rx="1.5" fill="#12394c" stroke="#c9a15a" stroke-width=".8"/>';
+    s += '<path d="M38 80 h14 v8 h-14 z" fill="#1d4e64" stroke="#c9a15a" stroke-width=".6"/>';
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="0" y="12" width="90" height="34" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".8" stroke-linecap="round" opacity=".9">' + tileLines(6, 34, 56, 10, 80, 18, 40, .62) + '</g>';
+    s += '<rect x="0" y="12" width="90" height="34" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.2" stroke-linejoin="round"/>';
+    s += '<path d="M4 44 C 24 38 36 36 45 36 C 54 36 66 38 86 44" fill="none" stroke="url(#' + u + 'g)" stroke-width="1.9" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".35">' + eaveDots(5, 12, 78, x => eave(x) - 1, 1.7) + '</g>';
+    s += '<rect x="32" y="12" width="26" height="6.5" rx="2.5" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".5"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldPlaza(u) {
+    const cx = 90, cy = 75;
+    const ring = (R) => {
+      const pts = [];
+      for (let k = 0; k < 8; k++) {
+        const a = Math.PI / 8 + k * Math.PI / 4;
+        pts.push((cx + R * Math.cos(a)).toFixed(1) + ',' + (cy + R * Math.sin(a)).toFixed(1));
+      }
+      return pts.join(' ');
+    };
+    let s = '<svg class="bld" viewBox="0 0 180 150" focusable="false" aria-hidden="true"><defs>';
+    s += '<radialGradient id="' + u + 'p" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f7e2a6" stop-opacity=".34"/><stop offset=".55" stop-color="#6fd6b8" stop-opacity=".16"/><stop offset="1" stop-color="#6fd6b8" stop-opacity=".05"/></radialGradient></defs>';
+    s += '<polygon points="' + ring(74) + '" fill="url(#' + u + 'p)" stroke="#f7e6c0" stroke-width="2.2" stroke-linejoin="round"/>';
+    s += '<polygon points="' + ring(62) + '" fill="none" stroke="#f7e6c0" stroke-width="1" stroke-dasharray="4 4" opacity=".7"/>';
+    for (let k = 0; k < 8; k++) {
+      const a = Math.PI / 8 + k * Math.PI / 4;
+      const x = cx + 74 * Math.cos(a), y = cy + 74 * Math.sin(a);
+      s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#f7e6c0" stroke-width=".8" opacity=".2"/>';
+      s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.4" fill="#f7e2a6" stroke="#8d6a2e" stroke-width=".6"/>';
+    }
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="40" fill="none" stroke="#f7e6c0" stroke-width="1" opacity=".38"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="26" fill="none" stroke="#6fd6b8" stroke-width="1" opacity=".4" stroke-dasharray="2 5"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="15" fill="#f7e2a6" opacity=".95"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="9" fill="#fffdf2"/>';
+    s += '<circle cx="' + (cx - 4) + '" cy="' + (cy - 4) + '" r="3" fill="#fff"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldGarden(u) {
+    const blob = 'M18 68 C 10 38 40 16 80 14 C 118 12 152 26 158 56 C 162 86 132 106 94 108 C 54 110 24 98 18 68 Z';
+    const coral = (x, y, k, col) => {
+      let c = '<g stroke="' + col + '" stroke-width="' + (2.4 * k).toFixed(1) + '" stroke-linecap="round" fill="none">';
+      c += '<path d="M' + x + ' ' + y + ' C' + (x - 2 * k) + ' ' + (y - 10 * k) + ' ' + (x - 8 * k) + ' ' + (y - 22 * k) + ' ' + (x - 4 * k) + ' ' + (y - 34 * k) + '"/>';
+      c += '<path d="M' + (x - 1 * k) + ' ' + (y - 14 * k) + ' C' + (x + 6 * k) + ' ' + (y - 18 * k) + ' ' + (x + 9 * k) + ' ' + (y - 26 * k) + ' ' + (x + 15 * k) + ' ' + (y - 28 * k) + '"/>';
+      c += '<path d="M' + (x - 5 * k) + ' ' + (y - 24 * k) + ' C' + (x - 11 * k) + ' ' + (y - 30 * k) + ' ' + (x - 15 * k) + ' ' + (y - 36 * k) + ' ' + (x - 17 * k) + ' ' + (y - 42 * k) + '"/>';
+      c += '</g><g fill="' + col + '">';
+      c += '<circle cx="' + (x - 4 * k) + '" cy="' + (y - 35 * k) + '" r="' + (2 * k).toFixed(1) + '"/><circle cx="' + (x + 15 * k) + '" cy="' + (y - 29 * k) + '" r="' + (2 * k).toFixed(1) + '"/><circle cx="' + (x - 17 * k) + '" cy="' + (y - 43 * k) + '" r="' + (1.8 * k).toFixed(1) + '"/>';
+      c += '</g>';
+      return c;
+    };
+    let s = '<svg class="bld" viewBox="0 0 170 120" focusable="false" aria-hidden="true">';
+    s += '<path d="' + blob + '" fill="rgba(127,217,164,.12)" stroke="#7fd9a4" stroke-width="1.8"/>';
+    s += '<path d="M30 66 C 26 46 48 28 80 26 C 112 24 140 36 144 58" fill="none" stroke="#7fd9a4" stroke-width="1" stroke-dasharray="3 5" opacity=".55"/>';
+    // 모래 점
+    s += '<g fill="#e8c77a" opacity=".55"><circle cx="52" cy="92" r="1.4"/><circle cx="70" cy="98" r="1.2"/><circle cx="96" cy="88" r="1.4"/><circle cx="118" cy="96" r="1.2"/><circle cx="132" cy="80" r="1.3"/><circle cx="84" cy="104" r="1.1"/><circle cx="60" cy="76" r="1.1"/><circle cx="110" cy="72" r="1.1"/></g>';
+    // 해초
+    s += '<g stroke="#3aa88f" stroke-width="1.8" stroke-linecap="round" fill="none" opacity=".85"><path d="M118 86 C 114 76 120 70 116 62"/><path d="M126 88 C 124 78 130 74 128 66"/><path d="M62 62 C 58 54 64 50 60 44"/></g>';
+    // 산호 군락
+    s += coral(52, 84, 1.0, '#f08a6e');
+    s += coral(98, 78, 0.62, '#f4a88c');
+    s += coral(78, 46, 0.5, '#e07a5f');
+    s += coral(134, 70, 0.7, '#f08a6e');
+    s += '</svg>';
+    return s;
+  }
+
+  function bldSwing(u) {
+    let s = '<svg class="bld" viewBox="0 0 150 110" focusable="false" aria-hidden="true">';
+    s += '<ellipse cx="75" cy="70" rx="66" ry="34" fill="#e8c77a" opacity=".12" stroke="#e8c77a" stroke-width="1.4" stroke-dasharray="5 5"/>';
+    s += '<g fill="#e8c77a" opacity=".5"><circle cx="30" cy="82" r="1.3"/><circle cx="46" cy="92" r="1.2"/><circle cx="112" cy="86" r="1.3"/><circle cx="122" cy="72" r="1.1"/><circle cx="36" cy="62" r="1.1"/><circle cx="96" cy="96" r="1.1"/></g>';
+    // 그네 틀
+    s += '<path d="M44 92 L58 24 H92 L106 92" fill="none" stroke="#c9a15a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    s += '<path d="M58 24 H92" stroke="#f7e2a6" stroke-width="3.6" stroke-linecap="round"/>';
+    s += '<path d="M52 92 H40 M98 92 H110" stroke="#c9a15a" stroke-width="2.4" stroke-linecap="round"/>';
+    // 줄 · 발판
+    s += '<path d="M67 26 L69 68 M83 26 L81 68" fill="none" stroke="#bfeee0" stroke-width="1.7"/>';
+    s += '<rect x="61" y="66" width="28" height="6" rx="2" fill="#e8c77a" stroke="#5c431c" stroke-width=".9"/>';
+    // 흔들림 표현
+    s += '<path d="M50 82 C 56 90 66 94 78 94" fill="none" stroke="#bfeee0" stroke-width="1.2" stroke-dasharray="2 4" opacity=".6"/>';
+    s += '<path d="M100 82 C 94 90 84 94 72 94" fill="none" stroke="#bfeee0" stroke-width="1.2" stroke-dasharray="2 4" opacity=".6"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldPond(u) {
+    const blob = 'M14 56 C 10 32 42 14 84 12 C 122 10 150 26 148 50 C 146 78 112 96 76 96 C 40 96 18 82 14 56 Z';
+    let s = '<svg class="bld" viewBox="0 0 160 110" focusable="false" aria-hidden="true"><defs>';
+    s += '<radialGradient id="' + u + 'w" cx="42%" cy="36%" r="70%"><stop offset="0" stop-color="#59c2d6"/><stop offset=".55" stop-color="#1c6f8a"/><stop offset="1" stop-color="#082f45"/></radialGradient></defs>';
+    s += '<path d="' + blob + '" fill="url(#' + u + 'w)" stroke="#8fe1e8" stroke-width="1.8"/>';
+    s += '<g fill="none" stroke="#c8f3ea" stroke-width="1.6" stroke-linecap="round" opacity=".55">';
+    s += '<path d="M32 46 C 42 40 54 40 64 46"/><path d="M76 60 C 88 54 102 54 114 60"/><path d="M46 72 C 56 66 70 66 80 72"/><path d="M60 30 C 68 26 78 26 86 30"/><path d="M96 82 C 104 78 114 78 122 82"/>';
+    s += '</g>';
+    s += '<ellipse cx="110" cy="42" rx="11" ry="5.5" fill="#3aa88f" stroke="#1a6c62" stroke-width=".8"/>';
+    s += '<path d="M110 42 L118 40" stroke="#1a6c62" stroke-width=".8"/>';
+    s += '<g fill="#6b8291" stroke="#2a3f4b" stroke-width=".7"><ellipse cx="24" cy="70" rx="6" ry="4"/><ellipse cx="38" cy="84" rx="5" ry="3.4"/><ellipse cx="140" cy="60" rx="5" ry="3.6"/></g>';
+    s += '<g fill="#eafcfa" opacity=".7"><circle cx="92" cy="44" r="1.6"/><circle cx="52" cy="58" r="1.3"/><circle cx="118" cy="72" r="1.4"/></g>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldPavilion(u) {
+    const roofP = 'M55 12 C 70 18 86 32 98 48 C 80 42 66 40 55 40 C 44 40 30 42 12 48 C 24 32 40 18 55 12 Z';
+    const eave = x => 40 + 8 * Math.pow((x - 55) / 44, 2);
+    let s = '<svg class="bld" viewBox="0 0 110 110" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false);
+    s += '<clipPath id="' + u + 'c1"><path d="' + roofP + '"/></clipPath></defs>';
+    s += '<ellipse cx="55" cy="104" rx="46" ry="5" fill="rgba(111,214,184,.14)"/>';
+    s += '<rect x="14" y="92" width="82" height="9" rx="2" fill="#143d50" stroke="#c9a15a" stroke-width=".9"/>';
+    // 기둥 · 난간
+    for (const x of [23, 39, 55, 71, 87]) s += '<rect x="' + (x - 2) + '" y="52" width="4" height="40" fill="url(#' + u + 'd)" stroke="#5c431c" stroke-width=".4"/>';
+    s += '<path d="M20 80 H90 M20 86 H90" stroke="#e8c77a" stroke-width="1.3" opacity=".8"/>';
+    s += '<path d="M24 80 V86 M36 80 V86 M46 80 V86 M64 80 V86 M74 80 V86 M86 80 V86" stroke="#e8c77a" stroke-width=".8" opacity=".7"/>';
+    // 지붕
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="8" y="8" width="94" height="44" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".9" stroke-linecap="round" opacity=".9">' + tileLines(8, 50, 60, 16, 94, 14, 44, .55) + '</g>';
+    s += '<rect x="8" y="8" width="94" height="44" fill="#021019" opacity=".12"/></g>';
+    s += '<path d="' + roofP + '" fill="none" stroke="#e8c77a" stroke-width="1.3" stroke-linejoin="round"/>';
+    s += '<path d="M12 48 C 30 42 44 40 55 40 C 66 40 80 42 98 48" fill="none" stroke="url(#' + u + 'g)" stroke-width="2.1" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".4">' + eaveDots(6, 18, 92, x => eave(x) - 1, 1.8) + '</g>';
+    s += '<circle cx="55" cy="10" r="4.4" fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".6"/>';
+    s += '<path d="M55 6 V1" stroke="#f7e2a6" stroke-width="1.6" stroke-linecap="round"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldWall(u) {
+    let s = '<svg class="bld" viewBox="0 0 160 110" focusable="false" aria-hidden="true"><defs>' + roofGrads(u, false) +
+      '<clipPath id="' + u + 'c1"><path d="M28 44 L152 44 L146 32 L34 32 Z"/></clipPath></defs>';
+    s += '<ellipse cx="84" cy="98" rx="72" ry="7" fill="var(--zc)" opacity=".14"/>';
+    // 뒤쪽 담장
+    s += '<rect x="30" y="44" width="120" height="50" fill="url(#' + u + 'b)" stroke="#c9a15a" stroke-width=".9"/>';
+    s += '<path d="M30 60 H150 M30 76 H150" stroke="#c9a15a" stroke-width=".6" opacity=".55"/>';
+    s += '<path d="M52 44 V60 M78 44 V60 M104 44 V60 M130 44 V60 M64 60 V76 M90 60 V76 M116 60 V76 M76 76 V94 M102 76 V94 M128 76 V94" stroke="#c9a15a" stroke-width=".6" opacity=".4"/>';
+    // 담장 기와 머리
+    s += '<g clip-path="url(#' + u + 'c1)"><rect x="26" y="30" width="130" height="16" fill="url(#' + u + 'r)"/>';
+    s += '<g fill="none" stroke="#3b93a8" stroke-width=".8" opacity=".9">' + tileLines(10, 38, 142, 30, 150, 32, 44, .1) + '</g></g>';
+    s += '<path d="M28 44 L152 44 L146 32 L34 32 Z" fill="none" stroke="#e8c77a" stroke-width="1.2" stroke-linejoin="round"/>';
+    s += '<path d="M28 44 H152" stroke="url(#' + u + 'g)" stroke-width="2" stroke-linecap="round"/>';
+    s += '<g fill="url(#' + u + 'g)" stroke="#5c431c" stroke-width=".35">' + eaveDots(9, 34, 146, () => 45, 1.7) + '</g>';
+    // 앞쪽 모퉁이 벽
+    s += '<rect x="8" y="46" width="30" height="52" fill="#16465b" stroke="#c9a15a" stroke-width=".9"/>';
+    s += '<path d="M8 64 H38 M8 82 H38" stroke="#c9a15a" stroke-width=".6" opacity=".55"/>';
+    s += '<rect x="6" y="36" width="34" height="12" rx="1" fill="#1a5268" stroke="#e8c77a" stroke-width="1"/>';
+    s += '<path d="M12 36 V48 M20 36 V48 M28 36 V48 M35 36 V48" stroke="#3b93a8" stroke-width=".8" opacity=".8"/>';
+    s += '<path d="M6 36 H40" stroke="url(#' + u + 'g)" stroke-width="1.8"/>';
+    // 모퉁이 산호
+    s += '<g stroke="#f08a6e" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M16 98 C 14 88 20 82 16 74"/><path d="M18 88 C 24 86 26 80 30 78"/><path d="M15 82 C 10 78 9 72 6 68"/></g>';
+    s += '<g fill="#f4a88c"><circle cx="16" cy="73" r="2"/><circle cx="30" cy="77" r="2"/><circle cx="6" cy="67" r="1.8"/></g>';
+    s += '<g stroke="#3aa88f" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".8"><path d="M34 96 C 32 90 36 86 34 82"/></g>';
+    s += '</svg>';
+    return s;
+  }
+
+  function bldSecret(u) {
+    let s = '<svg class="bld" viewBox="0 0 110 64" focusable="false" aria-hidden="true">';
+    s += '<ellipse cx="55" cy="33" rx="48" ry="25" fill="rgba(201,166,232,.10)" stroke="#c9a6e8" stroke-width="1.3" stroke-dasharray="4 5"/>';
+    s += '<path d="M45 46 V33 A10 10 0 0 1 65 33 V46 Z" fill="rgba(28,17,46,.78)" stroke="#c9a6e8" stroke-width="1.3" stroke-dasharray="2 3"/>';
+    s += '<path d="M55 30 v8" stroke="#e4d4fa" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>';
+    s += '<path d="M85 12 l2.2 5.4 5.4 2.2 -5.4 2.2 -2.2 5.4 -2.2 -5.4 -5.4 -2.2 5.4 -2.2 z" fill="#e4d4fa" opacity=".8"/>';
+    s += '<path d="M20 14 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4 z" fill="#e4d4fa" opacity=".55"/>';
+    s += '</svg>';
+    return s;
+  }
+
+  function buildingSvg(r) {
+    const u = 'b-' + r.id + '-';
+    switch (r.kind) {
+      case 'grand': return bldGrand(u);
+      case 'hall': return bldHall(u);
+      case 'house': return bldHouse(u, { silver: r.special === 'moon' });
+      case 'annex': return bldAnnex(u, { steam: !!r.steam });
+      case 'gate': return bldGate(u, { double: !!r.double });
+      case 'corridor': return bldCorridor(u);
+      case 'window': return bldWindow(u);
+      case 'plaza': return bldPlaza(u);
+      case 'garden': return bldGarden(u);
+      case 'swing': return bldSwing(u);
+      case 'pond': return bldPond(u);
+      case 'pavilion': return bldPavilion(u);
+      case 'wall': return bldWall(u);
+      case 'secret': return bldSecret(u);
+      default: return '';
+    }
+  }
 
   function buildMap() {
     if (!mapEl || mapEl.dataset.built) return;
@@ -739,15 +1193,20 @@
       });
     });
 
-    // 방 버튼
+    // 방 버튼 — 규모·성격별 건물 그림과 크기
     ROOMS.forEach(r => {
+      const vb = BLD_VB[r.kind] || BLD_VB.house;
+      const w = r.w || 11;
+      const h = +(w * vb[1] / vb[0]).toFixed(2);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'room zone-' + r.zone + (r.secret ? ' secret' : '');
+      btn.className = 'room kind-' + r.kind + (r.special ? ' special-' + r.special : '') + ' zone-' + r.zone + (r.secret ? ' secret' : '');
       btn.style.setProperty('--x', (r.x / 10) + '%');
       btn.style.setProperty('--y', (r.y / 9.8) + '%');
+      btn.style.setProperty('--w', w);
+      btn.style.setProperty('--h', h);
       btn.dataset.room = r.id;
-      btn.textContent = r.name;
+      btn.innerHTML = buildingSvg(r) + '<span class="room-label">' + r.name + '</span>';
       btn.setAttribute('aria-label', r.name + ' — ' + ZONE[r.zone].label);
       btn.addEventListener('click', () => selectRoom(r.id));
       mapEl.appendChild(btn);
@@ -816,6 +1275,117 @@
   // 안내도 초기 문구
   if (roomPanel) roomPanelDefault();
   buildMap();
+
+  /* ───────────────────────── 5. 축제 · 명소 ───────────────────────── */
+
+  const SEASONS = {
+    spring: {
+      label: '봄', hanja: '春', color: '#8fe3a8', line: '새 물이 들고 산호가 피어나는 계절',
+      items: [
+        { date: '3월 3일', name: '새물맞이', tag: '치어 방류', desc: '겨울이 물러가고 새 물이 드는 날. 어린 치어를 바다로 놓아주며 한 해의 풍요를 비는 봄의 첫 축제예요.' },
+        { date: '4월 12일', name: '산호꽃밤', tag: '산호꽃', desc: '산호가 한밤에 꽃처럼 피어나는 밤. 궁과 거주구의 등불을 밝히고 산호빛 물결을 함께 누려요.' },
+        { date: '5월 5일', name: '아기해마 나들이', tag: '해초밭', desc: '어린 해마들과 해초밭을 거니는 봄 끝의 나들이. 꼬리를 잇고 걷는 아이들의 행렬이 물길을 따라 이어져요.' }
+      ]
+    },
+    summer: {
+      label: '여름', hanja: '夏', color: '#6fd6b8', line: '물살이 가장 힘차게 흐르는 계절',
+      items: [
+        { date: '6월 8일', name: '가오리 물살타기', tag: '물살타기', desc: '가오리 떼가 물살을 타고 수로를 가르는 여름의 시작. 높이 뛰어오르는 가오리를 따라 물보라가 일어요.' },
+        { date: '7월 15일', name: '등해파리의 밤', tag: '밤 물길', desc: '빛나는 등해파리들이 밤바다를 밝히는 날. 이 밤만은 등불을 들고 밤 물길을 거닐 수 있어요.' },
+        { date: '8월 18일', name: '진주 여는 날', tag: '진주', desc: '양식장의 진주조개를 여는 날. 한 해 가장 고운 진주가 처음 모습을 드러내요.' }
+      ]
+    },
+    autumn: {
+      label: '가을', hanja: '秋', color: '#e8c77a', line: '긴 노래와 빛고리가 물결을 물들이는 계절',
+      items: [
+        { date: '9월 9일', name: '고래 노래맞이', tag: '고래 노래', desc: '큰고래들의 긴 노래를 들으며 가을을 맞는 날. 먼 물길로 나서는 고래 떼를 함께 배웅해요.' },
+        { date: '10월 20일', name: '개해절', tag: '건국일 · 유리돔 위 빛고리', desc: '일곱 마을의 물길을 이어 나라를 연 것을 기리는 날. 유리돔 위에 빛고리가 걸리고, 이어 온 이들을 추모해요.' },
+        { date: '11월 11일', name: '잠류 무예제', tag: '물속 무예', desc: '수군과 젊은이들이 물속 무예를 겨루는 날. 수군청 앞 물길에 함성과 물보라가 가득해요.' }
+      ]
+    },
+    winter: {
+      label: '겨울', hanja: '冬', color: '#a9d4ff', line: '찬물 속에 온기를 나누는 계절',
+      items: [
+        { date: '12월 15일', name: '온류 나눔제', tag: '나눔', desc: '찬물이 흐르는 겨울, 곡식과 온기를 어려운 이웃에게 나누는 날. 궁과 거주구 곳곳에서 나눔 상자가 오가요.' },
+        { date: '1월 1일', name: '첫숨 올림', tag: '새해', desc: '새해 첫 아침 가장 맑은 물을 길어 올리며 한 해의 평안을 비는 조용한 의식이에요.' },
+        { date: '2월 15일', name: '보름물 소라합주', tag: '소라합주', desc: '겨울의 마지막 보름물, 소라와 조개껍데기로 합주를 펼치는 날. 물결을 타고 맑은 소리가 퍼져요.' }
+      ]
+    }
+  };
+
+  const SPOTS = [
+    { id: 'haemun-square', cat: 'sight', glyph: '門', name: '이중 해문 너머 수중시장·거주구', short: '해문 밖의 바다 마을', desc: '바깥 바다와 궁궐을 가르는 두 겹의 해문. 문 밖으로는 물고기 떼가 오가는 수중 시장과 사람·바다 수인이 모여 사는 거주구가 펼쳐져요.' },
+    { id: 'pearl-litter', cat: 'sight', glyph: '珠', name: '공기 품은 진주가마와 유리통로', short: '물속을 지나는 길', desc: '물속에서는 숨을 쉴 수 없는 사람을 위해 공기를 품은 진주가마가 오가고, 유리통로를 따라 궁과 시장을 이어서 다닐 수 있어요.' },
+    { id: 'light-ring', cat: 'sight', glyph: '光', name: '유리돔 위 빛고리', short: '개해절의 빛', desc: '개해절이 되면 유리돔 위에 걸리는 빛고리. 밤이 되면 바다 위로 고리처럼 빛이 걸려 궁과 거주구를 함께 비춰요.' },
+    { id: 'seahorse-race', cat: 'play', glyph: '馬', name: '해마 경마', short: '해마를 타고 물길을 달린다', desc: '길들인 해마를 타고 물길을 달리는 경주. 결승선 앞에서 꼬리를 세우는 해마들을 응원하는 소리가 물길을 가득 채워요.' },
+    { id: 'octopus-ball', cat: 'play', glyph: '球', name: '문어들의 문어축구', short: '여덟 다리로 공을 다룬다', desc: '문어들이 여덟 다리를 자유롭게 써서 공을 다루는 놀이 경기. 물살을 가르며 골대를 향해 공이 날아가요.' },
+    { id: 'ray-race', cat: 'play', glyph: '鳐', name: '가오리 경주', short: '물살을 타고 나란히', desc: '가오리를 타고 물살을 타며 겨루는 경주. 넓은 날개를 펄럭이며 수로를 미끄러지듯 지나가요.' },
+    { id: 'dolphin-singer', cat: 'play', glyph: '歌', name: '돌고래 수인 가수 공연', short: '물빛 무대의 노래', desc: '돌고래 수인 가수들의 노래 공연. 높은 소리와 낮은 소리가 물결을 타고 궁 전체에 퍼져요.' },
+    { id: 'shell-theatre', cat: 'play', glyph: '劇', name: '조개극장 연극', short: '조개 모양 극장', desc: '조개 껍데기 모양으로 지은 극장에서 펼쳐지는 연극. 조개가 열리듯 막이 오르면 이야기가 시작돼요.' },
+    { id: 'seaweed-puppet', cat: 'play', glyph: '戱', name: '해초인형극', short: '해초로 만든 인형들', desc: '해초를 엮어 만든 인형들이 등장하는 인형극. 물결에 흔들리는 인형들의 몸짓이 아이들에게 인기 만점이에요.' }
+  ];
+
+  const seasonTabs = $$('.season-tab');
+  const seasonStage = $('#seasonStage');
+  const spotTabs = $$('.spot-tab');
+  const spotGrid = $('#spotGrid');
+
+  function renderSeason(key) {
+    const s = SEASONS[key];
+    if (!s || !seasonStage) return;
+    seasonTabs.forEach(t => {
+      const on = t.dataset.season === key;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    seasonStage.style.setProperty('--sc', s.color);
+    seasonStage.innerHTML =
+      '<p class="season-line"><b>' + s.hanja + '</b>' + s.label + ' — ' + s.line + '</p>' +
+      '<div class="season-cards">' +
+      s.items.map((it, i) =>
+        '<article class="fest-card" style="animation-delay:' + (i * 0.08) + 's">' +
+          '<p class="fest-date">' + it.date + '</p>' +
+          '<h4 class="fest-name">' + it.name + '</h4>' +
+          '<span class="fest-tag">' + it.tag + '</span>' +
+          '<p class="fest-desc">' + it.desc + '</p>' +
+        '</article>').join('') +
+      '</div>';
+  }
+
+  function renderSpots(cat) {
+    if (!spotGrid) return;
+    spotTabs.forEach(t => {
+      const on = t.dataset.cat === cat;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    spotGrid.innerHTML = SPOTS.filter(sp => sp.cat === cat).map(sp =>
+      '<button type="button" class="spot-card" aria-expanded="false" data-spot="' + sp.id + '">' +
+        '<span class="spot-top">' +
+          '<span class="spot-glyph" aria-hidden="true">' + sp.glyph + '</span>' +
+          '<span class="spot-titles"><span class="spot-name">' + sp.name + '</span><span class="spot-short">' + sp.short + '</span></span>' +
+        '</span>' +
+        '<span class="spot-desc" hidden>' + sp.desc + '</span>' +
+      '</button>').join('');
+    $$('.spot-card', spotGrid).forEach(card => {
+      card.addEventListener('click', () => {
+        const wasOpen = card.getAttribute('aria-expanded') === 'true';
+        $$('.spot-card', spotGrid).forEach(c => {
+          const on = c === card && !wasOpen;
+          c.setAttribute('aria-expanded', on ? 'true' : 'false');
+          const d = $('.spot-desc', c);
+          if (d) d.hidden = !on;
+        });
+      });
+    });
+  }
+
+  seasonTabs.forEach(t => t.addEventListener('click', () => renderSeason(t.dataset.season)));
+  spotTabs.forEach(t => t.addEventListener('click', () => renderSpots(t.dataset.cat)));
+  renderSeason('spring');
+  renderSpots('sight');
+
+  /* ───────────────────────── 6. 플레이 포털 ───────────────────────── */
 
   /* ───────────────────────── 이미지 미리 불러오기 ───────────────────────── */
 
