@@ -255,7 +255,7 @@
     pado: {
       name: '파도 왕국',
       badge: '동쪽 바다 아래',
-      color: '#8fe7e1',
+      color: '#7fe0c4',
       paras: [
         '동쪽 바다 밑의 강국. 산호 기둥과 진주, 유리벽으로 지은 마법의 수중궁전이 자리해요. 궁전은 스스로 공기와 물의 무게를 지켜 내지요. 유리벽 너머로는 물고기 떼와 거대한 바다 생물이 오갑니다.',
         '진주와 산호, 해초와 광물, 조선과 수군, 무역이 발달했어요. 인간과 바다 수인이 함께 살며, 육지의 곡식과 약재를 들여옵니다.'
@@ -275,7 +275,7 @@
     fang: {
       name: '송곳니',
       badge: '서쪽의 군사 강국',
-      color: '#ffab97',
+      color: '#f0a486',
       paras: [
         '서쪽에 자리한 인간과 육식 수인의 군사 강국. 광물과 기병, 보병이 강하고 통상과 외교로 힘을 뻗어 나갑니다.',
         '지금은 파도 왕국과 팽팽한 긴장을 이어 가고 있어요.'
@@ -285,7 +285,7 @@
     white: {
       name: '흰털',
       badge: '사라진 나라',
-      color: '#e9e6f7',
+      color: '#f1ead9',
       paras: [
         '두 나라 사이에 있던 인간과 초식 수인의 농경 국가. 한옥과 기와 궁궐, 논밭과 목공이 발달했어요.',
         '그러나 지금은 — 사라졌습니다. 그 이름만이 이야기 속에 남아 있어요.'
@@ -331,7 +331,7 @@
     {
       label: '영아기', sub: '생후 10개월 무렵',
       img: 'assets/simcheong-infant.png',
-      alt: '두 팔을 벌리고 환하게 웃는 아기 토끼 수인 심청',
+      alt: '어른의 손바닥 위에 앉아 환하게 웃는 아기 토끼 수인 심청',
       chips: ['생후 10개월 무렵', '은발 · 군청빛 눈', '호기심 많음'],
       look: '은빛 머리카락 끝이 점점 검게 물들고, 길고 복슬한 은빛 토끼 귀와 까만 끝의 솜꼬리가 보여요. 눈처럼 흰 살결에 발그레한 뺨, 크고 맑은 군청색 눈동자와 길다란 속눈썹. 웃을 때 보이는 작은 앞니가 위아래로 하나씩 있어요.',
       heart: '호기심이 많고 천진난만해요. 좋아하는 사람에게는 두 팔을 벌려 아낌없이 애정을 표현하지요. 포근한 품과 햇살, 그림, 작은 생물을 좋아하고 낯선 곳과 큰 소리에는 놀라기도 해요.'
@@ -543,13 +543,13 @@
   /* ───────────────────────── 4. 수중궁전 안내도 ───────────────────────── */
 
   const ZONE = {
-    center: { label: '중앙 축', color: '#8fe7e1' },
-    inner: { label: '내전', color: '#ecd29a' },
-    outer: { label: '외전', color: '#ffab97' },
-    road: { label: '동서길', color: '#a8d8ff' },
-    east: { label: '동쪽', color: '#9ff0c8' },
-    west: { label: '서쪽', color: '#d7b8ff' },
-    secret: { label: '이름 없는 자리', color: '#e3c8ff' }
+    center: { label: '중앙 축', color: '#6fd6b8' },
+    inner: { label: '내전', color: '#e8c77a' },
+    outer: { label: '외전', color: '#e07a5f' },
+    road: { label: '동서길', color: '#8fb8e8' },
+    east: { label: '동쪽', color: '#7fd9a4' },
+    west: { label: '서쪽', color: '#c9a6e8' },
+    secret: { label: '이름 없는 자리', color: '#d9b3ff' }
   };
 
   const ROOMS = [
@@ -756,18 +756,18 @@
 
   function roomPanelDefault() {
     if (activeRoom) return;
-    roomPanel.style.setProperty('--zc', '#8fe7e1');
+    roomPanel.style.setProperty('--zc', '#6fd6b8');
     roomPanel.innerHTML =
-      '<p class="room-zone" style="--zc:#8fe7e1">궁궐 안내도</p>' +
+      '<p class="room-zone" style="--zc:#6fd6b8">궁궐 안내도</p>' +
       '<h3 class="room-name">방을 골라 보세요</h3>' +
       '<p class="room-desc">방을 누르면 위치와 쓰임이 여기에 나타납니다. 점선으로 이어진, 이름 없는 작은 자리도 숨어 있답니다.</p>' +
       '<ul class="room-legend">' +
-        '<li><i style="--zc:#8fe7e1"></i>중앙 축</li>' +
-        '<li><i style="--zc:#ecd29a"></i>내전</li>' +
-        '<li><i style="--zc:#ffab97"></i>외전</li>' +
-        '<li><i style="--zc:#a8d8ff"></i>동서길</li>' +
-        '<li><i style="--zc:#9ff0c8"></i>동쪽</li>' +
-        '<li><i style="--zc:#d7b8ff"></i>서쪽</li>' +
+        '<li><i style="--zc:#6fd6b8"></i>중앙 축</li>' +
+        '<li><i style="--zc:#e8c77a"></i>내전</li>' +
+        '<li><i style="--zc:#e07a5f"></i>외전</li>' +
+        '<li><i style="--zc:#8fb8e8"></i>동서길</li>' +
+        '<li><i style="--zc:#7fd9a4"></i>동쪽</li>' +
+        '<li><i style="--zc:#c9a6e8"></i>서쪽</li>' +
       '</ul>';
   }
 
