@@ -212,27 +212,61 @@
       catch (err) { location.hash = name; }
     }
     if (name === 'palace') centerMapOnEnter();
+    if (name === 'hub') requestAnimationFrame(seedHubBubbles);
   }
 
-  // 해문 열림 — 거대한 두 문짝이 좌우로 열리며 뒤편 허브가 드러난다
+  // 해문 열림 — 1문·2문·3문이 빠르게 차례로 열리며 앞으로 쑥 들어가고, 물거품이 촤르륵 솟구친다
   const gateBtn = $('#gateBtn');
   const gateWrap = $('.gate-wrap');
   const gateHub = $('#scene-hub');
+  const gateFoam = $('#gateFoam');
   let gateBusy = false;
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function spawnGateFoam() {
+    if (!gateFoam) return;
+    gateFoam.innerHTML = '';
+    if (reduceMotion) return;
+    const n = Math.max(48, Math.min(100, Math.round(window.innerWidth / 14)));
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < n; i++) {
+      const big = i % 8 === 0;
+      const size = big ? Math.round(rand(40, 88)) : Math.round(rand(6, 26));
+      const el = document.createElement('span');
+      el.className = 'foam-bubble ' + (big ? 'is-big' : 'is-mini');
+      el.style.setProperty('--x', rand(-2, 100).toFixed(2) + '%');
+      el.style.setProperty('--s', size + 'px');
+      el.style.setProperty('--d', rand(0.20, 0.84).toFixed(2) + 's');
+      el.style.setProperty('--t', (big ? rand(0.95, 1.3) : rand(0.6, 1.05)).toFixed(2) + 's');
+      el.style.setProperty('--w', Math.round(rand(-64, 64)) + 'px');
+      frag.appendChild(el);
+    }
+    gateFoam.appendChild(frag);
+    // 물거품·물방울 버스트를 연달아
+    [60, 300, 560, 820, 1040].forEach((ms, k) => {
+      setTimeout(() => {
+        if (!document.body.classList.contains('gate-opening')) return;
+        bigBurst(rand(0.12, 0.88) * window.innerWidth, rand(0.5, 0.96) * window.innerHeight, 14 + k * 3);
+      }, ms);
+    });
+  }
 
   function openGate() {
     if (gateBusy || document.body.classList.contains('gate-opening')) return;
     gateBusy = true;
     if (gateBtn) gateBtn.disabled = true;
+    spawnGateFoam();
     document.body.classList.add('gate-opening');
     if (gateHub) gateHub.classList.add('active'); // 문 뒤편의 수중궁전 허브
-    bigBurst(window.innerWidth / 2, window.innerHeight * 0.5, 44);
-    const delay = reduceMotion ? 250 : 1650;
+    bigBurst(window.innerWidth / 2, window.innerHeight * 0.5, 40);
+    const delay = reduceMotion ? 250 : 1420;
     setTimeout(() => {
       gateBusy = false;
       document.body.classList.remove('gate-opening');
       if (gateBtn) gateBtn.disabled = false;
       if (gateHub) gateHub.classList.remove('active');
+      if (gateFoam) gateFoam.innerHTML = '';
       setScene('hub', { push: true });
     }, delay);
   }
@@ -252,6 +286,117 @@
   window.addEventListener('hashchange', () => {
     const name = (location.hash || '').replace('#', '') || 'gate';
     setScene(SCENES.includes(name) ? name : 'gate', { push: false });
+  });
+
+  /* ───────────────────────── 1. 입구 허브: 크고 작은 물방울 ───────────────────────── */
+
+  const bubbleField = $('#bubbleField');
+
+  function bigBubbleCircles() {
+    const fr = bubbleField.getBoundingClientRect();
+    return $$('.big-bubble', bubbleField).map(el => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - fr.left + r.width / 2, y: r.top - fr.top + r.height / 2, rad: Math.max(r.width, r.height) / 2 };
+    });
+  }
+
+  function placeMini(el, size) {
+    const fr = bubbleField.getBoundingClientRect();
+    const fw = fr.width, fh = fr.height;
+    const circles = bigBubbleCircles();
+    const pad = size / 2 + 8;
+    let x = fw / 2, y = fh / 2;
+    for (let tries = 0; tries < 80; tries++) {
+      x = rand(pad, Math.max(pad + 1, fw - pad));
+      y = rand(pad, Math.max(pad + 1, fh - pad));
+      if (circles.every(c => Math.hypot(x - c.x, y - c.y) > c.rad + size / 2 + 10)) break;
+    }
+    el.style.left = Math.round(x) + 'px';
+    el.style.top = Math.round(y) + 'px';
+    return { x, y };
+  }
+
+  function popMiniBubble(el, size) {
+    if (!el || el.dataset.popped) return;
+    el.dataset.popped = '1';
+    const x = parseFloat(el.style.left) || 0;
+    const y = parseFloat(el.style.top) || 0;
+    el.classList.remove('rise');
+    el.classList.add('pop');
+    // 톡! 하고 도트 파편이 사방으로
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i) / n + rand(-0.3, 0.3);
+      const d = rand(16, 34) + size * 0.5;
+      const shard = document.createElement('span');
+      shard.className = 'bub-shard';
+      shard.style.left = x + 'px';
+      shard.style.top = y + 'px';
+      shard.style.setProperty('--fx', (Math.cos(a) * d).toFixed(1) + 'px');
+      shard.style.setProperty('--fy', (Math.sin(a) * d).toFixed(1) + 'px');
+      const ss = Math.max(4, Math.round(size * 0.28)) + 'px';
+      shard.style.width = ss; shard.style.height = ss;
+      bubbleField.appendChild(shard);
+      setTimeout(() => shard.remove(), 480);
+    }
+    const txt = document.createElement('span');
+    txt.className = 'bub-pop-text';
+    txt.textContent = '톡!';
+    txt.style.left = x + 'px';
+    txt.style.top = (y - size * 0.25) + 'px';
+    bubbleField.appendChild(txt);
+    setTimeout(() => txt.remove(), 620);
+    const fr = bubbleField.getBoundingClientRect();
+    bigBurst(fr.left + x, fr.top + y, 4);
+    setTimeout(() => el.remove(), 320);
+    // 잠시 뒤 아래에서 새 작은 물방울이 보글보글 다시 솟아오른다
+    setTimeout(() => {
+      if (!bubbleField || document.body.dataset.scene !== 'hub') return;
+      const ns = Math.round(rand(18, 38));
+      const nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'mini-bubble rise';
+      nb.tabIndex = -1;
+      nb.setAttribute('aria-label', '작은 물방울 터뜨리기');
+      nb.style.setProperty('--s', ns + 'px');
+      nb.style.setProperty('--dur', rand(3.4, 5.4).toFixed(2) + 's');
+      nb.style.setProperty('--d', '-' + rand(0, 3).toFixed(2) + 's');
+      placeMini(nb, ns);
+      nb.addEventListener('click', (e) => { e.preventDefault(); popMiniBubble(nb, ns); });
+      bubbleField.appendChild(nb);
+      setTimeout(() => nb.classList.remove('rise'), 900);
+    }, rand(1500, 3400));
+  }
+
+  function seedHubBubbles() {
+    if (!bubbleField) return;
+    const fr = bubbleField.getBoundingClientRect();
+    if (!fr.width || !fr.height) return;
+    bubbleField.querySelectorAll('.mini-bubble,.bub-shard,.bub-pop-text').forEach(n => n.remove());
+    const count = fr.width < 640 ? 10 : 16;
+    for (let i = 0; i < count; i++) {
+      const size = Math.round(rand(18, 38));
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'mini-bubble rise';
+      el.tabIndex = -1;
+      el.setAttribute('aria-label', '작은 물방울 터뜨리기');
+      el.style.setProperty('--s', size + 'px');
+      el.style.setProperty('--dur', rand(3.4, 5.6).toFixed(2) + 's');
+      el.style.setProperty('--d', '-' + rand(0, 4).toFixed(2) + 's');
+      el.style.animationDelay = (i * 0.07).toFixed(2) + 's';
+      placeMini(el, size);
+      el.addEventListener('click', (e) => { e.preventDefault(); popMiniBubble(el, size); });
+      bubbleField.appendChild(el);
+      setTimeout(() => { el.classList.remove('rise'); el.style.animationDelay = ''; }, 900 + i * 70);
+    }
+  }
+
+  let hubResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    if (document.body.dataset.scene !== 'hub') return;
+    clearTimeout(hubResizeTimer);
+    hubResizeTimer = setTimeout(seedHubBubbles, 220);
   });
 
   /* ───────────────────────── 2. 세계관 ───────────────────────── */
@@ -719,9 +864,9 @@
   /* ── 규모·성격별 궁궐 건물 도트 스프라이트 ── */
 
   const BLD_VB = {
-    grand: [100, 75], hall: [80, 60], house: [60, 45], annex: [50, 35], gate: [70, 50],
-    corridor: [120, 35], window: [45, 45], plaza: [90, 75], garden: [85, 60], swing: [75, 55],
-    pond: [80, 55], pavilion: [55, 55], wall: [80, 55], secret: [55, 32]
+    grand: [200, 150], hall: [160, 120], house: [120, 90], annex: [100, 70], gate: [140, 100],
+    corridor: [240, 70], window: [90, 90], plaza: [180, 150], garden: [170, 120], swing: [150, 110],
+    pond: [160, 110], pavilion: [110, 110], wall: [160, 110], secret: [110, 64]
   };
 
   function buildingSprite(r) {
@@ -744,7 +889,7 @@
     }
   }
 
-  /* 회랑 길(연결선) — 논리 해상도 500×490 도트 캔버스에 계단식 점선으로 그린다 */
+  /* 회랑 길(연결선) — 논리 해상도 1000×980 도트 캔버스에 계단식 점선으로 그린다 */
   function drawMapEdges() {
     if (!mapEdges || !mapEdges.getContext) return;
     const ctx = mapEdges.getContext('2d');
@@ -760,8 +905,8 @@
         const t = ROOM_MAP[to];
         if (!t) return;
         const secret = !!(r.secret || t.secret);
-        const x2 = Math.round(t.x / 2), y2 = Math.round(t.y / 2);
-        let x0 = Math.round(r.x / 2), y0 = Math.round(r.y / 2);
+        const x2 = Math.round(t.x), y2 = Math.round(t.y);
+        let x0 = Math.round(r.x), y0 = Math.round(r.y);
         const pts = [];
         const dx = Math.abs(x2 - x0), dy = Math.abs(y2 - y0);
         const sx = x0 < x2 ? 1 : -1, sy = y0 < y2 ? 1 : -1;
@@ -774,12 +919,22 @@
           if (e2 < dx) { err += dx; y0 += sy; }
         }
         // 은은한 발광 도트층
-        ctx.fillStyle = secret ? 'rgba(201,166,232,.13)' : 'rgba(111,214,184,.12)';
-        for (const [x, y] of pts) ctx.fillRect(x - 1, y - 1, 3, 3);
-        // 점선 본체
-        ctx.fillStyle = secret ? 'rgba(201,166,232,.86)' : 'rgba(232,199,122,.8)';
+        ctx.fillStyle = secret ? 'rgba(201,166,232,.10)' : 'rgba(111,214,184,.10)';
+        for (const [x, y] of pts) ctx.fillRect(x - 2, y - 2, 5, 5);
+        // 점선 그림자 (아래·오른쪽 한 격자)
+        ctx.fillStyle = secret ? 'rgba(90,56,140,.55)' : 'rgba(86,62,24,.6)';
         pts.forEach(([x, y], i) => {
-          if (secret ? (i % 7 < 2) : (i % 6 < 4)) ctx.fillRect(x, y, 1, 1);
+          if (secret ? (i % 14 < 4) : (i % 12 < 8)) ctx.fillRect(x + 1, y + 2, 2, 2);
+        });
+        // 점선 본체 (2×2 도트)
+        ctx.fillStyle = secret ? 'rgba(224,196,255,.92)' : 'rgba(244,214,140,.92)';
+        pts.forEach(([x, y], i) => {
+          if (secret ? (i % 14 < 4) : (i % 12 < 8)) ctx.fillRect(x, y, 2, 2);
+        });
+        // 점선 위쪽 하이라이트 도트
+        ctx.fillStyle = secret ? 'rgba(255,240,255,.92)' : 'rgba(255,247,218,.92)';
+        pts.forEach(([x, y], i) => {
+          if (secret ? (i % 14 === 0) : (i % 12 === 0)) ctx.fillRect(x, y, 1, 1);
         });
       });
     });
