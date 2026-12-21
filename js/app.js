@@ -138,7 +138,7 @@
     updateDock(name);
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (prev) {
-      const focus = name === 'gate' ? gateBtn : $('.scene-title', el);
+      const focus = name === 'gate' ? gateBtn : el;
       if (focus !== gateBtn) focus.tabIndex = -1;
       focus.focus({ preventScroll: true });
     }
@@ -154,6 +154,42 @@
   }
 
   // 같은 질감의 철문을 원근에 맞춰 연속 통과한다.
+  const track = $('#bgm'),
+    toggle = $('#musicToggle'),
+    volume = $('#musicVolume');
+  let musicChosen = false;
+  track.volume = Number(volume.value) / 100;
+  function syncMusic() {
+    toggle.setAttribute('aria-pressed', String(!track.paused));
+    toggle.setAttribute('aria-label', track.paused ? '배경음악 재생' : '배경음악 일시정지');
+  }
+  async function playMusic() {
+    try {
+      await track.play();
+    } catch {
+      syncMusic();
+    }
+  }
+  track.addEventListener('play', syncMusic);
+  track.addEventListener('pause', syncMusic);
+  toggle.addEventListener('click', () => {
+    musicChosen = true;
+    if (!track.paused) {
+      track.pause();
+      return;
+    }
+    if (volume.value === '0') {
+      volume.value = '32';
+      track.volume = 0.32;
+    }
+    playMusic();
+  });
+  volume.addEventListener('input', () => {
+    musicChosen = true;
+    track.volume = Number(volume.value) / 100;
+    if (volume.value === '0') track.pause();
+    else if (track.paused) playMusic();
+  });
   const gateBtn = $('#gateBtn'),
     gateWrap = $('.gate-wrap'),
     gateHub = $('#scene-hub');
@@ -165,6 +201,7 @@
     const frame = document.createElement('span');
     frame.className = 'iron-frame';
     frame.innerHTML = '<span class="leaf left"></span><span class="leaf right"></span>';
+    frame.style.setProperty('--depth', String(0.83 ** i));
     gateWrap.prepend(frame);
     frame.hidden = i > 0;
     return { frame, left: frame.firstChild, right: frame.lastChild };
@@ -178,13 +215,17 @@
     particles = [];
     doors.forEach(({ frame, left, right }, i) => {
       frame.hidden = i > 0;
-      for (const el of [frame, left, right]) el.removeAttribute('style');
+      for (const el of [left, right]) el.removeAttribute('style');
     });
     gateWrap.style.opacity = '';
     foam.clearRect(0, 0, innerWidth, innerHeight);
   }
   function openGate() {
     if (gateBusy) return;
+    if (!musicChosen) {
+      musicChosen = true;
+      playMusic();
+    }
     if (reduceMotion) return setScene('hub', { push: true });
     gateBusy = true;
     gateBtn.disabled = true;
@@ -249,14 +290,12 @@
     const distance = t < 0.8 ? t * t * 1.15 : 0.736 + (t - 0.8) * 2.23;
     for (const [i, { frame, left, right }] of doors.entries()) {
       const z = distance - i;
-      frame.hidden = z > 1.2 || z < -3;
+      frame.hidden = z >= 1.06 || z < -1.1;
       if (frame.hidden) continue;
-      const scale = 1.85 ** z;
-      const angle = 96 * smooth((z + 0.06) / 0.92);
-      frame.style.transform = 'scale(' + scale + ')';
-      frame.style.opacity = 1 - smooth((z - 0.82) / 0.34);
-      left.style.transform = 'rotateY(' + angle + 'deg)';
-      right.style.transform = 'rotateY(' + -angle + 'deg)';
+      // 문짝은 화면 전체 높이를 유지하며 이동하고, 고리의 크기만 깊이에 따라 달라진다.
+      const shift = 101 * smooth((z + 0.015) / 1.06);
+      left.style.transform = 'translate3d(-' + shift + '%,0,0)';
+      right.style.transform = 'translate3d(' + shift + '%,0,0)';
     }
     gateWrap.style.opacity = 1 - smooth((t - 3.48) / 0.79);
     const intensity = (1 - smooth((t - 3.77) / 0.88)) * smooth(t / 0.42);
@@ -350,7 +389,7 @@
     const y = parseFloat(el.style.top) || 0;
     el.classList.remove('rise');
     el.classList.add('pop');
-    // 톡! 하고 물방울이 사방으로
+    // 물방울이 사방으로
     const n = 8;
     for (let i = 0; i < n; i++) {
       const a = (Math.PI * 2 * i) / n + rand(-0.3, 0.3);
@@ -367,13 +406,6 @@
       bubbleField.appendChild(shard);
       setTimeout(() => shard.remove(), 480);
     }
-    const txt = document.createElement('span');
-    txt.className = 'bub-pop-text';
-    txt.textContent = '톡!';
-    txt.style.left = x + 'px';
-    txt.style.top = y - size * 0.25 + 'px';
-    bubbleField.appendChild(txt);
-    setTimeout(() => txt.remove(), 620);
     const fr = bubbleField.getBoundingClientRect();
     bigBurst(fr.left + x, fr.top + y, 4);
     setTimeout(() => el.remove(), 320);
@@ -409,7 +441,7 @@
   function seedHubBubbles() {
     if (currentScene !== 'hub') return;
     hubGeneration++;
-    $$('.mini-bubble, .bub-shard, .bub-pop-text', bubbleField).forEach((n) => n.remove());
+    $$('.mini-bubble, .bub-shard', bubbleField).forEach((n) => n.remove());
     const count = bubbleField.clientWidth < 640 ? 10 : 16;
     for (let i = 0; i < count; i++) addMini(i * 45);
   }

@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=deep1" />
+    <link rel="stylesheet" href="css/style.css?v=tide2" />
 
     <noscript
       ><style>
@@ -52,15 +52,30 @@
       </button>
     </header>
 
+    <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께">
+      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3"></audio>
+      <button
+        id="musicToggle"
+        type="button"
+        aria-label="배경음악 재생"
+        aria-pressed="false"
+        title="해문 너머, 아버지께"
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16" fill="currentColor">
+          <path class="start" d="M5 2L18 10L5 18Z" />
+          <path class="stop" d="M4 3H8V17H4ZM12 3H16V17H12Z" /></svg
+        >BGM
+      </button>
+      <input id="musicVolume" type="range" min="0" max="100" value="32" aria-label="배경음악 음량" />
+    </div>
     <main id="main">
       <noscript><a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet">플레이 ↗</a></noscript>
 
       <!-- ───────────── 0. 해문 입구 ───────────── -->
       <section class="scene scene-gate active" id="scene-gate" aria-label="심청 수중궁전 입구">
-        <button type="button" id="gateBtn" aria-label="해문을 두드린다">
+        <button type="button" id="gateBtn" aria-label="해문 열기">
           <span class="gate-wrap" aria-hidden="true"></span>
           <span class="deep-light" aria-hidden="true"></span>
-          <span class="gate-call">해문을 두드린다</span>
         </button>
         <canvas id="gateFoam" aria-hidden="true"></canvas>
       </section>
@@ -125,10 +140,6 @@
       <!-- ───────────── 2. 세계관 ───────────── -->
       <section class="scene scene-world" id="scene-world" aria-label="세계관">
         <div class="wrap">
-          <header class="scene-head">
-            <h2 class="scene-title">세계관</h2>
-          </header>
-
           <article class="lore">
             <div
               class="vista"
@@ -166,7 +177,6 @@
       </section>
       <section class="scene scene-nations" id="scene-nations" aria-label="국가">
         <div class="wrap">
-          <header class="scene-head"><h2 class="scene-title">국가</h2></header>
           <div class="world-orbs" role="group" aria-label="나라 선택">
             <button
               class="world-orb"
@@ -230,10 +240,6 @@
       <!-- ───────────── 3. 인물 ───────────── -->
       <section class="scene scene-characters" id="scene-characters" aria-label="인물">
         <div class="wrap">
-          <header class="scene-head">
-            <h2 class="scene-title">인물</h2>
-          </header>
-
           <div class="char-tabs" role="tablist" aria-label="인물 선택">
             <button class="char-tab active" type="button" role="tab" aria-selected="true" data-char="sim">
               심청<small>토끼 수인</small>
@@ -297,10 +303,6 @@
       <!-- ───────────── 4. 수중궁전 안내도 ───────────── -->
       <section class="scene scene-palace" id="scene-palace" aria-label="수중궁전 궁궐 안내도">
         <div class="wrap wrap-wide">
-          <header class="scene-head">
-            <h2 class="scene-title">파도 왕국 궁궐 안내도</h2>
-          </header>
-
           <div class="palace-layout">
             <div class="map-col">
               <p class="map-hint">← 좌우로 밀어 보기 →</p>
@@ -337,10 +339,6 @@
       <!-- ───────────── 5. 축제 · 명소 ───────────── -->
       <section class="scene scene-fest" id="scene-fest" aria-label="파도 왕국의 축제와 명소, 놀거리">
         <div class="wrap wrap-wide">
-          <header class="scene-head">
-            <h2 class="scene-title">축제 · 명소</h2>
-          </header>
-
           <!-- 사계절 축제 -->
           <div class="fest-block">
             <h3 class="fest-heading">사계절 축제</h3>
@@ -350,40 +348,44 @@
                 type="button"
                 role="tab"
                 aria-selected="true"
+                aria-label="봄"
                 data-season="spring"
                 style="--sc: #8fe3a8"
               >
-                <b>春</b><span>봄</span>
+                <b>春</b>
               </button>
               <button
                 class="season-tab"
                 type="button"
                 role="tab"
                 aria-selected="false"
+                aria-label="여름"
                 data-season="summer"
                 style="--sc: #6fd6b8"
               >
-                <b>夏</b><span>여름</span>
+                <b>夏</b>
               </button>
               <button
                 class="season-tab"
                 type="button"
                 role="tab"
                 aria-selected="false"
+                aria-label="가을"
                 data-season="autumn"
                 style="--sc: #e8c77a"
               >
-                <b>秋</b><span>가을</span>
+                <b>秋</b>
               </button>
               <button
                 class="season-tab"
                 type="button"
                 role="tab"
                 aria-selected="false"
+                aria-label="겨울"
                 data-season="winter"
                 style="--sc: #a9d4ff"
               >
-                <b>冬</b><span>겨울</span>
+                <b>冬</b>
               </button>
             </div>
             <div class="season-stage" id="seasonStage" aria-live="polite"></div>
@@ -413,12 +415,10 @@
       <!-- ───────────── 6. 플레이 포털 ───────────── -->
       <section class="scene scene-play" id="scene-play" aria-label="플레이">
         <div class="wrap play-wrap">
-          <h2 class="scene-title">플레이</h2>
-
           <div class="portal-ring">
             <a
               class="portal"
-              aria-label="심청 플레이 새 창에서 열기"
+              aria-label="아버지,만수무강하소서 플레이 새 창에서 열기"
               href="https://share.crack.wrtn.ai/sxvdvet"
               target="_blank"
               rel="noopener"
@@ -428,7 +428,7 @@
           </div>
 
           <a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet" target="_blank" rel="noopener">
-            「심청」 플레이하기 <span aria-hidden="true">↗</span>
+            「아버지,만수무강하소서」 플레이하기 <span aria-hidden="true">↗</span>
           </a>
           <nav class="scene-foot scene-foot-center" aria-label="돌아가기">
             <button class="text-btn" type="button" data-go="fest">← 축제·명소로</button>
@@ -461,6 +461,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=deep1"></script>
+    <script src="js/app.js?v=tide2"></script>
   </body>
 </html>

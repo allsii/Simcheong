@@ -412,20 +412,6 @@ body[data-scene='gate'] .dock {
   width: min(1180px, 100%);
 }
 
-.scene-head {
-  text-align: center;
-  margin-bottom: clamp(8px, 1.4vw, 14px);
-}
-.scene-head::after {
-  content: '';
-  display: block;
-  width: min(260px, 64vw);
-  height: 22px;
-  margin: 8px auto 0;
-  background: var(--divider) center/contain no-repeat;
-  opacity: 0.9;
-}
-
 .scene-title {
   font-family: var(--font-display);
   font-weight: 400;
@@ -697,36 +683,6 @@ body[data-scene='gate'] .dock {
     opacity: 0;
   }
 }
-.bub-pop-text {
-  position: absolute;
-  z-index: 6;
-  pointer-events: none;
-  font-family: var(--font-title);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  color: #eafcf7;
-  text-shadow:
-    0 1px 0 rgba(4, 24, 36, 0.9),
-    0 0 10px rgba(143, 225, 232, 0.8);
-  transform: translate(-50%, -50%);
-  animation: popText 0.55s ease-out forwards;
-}
-@keyframes popText {
-  0% {
-    transform: translate(-50%, -50%) scale(0.6);
-    opacity: 0;
-  }
-  25% {
-    transform: translate(-50%, -70%) scale(1.1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -130%) scale(1);
-    opacity: 0;
-  }
-}
-
 .hub-foot {
   margin: clamp(20px, 3vh, 34px) 0 0;
 }
@@ -2378,10 +2334,6 @@ body[data-scene='gate'] :is(.topbar, .dock) {
   .scene.active:not(.scene-gate) {
     padding-block: calc(68px + var(--safe-t)) calc(86px + var(--safe-b));
   }
-  .scene-head .scene-title {
-    font-size: clamp(21px, 6.6vw, 34px);
-    letter-spacing: 0.06em;
-  }
   .hub-foot {
     margin-top: 14px;
   }
@@ -2404,10 +2356,6 @@ body[data-scene='gate'] :is(.topbar, .dock) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bub-pop-text {
-    animation: none;
-    opacity: 1;
-  }
   .bub-shard {
     display: none;
   }
@@ -2449,45 +2397,52 @@ body[data-scene='gate'] {
   overflow: hidden;
   background: radial-gradient(ellipse at center, #2d819e, #021829 58%, #010712);
 }
-.iron-frame {
-  perspective: 135vw;
-  box-shadow:
-    0 0 0 1.3vmin #102431,
-    0 0 0 1.55vmin #528399,
-    0 0 9vmin 3vmin #000c;
-}
+/* 철판은 원본의 무늬 없는 상단을 사용한다. 손잡이는 정사각형 비율을 유지한다. */
 .leaf {
   position: absolute;
   top: 0;
   width: 50%;
   height: 100%;
-  background-image: url('../assets/haemun.webp');
-  background-size: max(100vw, 82dvh) max(100vw, 82dvh);
-  background-repeat: no-repeat;
-  background-color: #0a1522;
-  backface-visibility: hidden;
+  overflow: hidden;
+  background: #081420 url('../assets/haemun.webp') no-repeat;
+  background-size: 200% 265%;
+  --plate: min(175vw, 132dvh);
+  --ring: calc(var(--plate) * var(--depth));
 }
 .leaf.left {
   left: 0;
-  transform-origin: left center;
-  background-position: right calc(-1 * max(50vw, 41dvh)) center;
+  background-position: left top;
+  box-shadow:
+    inset -2px 0 #0009,
+    4px 0 16px #000b;
 }
 .leaf.right {
   right: 0;
-  transform-origin: right center;
-  background-position: left calc(-1 * max(50vw, 41dvh)) center;
+  background-position: right top;
+  box-shadow:
+    inset 1px 0 #9ab1c7aa,
+    -3px 0 14px #0009;
 }
-@media (max-aspect-ratio: 82/100) {
-  .leaf {
-    background-size: 100dvh 100dvh;
-  }
-  .leaf.left {
-    background-position: right -50dvh center;
-  }
-  .leaf.right {
-    background-position: left -50dvh center;
-  }
+.leaf:before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: calc(var(--ring) * 0.264);
+  height: calc(var(--ring) * 0.36);
+  background: url('../assets/haemun.webp') no-repeat;
+  background-size: calc(var(--ring)) calc(var(--ring));
+  mask-image: radial-gradient(ellipse 50% 50%, #000 74%, transparent 100%);
 }
+.leaf.left:before {
+  right: calc(var(--ring) * 0.002);
+  background-position: calc(var(--ring) * -0.234) calc(var(--ring) * -0.343);
+}
+.leaf.right:before {
+  left: calc(var(--ring) * 0.002);
+  background-position: calc(var(--ring) * -0.502) calc(var(--ring) * -0.343);
+}
+
 .leaf:after {
   content: '';
   position: absolute;
@@ -2565,22 +2520,6 @@ body[data-scene='gate'] {
 }
 .gate-opening .deep-light {
   opacity: 0.32;
-}
-.gate-call {
-  position: absolute;
-  bottom: calc(11svh + var(--safe-b));
-  left: 0;
-  width: 100%;
-  font: 400 clamp(16px, 1.55vw, 22px) var(--font-title);
-  letter-spacing: 0.3em;
-  color: #dcf4ff;
-  text-shadow:
-    0 1px 5px #000,
-    0 0 16px #63caff;
-  transition: opacity 0.35s;
-}
-.gate-opening .gate-call {
-  opacity: 0;
 }
 #gateFoam {
   pointer-events: none;
@@ -2733,28 +2672,72 @@ body.gate-opening .bg-layer {
   border-color: #bceafe;
   box-shadow: 0 0 18px #54bbff40;
 }
-@media (max-aspect-ratio: 45/100) {
-  .leaf {
-    background-size: 212vw 100dvh;
+
+.scene:focus {
+  outline: none;
+}
+.music {
+  position: fixed;
+  z-index: 90;
+  top: calc(13px + var(--safe-t));
+  right: clamp(12px, 3vw, 28px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 0 2px;
+  color: #def6ff;
+  background: #041424a8;
+  border: 1px solid #bce9ff40;
+  border-radius: 24px;
+  backdrop-filter: blur(10px);
+}
+.music button {
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  letter-spacing: 0.08em;
+  font: 500 12px var(--font-title);
+  padding: 0 6px 0 10px;
+  min-height: 40px;
+}
+.music input {
+  width: clamp(54px, 8vw, 96px);
+  height: 34px;
+  margin: 0;
+  accent-color: #a7def7;
+  cursor: pointer;
+}
+.music [aria-pressed='true'] .start,
+.music [aria-pressed='false'] .stop {
+  display: none;
+}
+@media (max-width: 390px) {
+  .brand-text small {
+    display: none;
   }
-  .leaf.left {
-    background-position: right -106vw center;
-  }
-  .leaf.right {
-    background-position: left -106vw center;
+  .music {
+    gap: 1px;
   }
 }
-@media (min-aspect-ratio: 21/10) {
-  .gate-call {
-    bottom: 6svh;
+.play-btn {
+  justify-content: center;
+  max-width: 100%;
+  padding-inline: clamp(8px, 4vw, 32px);
+  letter-spacing: 0.025em;
+  gap: 4px;
+  word-break: keep-all;
+}
+@media (max-width: 390px) {
+  .play-btn {
+    font-size: 14px;
   }
 }
-.iron-frame:not(:last-child) {
-  box-shadow:
-    0 0 0 0.55vmin #254256,
-    0 0 0 0.65vmin #74b7cf,
-    0 0 0 2.6vmin #101f2b,
-    0 0 0 3vmin #426276,
-    0 0 12vmin 5vmin #000c,
-    0 0 34vmin 10vmin #00659545;
+.season-tab b {
+  font-size: 21px;
+}
+.season-tab {
+  align-items: center;
 }
