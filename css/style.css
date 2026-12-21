@@ -3082,13 +3082,3 @@ body.gate-opening .hub-fx {
 .lore-ending .ending-prompt {
   border-bottom: 0;
 }
-/* '당신은...' 클릭 시 잔잔한 물거품이 피어오르는 전용 캔버스 (장면 위, 포인터 통과) */
-.ending-foam {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  pointer-events: none;
-  z-index: 45;
-}

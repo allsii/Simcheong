@@ -605,69 +605,9 @@
   /* ───────────────────────── 2. 세계관 ───────────────────────── */
 
   const ending = $('.lore-ending');
-  const endingSummary = ending.querySelector('summary');
   const endingLine = ending.querySelector('.ending-line');
 
-  // '당신은...'을 누르면: 잔잔한 물거품이 천천히 피어올라 사라지고, 문장이 서서히 나타난다.
-  const endingFoam = $('#endingFoam') ? surface($('#endingFoam')) : null;
-  const endingFoamParts = [];
-  let endingFoamRaf = 0;
-
-  function spawnEndingFoam(rect) {
-    if (!endingFoam || reduceMotion || !rect) return;
-    const now = performance.now();
-    for (let i = 0; i < 26; i++) {
-      endingFoamParts.push({
-        x: rect.left + rand(-16, rect.width + 16),
-        y: rect.bottom - rand(-4, rect.height * 0.75),
-        r: rand(2.6, 10.2),
-        rise: rand(42, 118),
-        sway: rand(8, 18),
-        phase: rand(0, Math.PI * 2),
-        freq: rand(0.5, 1.05),
-        delay: rand(0, 1.05),
-        life: rand(2.6, 4.6),
-        alpha: rand(0.38, 0.78),
-        salt: rand(0.55, 1), // 기포마다 조금씩 다른 투명도
-        start: now,
-      });
-    }
-    if (!endingFoamRaf) endingFoamRaf = requestAnimationFrame(drawEndingFoam);
-  }
-
-  function drawEndingFoam(now) {
-    const c = endingFoam;
-    if (!c) {
-      endingFoamRaf = 0;
-      return;
-    }
-    c.clearRect(0, 0, innerWidth, innerHeight);
-    for (let i = endingFoamParts.length - 1; i >= 0; i--) {
-      const p = endingFoamParts[i];
-      const t = (now - p.start) / 1000 - p.delay;
-      if (t < 0) continue;
-      if (t > p.life) {
-        endingFoamParts.splice(i, 1);
-        continue;
-      }
-      const k = t / p.life;
-      const a = Math.min(1, t / 0.6) * Math.min(1, (p.life - t) / 1.2) * p.alpha * p.salt;
-      const y = p.y - p.rise * Math.pow(k, 0.85);
-      const x = p.x + Math.sin(p.phase + t * p.freq * 2.4) * p.sway * (0.35 + 0.65 * k);
-      const r = p.r * (0.72 + 0.4 * k);
-      c.globalAlpha = a;
-      c.drawImage(pearl, x - r, y - r, r * 2, r * 2);
-      c.globalAlpha = a * 0.5;
-      c.strokeStyle = '#d9fbff';
-      c.lineWidth = 1;
-      c.beginPath();
-      c.arc(x, y, r * 0.9, 0, Math.PI * 2);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    endingFoamRaf = endingFoamParts.length ? requestAnimationFrame(drawEndingFoam) : 0;
-  }
-
+  // '당신은...'을 누르면: 문장이 서서히 나타난다.
   ending.addEventListener('toggle', () => {
     if (ending.open && currentScene === 'world') {
       if (endingLine) {
@@ -676,8 +616,6 @@
         void endingLine.offsetWidth;
         endingLine.style.animation = '';
       }
-      const rect = endingLine ? endingLine.getBoundingClientRect() : endingSummary.getBoundingClientRect();
-      spawnEndingFoam(rect);
       ending.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'instant' : 'smooth' });
     }
   });
