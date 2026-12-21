@@ -698,7 +698,7 @@
       links: ['yeonmot']
     },
     {
-      id: 'secret', name: '산호담 모퉁이 너머…?', zone: 'secret', x: 50, y: 252, secret: true,
+      id: 'secret', name: '산호담 모퉁이 너머…?', zone: 'secret', x: 62, y: 250, secret: true,
       pos: '산호담 모퉁이 너머…?',
       desc: '산호담 모퉁이를 지나면 큰길에서는 보이지 않는 무언가가 더 있다는 이야기. 그곳에 무엇이 있는지는 아무도 말해 주지 않아요.',
       links: ['sanhodam']

@@ -226,6 +226,7 @@ body[data-scene="gate"] .dock{ opacity:0; transform:translate(-50%, 18px); point
   padding: calc(78px + var(--safe-t)) clamp(14px, 4vw, 34px) calc(104px + var(--safe-b));
   animation:sceneIn .75s cubic-bezier(.2,.72,.2,1) both;
 }
+.scene-hub.active, .scene-play.active{ justify-content:center; }
 @keyframes sceneIn{
   from{ opacity:0; transform:translateY(16px); }
   to{ opacity:1; transform:translateY(0); }
@@ -876,7 +877,7 @@ body.gate-opening .gate-btn, body.gate-opening .gate-hint{ opacity:0; transition
   color:var(--pearl);
   font-family:var(--font-body);
   font-size:11px;
-  font-size:clamp(10px, 1.62cqw, 15px);
+  font-size:clamp(10.5px, 1.8cqw, 16px);
   line-height:1.28; letter-spacing:.01em;
   text-align:center; white-space:normal;
   cursor:pointer;
@@ -901,7 +902,7 @@ body.gate-opening .gate-btn, body.gate-opening .gate-hint{ opacity:0; transition
   border-style:dashed;
   background:rgba(27,16,44,.86);
   font-family:var(--font-title); font-weight:600; font-size:11px;
-  font-size:clamp(10px, 1.5cqw, 14px);
+  font-size:clamp(10px, 1.65cqw, 15px);
   padding:.42em .9em;
   box-shadow:0 0 16px rgba(227,200,255,.18);
 }
