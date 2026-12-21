@@ -7,12 +7,12 @@
     <title>심청 · 수중궁전 이야기</title>
     <meta
       name="description"
-      content="전래동화 심청과 파도 왕국 수중궁전의 세계관, 인물, 궁궐 안내도, 축제·명소를 담은 홈페이지."
+      content="전래동화 심청과 파도 왕국 수중궁전의 세계관, 국가, 인물, 궁궐 안내도, 축제·명소를 담은 홈페이지."
     />
     <meta property="og:title" content="심청 · 수중궁전 이야기" />
     <meta
       property="og:description"
-      content="전래동화 심청과 파도 왕국 수중궁전. 세계관, 인물, 궁궐 안내도, 축제·명소."
+      content="전래동화 심청과 파도 왕국 수중궁전. 세계관, 국가, 인물, 궁궐 안내도, 축제·명소."
     />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,7 +22,8 @@
       href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@300;400;500;600;700&family=Song+Myung&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="preload" as="image" href="assets/haemun.webp" />
+    <link rel="stylesheet" href="css/style.css?v=deep1" />
 
     <noscript
       ><style>
@@ -56,55 +57,12 @@
 
       <!-- ───────────── 0. 해문 입구 ───────────── -->
       <section class="scene scene-gate active" id="scene-gate" aria-label="심청 수중궁전 입구">
-        <div class="gate-wrap" aria-hidden="true">
-          <!-- 안쪽 두 문은 같은 구조로 복제 -->
-          <!-- 1문 -->
-          <div class="gate-layer gate-layer-1">
-            <div class="gate-arch">
-              <div class="gate-dancheong"></div>
-              <div class="gate-beam"></div>
-              <div class="gate-plaque"><span>海門</span></div>
-              <div class="gate-portal">
-                <span class="gate-post left"></span>
-                <div class="gate-door left">
-                  <span class="door-frame"></span>
-                  <span class="door-lattice"></span>
-                  <img class="door-lotus" src="assets/dot/door-lotus.png" alt="" draggable="false" />
-                  <span class="door-sill"></span>
-                  <span class="door-studs"></span>
-                  <img class="door-knocker" src="assets/dot/door-knocker.png" alt="" draggable="false" />
-                  <span class="door-rimlight"></span>
-                </div>
-                <div class="gate-seam"></div>
-                <div class="gate-lightrays"></div>
-                <img class="gate-pearl" src="assets/dot/pearl.png" alt="" draggable="false" />
-                <div class="gate-burst"></div>
-                <div class="gate-door right">
-                  <span class="door-frame"></span>
-                  <span class="door-lattice"></span>
-                  <img class="door-lotus" src="assets/dot/door-lotus.png" alt="" draggable="false" />
-                  <span class="door-sill"></span>
-                  <span class="door-studs"></span>
-                  <img class="door-knocker" src="assets/dot/door-knocker.png" alt="" draggable="false" />
-                  <span class="door-rimlight"></span>
-                </div>
-                <span class="gate-post right"></span>
-              </div>
-              <div class="gate-base"></div>
-            </div>
-          </div>
-
-          <!-- 문 열림 연출: 솟구치는 물거품 · 물방울 -->
-          <div class="gate-foam" id="gateFoam"></div>
-        </div>
-
-        <div class="gate-overlay">
-          <div class="gate-cta">
-            <button class="gate-btn" id="gateBtn" type="button">
-              <span class="drop" aria-hidden="true"></span>해문을 두드린다
-            </button>
-          </div>
-        </div>
+        <button type="button" id="gateBtn" aria-label="해문을 두드린다">
+          <span class="gate-wrap" aria-hidden="true"></span>
+          <span class="deep-light" aria-hidden="true"></span>
+          <span class="gate-call">해문을 두드린다</span>
+        </button>
+        <canvas id="gateFoam" aria-hidden="true"></canvas>
       </section>
 
       <!-- ───────────── 1. 입구 허브 (물방울) ───────────── -->
@@ -117,54 +75,47 @@
               class="big-bubble"
               type="button"
               data-go="world"
-              style="--bx: 12%; --by: 26%; --bs: 1; --d: -0.4s; --dur: 6.4s"
-              aria-label="세계관 소개로 이동"
+              style="--bx: 10%; --by: 33%; --bs: 1; --d: -0s; --dur: 6s"
             >
-              <span class="bub-glyph" aria-hidden="true">海</span>
-              <span class="bub-name">세계관</span>
-            </button>
-            <button
+              <span class="bub-glyph" aria-hidden="true">海</span><span class="bub-name">세계관</span></button
+            ><button
+              class="big-bubble"
+              type="button"
+              data-go="nations"
+              style="--bx: 26%; --by: 72%; --bs: 1; --d: -0.8s; --dur: 6.25s"
+            >
+              <span class="bub-glyph" aria-hidden="true">國</span><span class="bub-name">국가</span></button
+            ><button
               class="big-bubble"
               type="button"
               data-go="characters"
-              style="--bx: 31%; --by: 68%; --bs: 0.96; --d: -2.1s; --dur: 7.1s"
-              aria-label="캐릭터 소개로 이동"
+              style="--bx: 39%; --by: 23%; --bs: 1; --d: -1.6s; --dur: 6.5s"
             >
-              <span class="bub-glyph" aria-hidden="true">人</span>
-              <span class="bub-name">인물</span>
-            </button>
-            <button
-              class="big-bubble big-bubble-main"
+              <span class="bub-glyph" aria-hidden="true">人</span><span class="bub-name">인물</span></button
+            ><button
+              class="big-bubble"
               type="button"
               data-go="palace"
-              style="--bx: 50%; --by: 28%; --bs: 1.16; --d: -3.3s; --dur: 6.8s"
-              aria-label="궁궐 안내도로 이동"
+              style="--bx: 61%; --by: 23%; --bs: 1; --d: -2.4s; --dur: 6.75s"
             >
-              <span class="bub-glyph" aria-hidden="true">宮</span>
-              <span class="bub-name">궁궐</span>
-            </button>
-            <button
+              <span class="bub-glyph" aria-hidden="true">宮</span><span class="bub-name">궁궐</span></button
+            ><button
               class="big-bubble"
               type="button"
               data-go="fest"
-              style="--bx: 69%; --by: 67%; --bs: 0.96; --d: -1.2s; --dur: 7.4s"
-              aria-label="축제와 명소 소개로 이동"
+              style="--bx: 74%; --by: 72%; --bs: 1; --d: -3.2s; --dur: 7s"
             >
-              <span class="bub-glyph" aria-hidden="true">遊</span>
-              <span class="bub-name">축제·명소</span>
-            </button>
-            <button
+              <span class="bub-glyph" aria-hidden="true">遊</span
+              ><span class="bub-name">축제·명소</span></button
+            ><button
               class="big-bubble"
               type="button"
               data-go="play"
-              style="--bx: 88%; --by: 27%; --bs: 1.02; --d: -4.6s; --dur: 6.2s"
-              aria-label="플레이하기로 이동"
+              style="--bx: 90%; --by: 33%; --bs: 1; --d: -4s; --dur: 7.25s"
             >
-              <span class="bub-glyph" aria-hidden="true">門</span>
-              <span class="bub-name">플레이</span>
+              <span class="bub-glyph" aria-hidden="true">門</span><span class="bub-name">플레이</span>
             </button>
           </div>
-
           <p class="hub-foot">
             <button class="text-btn" type="button" data-go="gate">← 해문 앞으로</button>
           </p>
@@ -178,6 +129,44 @@
             <h2 class="scene-title">세계관</h2>
           </header>
 
+          <article class="lore">
+            <div
+              class="vista"
+              role="img"
+              aria-label="고래가 지나는 바다 아래 등불을 밝힌 파도 왕국의 수중궁전"
+            ></div>
+            <div class="lore-copy">
+              <h3>바다 아래에도 아침이 온다</h3>
+              <p>
+                뭍에서 닭이 울 무렵, 파도 왕국에서는 고래의 노랫소리가 새벽을 알립니다. 깊은 바다에 잠긴 궁궐의
+                한지 문 너머로 푸른 물빛이 일렁이고, 처마 위로는 물고기 떼가 지나가지요.
+              </p>
+              <p>
+                이 땅에서는 인간과 수인이 함께 살아갑니다. 하늘길로는 깃털 왕국의 전령이, 바닷길로는 파도 왕국의
+                상선이 오갑니다. 서쪽 송곳니 왕국과의 긴장이 깊어지는 동안, 두 나라 사이에서 곡식을 기르던 흰털
+                왕국은 전쟁으로 사라졌습니다.
+              </p>
+              <h3>해문 안쪽의 세상</h3>
+              <p>
+                파도 왕국의 장인과 술사들은 거대한 유리벽과 술법으로 물의 무게를 견디고 궁 안에 공기를
+                가두었습니다. 바깥 바다와 맞닿은 해문을 지나면 마른 돌길이 펼쳐집니다. 그 길 끝 정전에서 황제는
+                신하들의 상소를 받고 나라의 일을 결정합니다.
+              </p>
+              <p>
+                어느 가을 아침, 황제의 내전에 상자 하나가 도착합니다. 그 안에서 눈을 뜬 건 흰털 왕국의 어린 왕자
+                심청입니다. 아버지가 데리러 오겠다는 약속을 믿는 아기 토끼에게, 이제 이 낯선 궁궐이 집이 됩니다.
+              </p>
+            </div>
+          </article>
+          <nav class="scene-foot">
+            <button class="text-btn" type="button" data-go="hub">← 입구</button
+            ><button class="text-btn" type="button" data-go="nations">다음 · 국가 →</button>
+          </nav>
+        </div>
+      </section>
+      <section class="scene scene-nations" id="scene-nations" aria-label="국가">
+        <div class="wrap">
+          <header class="scene-head"><h2 class="scene-title">국가</h2></header>
           <div class="world-orbs" role="group" aria-label="나라 선택">
             <button
               class="world-orb"
@@ -200,7 +189,7 @@
               style="--oc: #a9d4ff"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>깃털</strong>
+              <strong>깃털 왕국</strong>
               <small>동쪽의 하늘</small>
             </button>
             <button
@@ -212,7 +201,7 @@
               style="--oc: #f0a486"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>송곳니</strong>
+              <strong>송곳니 왕국</strong>
               <small>서쪽의 군사 강국</small>
             </button>
             <button
@@ -224,7 +213,7 @@
               style="--oc: #f1ead9"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>흰털</strong>
+              <strong>흰털 왕국</strong>
               <small>사라진 나라</small>
             </button>
           </div>
@@ -232,7 +221,7 @@
           <article class="world-detail" id="worldDetail" aria-live="polite"></article>
 
           <nav class="scene-foot" aria-label="다음으로">
-            <button class="text-btn" type="button" data-go="hub">← 입구</button>
+            <button class="text-btn" type="button" data-go="world">← 세계관</button>
             <button class="text-btn" type="button" data-go="characters">다음 · 인물 →</button>
           </nav>
         </div>
@@ -299,7 +288,7 @@
           </div>
 
           <nav class="scene-foot" aria-label="다음으로">
-            <button class="text-btn" type="button" data-go="world">← 세계관</button>
+            <button class="text-btn" type="button" data-go="nations">← 국가</button>
             <button class="text-btn" type="button" data-go="palace">다음 · 수중궁전 →</button>
           </nav>
         </div>
@@ -317,7 +306,7 @@
               <p class="map-hint">← 좌우로 밀어 보기 →</p>
               <div class="map-scroll" id="mapScroll">
                 <div class="map" id="palaceMap">
-                  <img class="map-bg" src="assets/dot/map-bg.png" alt="" aria-hidden="true" draggable="false" />
+                  <div class="map-bg" aria-hidden="true"></div>
                   <canvas class="map-edges" id="mapEdges" width="1000" height="980" aria-hidden="true"></canvas>
                   <!-- 방 버튼은 js/app.js에서 생성 -->
                 </div>
@@ -454,6 +443,9 @@
       <button type="button" data-go="world">
         <span class="dock-ico" aria-hidden="true">海</span><span class="dock-label">세계관</span>
       </button>
+      <button type="button" data-go="nations">
+        <span class="dock-ico" aria-hidden="true">國</span><span class="dock-label">국가</span>
+      </button>
       <button type="button" data-go="characters">
         <span class="dock-ico" aria-hidden="true">人</span><span class="dock-label">인물</span>
       </button>
@@ -469,6 +461,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js"></script>
+    <script src="js/app.js?v=deep1"></script>
   </body>
 </html>

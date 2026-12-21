@@ -522,948 +522,6 @@ body[data-scene='gate'] .dock {
   mix-blend-mode: overlay;
 }
 
-/* ───────────────────────── 0. 해문 입구 (고밀도 도트 대문) ───────────────────────── */
-
-.scene-gate {
-  --v: 1vh;
-  --dc-h: clamp(18px, calc(var(--v) * 2.5), 32px);
-  --beam-h: clamp(16px, calc(var(--v) * 2.8), 36px);
-  --base-h: clamp(24px, calc(var(--v) * 4.2), 50px);
-  --post-w: clamp(22px, 3.2vw, 60px);
-  --plaque-fs: clamp(18px, calc(var(--v) * 2.9), 40px);
-  position: relative;
-  display: none;
-  width: 100%;
-  height: calc(var(--v) * 100);
-  min-height: 0;
-  padding: 0;
-  overflow: hidden;
-  text-align: center;
-  gap: 0;
-}
-@supports (height: 100dvh) {
-  .scene-gate {
-    --v: 1dvh;
-  }
-}
-.scene-gate.active {
-  animation: none;
-  display: block;
-  padding: 0;
-  min-height: 0;
-  height: calc(var(--v) * 100);
-}
-body[data-scene='gate'] {
-  overflow: hidden;
-}
-
-.gate-wrap {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden;
-  perspective: 2300px;
-  perspective-origin: 50% 46%;
-  transition: background 0.4s ease;
-}
-body.gate-opening .gate-wrap {
-  animation: revealHub 1.5s linear both;
-}
-@keyframes revealHub {
-  0%,
-  69% {
-    background-color: #041825;
-  }
-  94%,
-  100% {
-    background-color: transparent;
-  }
-}
-body.gate-opening .scene-hub.active {
-  pointer-events: none;
-  animation: none;
-}
-body[data-scene='hub'] .scene-hub.active {
-  animation: none;
-}
-/* 3겹 대문 레이어: 1문(바깥) · 2문 · 3문(안쪽) */
-.gate-layer {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 100%;
-  height: 100%;
-  transform: translate(-50%, -50%);
-  transform-origin: 50% 50%;
-  will-change: transform, opacity;
-}
-.gate-layer-1 {
-  --open: 0s;
-  z-index: 3;
-}
-.gate-layer-2 {
-  --open: 0.48s;
-  z-index: 2;
-  transform: translate(-50%, -50%) scale(0.52);
-  pointer-events: none;
-}
-.gate-layer-3 {
-  --open: 0.94s;
-  z-index: 1;
-  transform: translate(-50%, -50%) scale(0.27);
-  pointer-events: none;
-}
-.gate-arch {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  filter: drop-shadow(0 24px 50px rgba(0, 0, 0, 0.62));
-}
-.gate-layer-2 .gate-arch {
-  filter: brightness(0.82) saturate(0.94) drop-shadow(0 18px 40px rgba(0, 0, 0, 0.7));
-}
-.gate-layer-3 .gate-arch {
-  filter: brightness(0.72) saturate(0.9) drop-shadow(0 18px 40px rgba(0, 0, 0, 0.7));
-}
-
-/* 도트 현판 海門 (단청 인방 위 장식) */
-.gate-plaque {
-  position: absolute;
-  left: 50%;
-  z-index: 6;
-  top: calc(var(--dc-h) + var(--beam-h) - var(--plaque-fs) * 0.6);
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.1em 0.66em 0.02em;
-  min-width: 2.5em;
-  border: 2px solid #f0d794;
-  border-radius: 0;
-  background:
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 8px),
-    linear-gradient(180deg, #1b5c76 0 34%, #10405a 34% 68%, #0a2c42 68% 100%);
-  box-shadow:
-    0 0 0 2px #041824,
-    0 0 0 4px #c9a15a,
-    0 0 0 6px #041824,
-    inset 0 0 0 2px rgba(4, 24, 36, 0.85),
-    inset 0 0 0 4px rgba(201, 161, 90, 0.4),
-    4px 6px 0 rgba(0, 0, 0, 0.5);
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: var(--plaque-fs);
-  letter-spacing: 0.18em;
-  line-height: 1.16;
-  color: #fbe9bd;
-  text-shadow:
-    0 2px 0 rgba(0, 0, 0, 0.7),
-    0 0 14px rgba(240, 215, 148, 0.55);
-}
-.gate-plaque span {
-  padding-left: 0.18em;
-}
-.gate-plaque::before,
-.gate-plaque::after {
-  content: '';
-  position: absolute;
-  width: 5px;
-  height: 5px;
-  background: #fbe9bd;
-  box-shadow: 0 0 0 2px #041824;
-}
-.gate-plaque::before {
-  left: 4px;
-  top: 4px;
-}
-.gate-plaque::after {
-  right: 4px;
-  bottom: 4px;
-}
-
-/* 도트 단청 인방 · 금박 대들보 */
-.gate-dancheong {
-  position: relative;
-  flex: none;
-  z-index: 3;
-  width: 100%;
-  height: var(--dc-h);
-  background-color: #17645d;
-  background-image: url('../assets/dot/dancheong-tile.png');
-  background-repeat: repeat-x;
-  background-size: auto 100%;
-  background-position: left center;
-  image-rendering: pixelated;
-  box-shadow:
-    0 3px 0 rgba(0, 0, 0, 0.45),
-    inset 0 2px 0 rgba(255, 243, 207, 0.5),
-    inset 0 -2px 0 #041824;
-}
-.gate-beam {
-  position: relative;
-  flex: none;
-  z-index: 3;
-  width: 100%;
-  height: var(--beam-h);
-  background: url('../assets/dot/gate-beam-tile.png') left top/auto 100% repeat-x;
-  background-color: #9a3c2b;
-  image-rendering: pixelated;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.5);
-}
-
-/* 문간 · 주홍 기둥 · 문짝 */
-.gate-portal {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  perspective: 145vw;
-  display: flex;
-  align-items: stretch;
-  z-index: 2;
-  background: #04141f;
-}
-.gate-portal::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  box-shadow:
-    inset 0 16px 0 rgba(2, 10, 16, 0.55),
-    inset 0 -16px 0 rgba(2, 10, 16, 0.45);
-}
-.gate-post {
-  display: block;
-  flex: none;
-  width: var(--post-w);
-  position: relative;
-  background: url('../assets/dot/gate-post.png') center/100% 100% no-repeat;
-  image-rendering: pixelated;
-  z-index: 2;
-  box-shadow:
-    2px 0 0 rgba(0, 0, 0, 0.35),
-    -2px 0 0 rgba(0, 0, 0, 0.35);
-}
-.gate-door {
-  position: relative;
-  z-index: 1;
-  flex: 1 1 0;
-  min-width: 0;
-  height: 100%;
-  container-type: size;
-  overflow: hidden;
-  background-color: #0a3245;
-  background-image: url('../assets/dot/door-wood.png');
-  background-repeat: repeat;
-  background-size: clamp(30px, 4.5vw, 64px) auto;
-  background-position: center top;
-  image-rendering: pixelated;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: transform;
-  transition:
-    transform 1.75s cubic-bezier(0.6, 0.05, 0.18, 1),
-    filter 1.5s ease,
-    opacity 1.2s ease 0.9s;
-}
-.gate-door.left {
-  transform-origin: 0% 50%;
-  box-shadow: inset -3px 0 0 rgba(3, 18, 28, 0.5);
-}
-.gate-door.right {
-  transform-origin: 100% 50%;
-  box-shadow: inset 3px 0 0 rgba(3, 18, 28, 0.5);
-}
-
-.door-frame {
-  position: absolute;
-  inset: 2.4% 2.8%;
-  border: 3px solid #e8c77a;
-  border-radius: 0;
-  box-shadow:
-    inset 0 0 0 3px #04161f,
-    inset 0 0 0 5px rgba(201, 161, 90, 0.55),
-    inset 0 0 0 7px rgba(4, 22, 34, 0.35),
-    0 0 0 3px #04161f;
-  pointer-events: none;
-  z-index: 1;
-}
-.door-frame::before,
-.door-frame::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: clamp(10px, 3.4cqh, 26px);
-  background-color: #17645d;
-  background-image: url('../assets/dot/dancheong-tile.png');
-  background-repeat: repeat-x;
-  background-size: auto 100%;
-  image-rendering: pixelated;
-}
-.door-frame::before {
-  top: 0;
-  border-bottom: 2px solid #04161f;
-}
-.door-frame::after {
-  bottom: 0;
-  border-top: 2px solid #04161f;
-}
-
-.door-lattice {
-  position: absolute;
-  left: 7.5%;
-  right: 7.5%;
-  top: 6.5%;
-  height: 45%;
-  border: 3px solid #e8c77a;
-  border-radius: 0;
-  background-color: #072a3c;
-  background-image: url('../assets/dot/door-lattice-tile.png');
-  background-repeat: repeat;
-  background-size: clamp(22px, 5.4cqw, 54px) auto;
-  box-shadow:
-    inset 0 0 0 2px #04161f,
-    inset 0 3px 8px rgba(0, 0, 0, 0.5),
-    0 3px 0 rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-.door-lotus {
-  position: absolute;
-  left: 50%;
-  top: 29%;
-  width: min(58cqw, 40cqh);
-  height: auto;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  pointer-events: none;
-  image-rendering: pixelated;
-  filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.45));
-  animation: lotusGlow 6s ease-in-out infinite alternate;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-@keyframes lotusGlow {
-  from {
-    filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.45)) brightness(1);
-  }
-  to {
-    filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.45)) brightness(1.12)
-      drop-shadow(0 0 10px rgba(240, 215, 148, 0.32));
-  }
-}
-.door-sill {
-  position: absolute;
-  left: 5.5%;
-  right: 5.5%;
-  top: 54.2%;
-  height: clamp(10px, 2.2cqh, 24px);
-  background: url('../assets/dot/door-sill.png') left center/auto 100% repeat-x;
-  image-rendering: pixelated;
-  border-radius: 0;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
-  pointer-events: none;
-}
-.door-studs {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 58.5%;
-  bottom: 6.5%;
-  background-image: url('../assets/dot/door-stud.png');
-  background-repeat: repeat;
-  background-size: clamp(20px, 5.4cqw, 44px) auto;
-  image-rendering: pixelated;
-  pointer-events: none;
-  z-index: 2;
-}
-.door-knocker {
-  position: absolute;
-  top: 51.5%;
-  z-index: 4;
-  width: clamp(58px, min(23cqw, 20cqh), 132px);
-  height: auto;
-  aspect-ratio: 2 / 3;
-  pointer-events: none;
-  image-rendering: pixelated;
-  filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.5));
-  user-select: none;
-  -webkit-user-drag: none;
-}
-.gate-door.left .door-knocker {
-  right: 5.5%;
-}
-.gate-door.right .door-knocker {
-  left: 5.5%;
-}
-.door-rimlight {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  background:
-    linear-gradient(270deg, rgba(160, 240, 220, 0.22), rgba(160, 240, 220, 0) 12%),
-    linear-gradient(
-      180deg,
-      rgba(255, 232, 180, 0.1),
-      rgba(255, 232, 180, 0) 22%,
-      rgba(0, 0, 0, 0) 72%,
-      rgba(0, 0, 0, 0.35) 100%
-    );
-}
-.gate-door.right .door-rimlight {
-  background:
-    linear-gradient(90deg, rgba(160, 240, 220, 0.22), rgba(160, 240, 220, 0) 12%),
-    linear-gradient(
-      180deg,
-      rgba(255, 232, 180, 0.1),
-      rgba(255, 232, 180, 0) 22%,
-      rgba(0, 0, 0, 0) 72%,
-      rgba(0, 0, 0, 0.35) 100%
-    );
-}
-
-/* 문 틈새 · 빛줄기 · 진주 */
-.gate-seam {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  transform: translateX(-50%);
-  background: repeating-linear-gradient(
-    180deg,
-    rgba(255, 246, 215, 0.95) 0 6px,
-    rgba(240, 215, 148, 0.65) 6px 10px,
-    rgba(111, 214, 184, 0.85) 10px 14px,
-    rgba(111, 214, 184, 0.35) 14px 20px
-  );
-  box-shadow:
-    0 0 14px rgba(240, 215, 148, 0.75),
-    0 0 44px rgba(111, 214, 184, 0.45);
-  transition:
-    opacity 0.7s ease,
-    transform 0.7s ease;
-  pointer-events: none;
-}
-.gate-seam::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: clamp(18px, 4vw, 64px);
-  transform: translateX(-50%);
-  background: linear-gradient(
-    180deg,
-    rgba(240, 215, 148, 0),
-    rgba(240, 215, 148, 0.22) 14%,
-    rgba(111, 214, 184, 0.28) 78%,
-    rgba(111, 214, 184, 0)
-  );
-  filter: blur(10px);
-}
-.gate-lightrays {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 2;
-  width: min(150vmax, 1600px);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: none;
-  background: conic-gradient(
-    from 0deg,
-    rgba(240, 215, 148, 0) 0deg,
-    rgba(240, 215, 148, 0.22) 5deg,
-    rgba(240, 215, 148, 0) 11deg,
-    rgba(111, 214, 184, 0.24) 20deg,
-    rgba(111, 214, 184, 0) 28deg,
-    rgba(240, 215, 148, 0.18) 38deg,
-    rgba(240, 215, 148, 0) 46deg,
-    rgba(111, 214, 184, 0.22) 57deg,
-    rgba(111, 214, 184, 0) 64deg,
-    rgba(240, 215, 148, 0.2) 74deg,
-    rgba(240, 215, 148, 0) 82deg,
-    rgba(111, 214, 184, 0.2) 94deg,
-    rgba(111, 214, 184, 0) 102deg,
-    rgba(240, 215, 148, 0.22) 114deg,
-    rgba(240, 215, 148, 0) 122deg,
-    rgba(111, 214, 184, 0.22) 134deg,
-    rgba(111, 214, 184, 0) 142deg,
-    rgba(240, 215, 148, 0.18) 154deg,
-    rgba(240, 215, 148, 0) 162deg,
-    rgba(111, 214, 184, 0.22) 174deg,
-    rgba(111, 214, 184, 0) 182deg,
-    rgba(240, 215, 148, 0.2) 194deg,
-    rgba(240, 215, 148, 0) 202deg,
-    rgba(111, 214, 184, 0.2) 214deg,
-    rgba(111, 214, 184, 0) 222deg,
-    rgba(240, 215, 148, 0.22) 234deg,
-    rgba(240, 215, 148, 0) 242deg,
-    rgba(111, 214, 184, 0.22) 254deg,
-    rgba(111, 214, 184, 0) 262deg,
-    rgba(240, 215, 148, 0.18) 274deg,
-    rgba(240, 215, 148, 0) 282deg,
-    rgba(111, 214, 184, 0.22) 294deg,
-    rgba(111, 214, 184, 0) 302deg,
-    rgba(240, 215, 148, 0.2) 314deg,
-    rgba(240, 215, 148, 0) 322deg,
-    rgba(111, 214, 184, 0.2) 334deg,
-    rgba(111, 214, 184, 0) 342deg,
-    rgba(240, 215, 148, 0.22) 352deg,
-    rgba(240, 215, 148, 0) 360deg
-  );
-  -webkit-mask-image: radial-gradient(
-    closest-side,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.6) 20%,
-    rgba(0, 0, 0, 0.28) 46%,
-    rgba(0, 0, 0, 0) 72%
-  );
-  mask-image: radial-gradient(
-    closest-side,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.6) 20%,
-    rgba(0, 0, 0, 0.28) 46%,
-    rgba(0, 0, 0, 0) 72%
-  );
-  mix-blend-mode: screen;
-  opacity: 0.9;
-  animation: raysSpin 90s linear infinite;
-  transition:
-    opacity 0.9s ease,
-    filter 0.9s ease;
-}
-@keyframes raysSpin {
-  to {
-    transform: translate(-50%, -50%) rotate(360deg);
-  }
-}
-
-.gate-pearl {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  top: 50%;
-  width: clamp(52px, 9vmin, 120px);
-  height: auto;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  image-rendering: pixelated;
-  filter: drop-shadow(0 0 8px rgba(240, 215, 148, 0.9)) drop-shadow(0 0 26px rgba(111, 214, 184, 0.55))
-    drop-shadow(0 0 60px rgba(111, 214, 184, 0.3));
-  animation: pearlPulse 3.6s ease-in-out infinite;
-  transition:
-    transform 0.95s ease,
-    opacity 0.95s ease;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-@keyframes pearlPulse {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 6px rgba(240, 215, 148, 0.75)) drop-shadow(0 0 20px rgba(111, 214, 184, 0.4))
-      drop-shadow(0 0 46px rgba(111, 214, 184, 0.22));
-  }
-  50% {
-    filter: drop-shadow(0 0 12px rgba(240, 215, 148, 0.98)) drop-shadow(0 0 34px rgba(111, 214, 184, 0.62))
-      drop-shadow(0 0 76px rgba(111, 214, 184, 0.4));
-  }
-}
-.gate-burst {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: 50%;
-  width: 26vmin;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%) scale(0.1);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 248, 225, 0.95) 0%,
-    rgba(160, 235, 215, 0.55) 38%,
-    rgba(160, 235, 215, 0) 70%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 1.1s ease,
-    opacity 1.1s ease;
-}
-
-/* 도트 석축 기단 */
-.gate-base {
-  position: relative;
-  flex: none;
-  z-index: 3;
-  width: 100%;
-  height: var(--base-h);
-  background: url('../assets/dot/gate-base-tile.png') left center/auto 100% repeat-x;
-  background-color: #123a4e;
-  image-rendering: pixelated;
-  box-shadow:
-    0 -2px 0 rgba(4, 18, 28, 0.6),
-    inset 0 2px 0 rgba(255, 243, 207, 0.25);
-}
-
-/* ── 해문 열림: 3문 연속 통과 + 물거품 촤르륵 ── */
-body.gate-opening .scene-gate {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  height: 100vh;
-  height: 100dvh;
-  background: transparent;
-}
-body.gate-opening .gate-overlay {
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-body.gate-opening .gate-portal {
-  background: transparent;
-}
-
-@keyframes gateDoorL {
-  0% {
-    transform: rotateY(0deg);
-  }
-  100% {
-    transform: rotateY(97deg);
-    filter: brightness(1.12);
-  }
-}
-@keyframes gateDoorR {
-  0% {
-    transform: rotateY(0deg);
-  }
-  100% {
-    transform: rotateY(-97deg);
-    filter: brightness(1.12);
-  }
-}
-body.gate-opening .gate-door {
-  animation: gateDoorL 0.39s cubic-bezier(0.45, 0.04, 0.24, 1) var(--open) forwards;
-}
-body.gate-opening .gate-door.right {
-  animation-name: gateDoorR;
-}
-body.gate-opening :is(.gate-pearl, .gate-seam) {
-  animation: unlock 0.21s ease var(--open) forwards;
-}
-@keyframes unlock {
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes gateFly1 {
-  0% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
-  16% {
-    transform: translate(-50%, -50%) scale(1.24);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.65);
-  }
-  30% {
-    transform: translate(-50%, -50%) scale(1.9);
-    opacity: 1;
-  }
-  42% {
-    transform: translate(-50%, -50%) scale(2.9);
-    opacity: 0;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(3);
-    opacity: 0;
-  }
-}
-@keyframes gateFly2 {
-  0% {
-    transform: translate(-50%, -50%) scale(0.52);
-    opacity: 1;
-  }
-  24% {
-    transform: translate(-50%, -50%) scale(0.57);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.65);
-  }
-  44% {
-    transform: translate(-50%, -50%) scale(1.02);
-    opacity: 1;
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.32);
-    opacity: 1;
-  }
-  58% {
-    transform: translate(-50%, -50%) scale(1.92);
-    opacity: 0;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(2.6);
-    opacity: 0;
-  }
-}
-@keyframes gateFly3 {
-  0% {
-    transform: translate(-50%, -50%) scale(0.28);
-    opacity: 1;
-  }
-  52% {
-    transform: translate(-50%, -50%) scale(0.38);
-    opacity: 1;
-    animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.65);
-  }
-  70% {
-    transform: translate(-50%, -50%) scale(1.05);
-    opacity: 1;
-  }
-  80% {
-    transform: translate(-50%, -50%) scale(1.6);
-    opacity: 1;
-  }
-  92% {
-    transform: translate(-50%, -50%) scale(2.7);
-    opacity: 0;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(2.9);
-    opacity: 0;
-  }
-}
-body.gate-opening .gate-layer-1 {
-  animation: gateFly1 1.5s linear both;
-}
-body.gate-opening .gate-layer-2 {
-  animation: gateFly2 1.5s linear both;
-}
-body.gate-opening .gate-layer-3 {
-  animation: gateFly3 1.5s linear both;
-}
-
-body.gate-opening .gate-layer-1 .gate-burst {
-  transform: translate(-50%, -50%) scale(2.4);
-  opacity: 0.5;
-  transition:
-    transform 0.7s ease-out,
-    opacity 0.7s ease-out;
-}
-body.gate-opening .gate-layer-1 .gate-lightrays {
-  opacity: 0.8;
-  filter: brightness(1.2);
-}
-
-/* 물거품·물방울 (JS가 .foam-bubble을 채운다) */
-.gate-foam {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  overflow: hidden;
-}
-.gate-foam::before {
-  content: '';
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: 0;
-  height: 90%;
-  background-image:
-    radial-gradient(circle at 5px 5px, rgba(232, 252, 248, 0.92) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 15px 13px, rgba(170, 238, 230, 0.8) 0 3.5px, transparent 4px),
-    radial-gradient(circle at 24px 6px, rgba(111, 214, 184, 0.7) 0 2.5px, transparent 3px),
-    radial-gradient(circle at 9px 20px, rgba(255, 243, 207, 0.6) 0 2px, transparent 2.5px);
-  background-size:
-    34px 30px,
-    46px 40px,
-    28px 26px,
-    38px 34px;
-  background-position:
-    0 0,
-    10px 6px,
-    4px 12px,
-    16px 2px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 34%, #000 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 34%, #000 100%);
-  animation: foamRise 1.3s cubic-bezier(0.22, 0.55, 0.3, 1) 0.22s both;
-  opacity: 0;
-}
-@keyframes foamRise {
-  0% {
-    transform: translateY(104%);
-    opacity: 0;
-  }
-  16% {
-    opacity: 0.95;
-  }
-  68% {
-    opacity: 0.9;
-  }
-  100% {
-    transform: translateY(-118%);
-    opacity: 0;
-  }
-}
-.foam-bubble {
-  position: absolute;
-  bottom: -48px;
-  left: var(--x);
-  width: var(--s);
-  height: var(--s);
-  background: center/100% 100% no-repeat;
-  image-rendering: pixelated;
-  opacity: 0;
-  animation: foamBubble var(--t) cubic-bezier(0.25, 0.45, 0.35, 1) var(--d) both;
-}
-.foam-bubble.is-mini {
-  background-image: url('../assets/dot/bubble-mini.png');
-}
-.foam-bubble.is-big {
-  background-image: url('../assets/dot/bubble-big.png');
-}
-@keyframes foamBubble {
-  0% {
-    transform: translate(0, 0) scale(0.55);
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  55% {
-    transform: translate(var(--w), calc(var(--v) * -58)) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(calc(var(--w) * -1), calc(var(--v) * -122)) scale(1.06);
-    opacity: 0;
-  }
-}
-
-/* 문 앞 버튼 (타이틀 문구 없이 대문만) */
-.gate-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 0 clamp(14px, 4vw, 34px) calc(var(--base-h) + var(--v) * 2.6 + var(--safe-b));
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(2, 10, 18, 0.3) 0%,
-    rgba(2, 10, 18, 0) 20%,
-    rgba(2, 10, 18, 0) 68%,
-    rgba(2, 10, 18, 0.55) 100%
-  );
-  transition: opacity 0.3s ease;
-}
-.gate-overlay > * {
-  pointer-events: auto;
-}
-.gate-cta {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(6px, 1.2vh, 12px);
-}
-
-.gate-btn {
-  position: relative;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  margin-top: 0;
-  padding: clamp(11px, 1.5vh, 16px) clamp(22px, 3vw, 44px);
-  border: 2px solid #f0d794;
-  border-radius: 0;
-  cursor: pointer;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(16px, 1.7vw, 21px);
-  letter-spacing: 0.14em;
-  color: var(--ink);
-  background: linear-gradient(180deg, #f8eed6 0 34%, #d3e8d4 34% 68%, #82c8ac 68% 100%);
-  box-shadow:
-    0 0 0 3px rgba(4, 18, 28, 0.9),
-    0 0 0 5px rgba(201, 161, 90, 0.55),
-    5px 6px 0 rgba(0, 0, 0, 0.45),
-    0 0 30px rgba(111, 214, 184, 0.3);
-  transition:
-    transform 0.25s ease,
-    box-shadow 0.25s ease,
-    filter 0.25s ease;
-}
-.gate-btn:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 0 0 3px rgba(4, 18, 28, 0.9),
-    0 0 0 5px rgba(240, 215, 148, 0.75),
-    5px 8px 0 rgba(0, 0, 0, 0.5),
-    0 0 44px rgba(111, 214, 184, 0.5);
-}
-.gate-btn:active {
-  transform: translateY(1px) scale(0.98);
-}
-.gate-btn .drop {
-  width: 11px;
-  height: 11px;
-  flex: none;
-  border-radius: 0;
-  transform: rotate(45deg) translateY(-1px);
-  background: linear-gradient(135deg, #2a8b9c 0 50%, #06394a 50% 100%);
-  box-shadow: 0 0 0 2px #04202a;
-}
-
-@media (max-width: 600px) {
-  .scene-gate {
-    --dc-h: clamp(16px, calc(var(--v) * 2.2), 24px);
-    --beam-h: clamp(14px, calc(var(--v) * 2.4), 24px);
-    --base-h: clamp(18px, calc(var(--v) * 3), 28px);
-    --post-w: clamp(16px, 4.4vw, 26px);
-    --plaque-fs: clamp(16px, 5vw, 24px);
-  }
-  .door-lotus {
-    top: 30%;
-    width: min(54cqw, 36cqh);
-  }
-  .door-knocker {
-    width: clamp(48px, min(26cqw, 15cqh), 92px);
-  }
-  .door-frame {
-    inset: 2% 2.4%;
-    border-width: 2px;
-  }
-  .door-lattice {
-    left: 6%;
-    right: 6%;
-    border-width: 2px;
-  }
-}
-@media (max-height: 560px) {
-  .scene-gate {
-    --base-h: 16px;
-  }
-  .gate-btn {
-    padding: 9px 20px;
-    font-size: 15px;
-  }
-}
-
 /* ───────────────────────── 1. 입구 허브 (물방울) ───────────────────────── */
 
 .hub-wrap {
@@ -1481,7 +539,7 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   margin: clamp(14px, 2.2vh, 30px) auto 0;
 }
 
-/* 큰 물방울 5개 (도트 물방울 + 아이콘·라벨) */
+/* 큰 물방울 6개 (물방울 + 아이콘·라벨) */
 .big-bubble {
   position: absolute;
   left: var(--bx);
@@ -1496,8 +554,7 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  background: url('../assets/dot/bubble-big.png') center/100% 100% no-repeat;
-  image-rendering: pixelated;
+
   cursor: pointer;
   color: var(--pearl);
   transform: translate(-50%, -50%);
@@ -1562,8 +619,7 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   margin: 0;
   padding: 0;
   border: 0;
-  background: url('../assets/dot/bubble-mini.png') center/100% 100% no-repeat;
-  image-rendering: pixelated;
+
   cursor: pointer;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
   z-index: 1;
@@ -1682,27 +738,7 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   .big-bubble {
     width: calc(var(--bs, 1) * clamp(94px, min(31vw, 15svh), 148px));
   }
-  .big-bubble[data-go='world'] {
-    --bx: 24% !important;
-    --by: 15% !important;
-  }
-  .big-bubble[data-go='characters'] {
-    --bx: 73% !important;
-    --by: 34% !important;
-  }
-  .big-bubble[data-go='palace'] {
-    --bx: 26% !important;
-    --by: 53% !important;
-  }
-  .big-bubble[data-go='fest'] {
-    --bx: 72% !important;
-    --by: 72% !important;
-  }
-  .big-bubble[data-go='play'] {
-    --bx: 27% !important;
-    --by: 89% !important;
-    --bs: 0.94 !important;
-  }
+
   .big-bubble .bub-glyph {
     font-size: calc(var(--bs, 1) * clamp(24px, 7vw, 36px));
   }
@@ -2334,7 +1370,7 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   display: block;
   z-index: 0;
   pointer-events: none;
-  image-rendering: pixelated;
+
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -2346,7 +1382,6 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   display: block;
   z-index: 1;
   pointer-events: none;
-  image-rendering: pixelated;
 }
 
 /* 방 버튼 = 규모·성격별 건물 (PNG) */
@@ -2374,7 +1409,7 @@ body.gate-opening .gate-layer-1 .gate-lightrays {
   height: 100%;
   display: block;
   object-fit: contain;
-  image-rendering: pixelated;
+
   filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.45));
   transition: filter 0.25s ease;
   pointer-events: none;
@@ -3286,7 +2321,7 @@ body[data-scene='gate'] :is(.topbar, .dock) {
   .dock {
     width: min(94vw, 440px);
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 2px;
     padding: 4px;
     bottom: calc(8px + var(--safe-b));
@@ -3376,4 +2411,350 @@ body[data-scene='gate'] :is(.topbar, .dock) {
   .bub-shard {
     display: none;
   }
+} /* 해문 */
+body[data-scene='gate'] {
+  overflow: hidden;
+}
+#scene-gate.active {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: block;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  animation: none;
+  overflow: hidden;
+}
+#gateBtn,
+.gate-wrap,
+.deep-light,
+#gateFoam,
+.iron-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+}
+#gateBtn {
+  cursor: pointer;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.gate-wrap {
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #2d819e, #021829 58%, #010712);
+}
+.iron-frame {
+  perspective: 135vw;
+  box-shadow:
+    0 0 0 1.3vmin #102431,
+    0 0 0 1.55vmin #528399,
+    0 0 9vmin 3vmin #000c;
+}
+.leaf {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  background-image: url('../assets/haemun.webp');
+  background-size: max(100vw, 82dvh) max(100vw, 82dvh);
+  background-repeat: no-repeat;
+  background-color: #0a1522;
+  backface-visibility: hidden;
+}
+.leaf.left {
+  left: 0;
+  transform-origin: left center;
+  background-position: right calc(-1 * max(50vw, 41dvh)) center;
+}
+.leaf.right {
+  right: 0;
+  transform-origin: right center;
+  background-position: left calc(-1 * max(50vw, 41dvh)) center;
+}
+@media (max-aspect-ratio: 82/100) {
+  .leaf {
+    background-size: 100dvh 100dvh;
+  }
+  .leaf.left {
+    background-position: right -50dvh center;
+  }
+  .leaf.right {
+    background-position: left -50dvh center;
+  }
+}
+.leaf:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 12vmin #01091888;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.gate-opening .leaf:after {
+  opacity: 1;
+}
+.deep-light {
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% -6%, #369cc34a, transparent 57%),
+    linear-gradient(#01335738, #00335626 54%, #000a18aa), radial-gradient(ellipse, #0000 24%, #000819bb);
+  transition: opacity 1s;
+}
+.deep-light:before {
+  content: '';
+  position: absolute;
+  inset: -15%;
+  background: conic-gradient(
+    from 150deg at 48% -10%,
+    transparent,
+    #72edff12 8deg,
+    transparent 11deg,
+    #2fc7fa1f 22deg,
+    transparent 29deg,
+    #3addff14 32deg,
+    transparent 36deg,
+    #6ee7ff19 47deg,
+    transparent 58deg
+  );
+  filter: blur(12px);
+  animation: driftLight 8s ease-in-out infinite alternate;
+}
+@keyframes driftLight {
+  to {
+    transform: skew(-10deg) translateX(4%);
+    opacity: 0.56;
+  }
+}
+.deep-light:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 1px;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(transparent, #89eaff 42%, #cdfcff 55%, transparent 92%);
+  box-shadow:
+    0 0 8px 1px #47e9ff8a,
+    0 0 32px 5px #009dd78a;
+  animation: seamGlow 4s ease-in-out infinite alternate;
+}
+@keyframes seamGlow {
+  from {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 0.88;
+  }
+}
+.gate-opening .deep-light:after {
+  animation: unlock 0.68s both;
+}
+@keyframes unlock {
+  30% {
+    box-shadow: 0 0 34px 10px #91faff;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.gate-opening .deep-light {
+  opacity: 0.32;
+}
+.gate-call {
+  position: absolute;
+  bottom: calc(11svh + var(--safe-b));
+  left: 0;
+  width: 100%;
+  font: 400 clamp(16px, 1.55vw, 22px) var(--font-title);
+  letter-spacing: 0.3em;
+  color: #dcf4ff;
+  text-shadow:
+    0 1px 5px #000,
+    0 0 16px #63caff;
+  transition: opacity 0.35s;
+}
+.gate-opening .gate-call {
+  opacity: 0;
+}
+#gateFoam {
+  pointer-events: none;
+}
+body.gate-opening .scene-hub.active,
+body[data-scene='hub'] .scene-hub.active {
+  animation: none;
+}
+body[data-scene='hub'] .bg-layer,
+body.gate-opening .bg-layer {
+  background:
+    linear-gradient(#00172c66, #00152733 56%, #000a17c4),
+    url('../assets/depths.webp') 53% center/cover;
+}
+.bg-layer .paper-grain,
+.bg-layer .caustic {
+  display: none;
+}
+.hub-wrap .scene-title {
+  filter: drop-shadow(0 2px 6px #000);
+  letter-spacing: 0.13em;
+  -webkit-text-fill-color: #e1f7ff;
+}
+.big-bubble,
+.mini-bubble {
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 12% 5% at 29% 16%, #f4ffffdc, transparent),
+    radial-gradient(circle at 69% 78%, #94eaff30, transparent 37%),
+    radial-gradient(circle, #03233ba6 12%, #062b4080 51%, #75c7e04d 65%, #defaff99 70%, transparent 71%);
+  box-shadow:
+    inset 2px 3px 6px #d0faff96,
+    inset -4px -8px 14px #58c3f466,
+    0 5px 25px #0006;
+  border: 1px solid #b5edff88;
+}
+.big-bubble {
+  width: clamp(104px, 14.4vw, 176px);
+  backdrop-filter: blur(4px);
+}
+.big-bubble .bub-glyph {
+  font-size: clamp(26px, 3vw, 44px);
+  color: #e1f6ff;
+}
+.big-bubble .bub-name {
+  font-size: clamp(13px, 1.36vw, 19px);
+  text-shadow: 0 1px 5px #000;
+}
+.mini-bubble {
+  box-shadow:
+    inset 1px 2px 3px #defaff88,
+    inset -2px -3px 4px #80eaff66;
+}
+.bub-shard {
+  border-radius: 50%;
+}
+.hub-foot button {
+  color: white;
+  text-shadow: 0 1px 4px #000;
+}
+@media (max-width: 640px) {
+  .big-bubble {
+    width: clamp(90px, min(30vw, 15svh), 142px);
+  }
+  .big-bubble:nth-child(odd) {
+    --bx: 25% !important;
+  }
+  .big-bubble:nth-child(even) {
+    --bx: 75% !important;
+  }
+  .big-bubble:nth-child(-n + 2) {
+    --by: 17% !important;
+  }
+  .big-bubble:nth-child(3),
+  .big-bubble:nth-child(4) {
+    --by: 50% !important;
+  }
+  .big-bubble:nth-child(n + 5) {
+    --by: 83% !important;
+  }
+  .hub-wrap .scene-title {
+    font-size: clamp(22px, 6vw, 32px);
+  }
+}
+@media (max-width: 760px) {
+  .dock {
+    width: min(96vw, 540px);
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1px;
+    padding: 4px;
+  }
+  .dock button {
+    padding: 4px 0;
+    flex-direction: column;
+    gap: 2px;
+    font-size: clamp(10px, 2.75vw, 13px);
+    letter-spacing: 0;
+  }
+}
+.lore {
+  max-width: 830px;
+  margin: 1em auto;
+  background: #031725c9;
+  border: 1px solid #91c9e142;
+}
+.vista {
+  background: url('../assets/depths.webp') center 52% / cover;
+  height: clamp(175px, 32vw, 330px);
+  mask-image: linear-gradient(black 72%, transparent);
+}
+.lore-copy {
+  padding: 0 clamp(18px, 5vw, 62px) 28px;
+  font-size: clamp(16px, 1.6vw, 18px);
+  line-height: 2;
+  color: #d8e9ee;
+}
+.lore h3 {
+  font: 400 clamp(21px, 2.6vw, 28px) var(--font-display);
+  color: #c1ecf8;
+  margin: 1.25em 0 0.45em;
+}
+.lore h3:first-child {
+  margin-top: 0;
+}
+.map-bg {
+  background:
+    radial-gradient(ellipse, #16415c99, #01101eaa),
+    url('../assets/depths.webp') center/cover;
+  opacity: 0.52;
+}
+.room .bld {
+  color: var(--zc);
+}
+.room-label {
+  border-radius: 5px;
+  background: #031523eb;
+}
+.brand-mark {
+  background: #0c354a;
+  color: #d5f4ff;
+  border-color: #8edcf9;
+}
+.dock button.active,
+.char-tab.active,
+.stage-pill.active,
+.season-tab.active,
+.spot-tab.active {
+  background: linear-gradient(#d7f6ff, #86c1da);
+  border-color: #bceafe;
+  box-shadow: 0 0 18px #54bbff40;
+}
+@media (max-aspect-ratio: 45/100) {
+  .leaf {
+    background-size: 212vw 100dvh;
+  }
+  .leaf.left {
+    background-position: right -106vw center;
+  }
+  .leaf.right {
+    background-position: left -106vw center;
+  }
+}
+@media (min-aspect-ratio: 21/10) {
+  .gate-call {
+    bottom: 6svh;
+  }
+}
+.iron-frame:not(:last-child) {
+  box-shadow:
+    0 0 0 0.55vmin #254256,
+    0 0 0 0.65vmin #74b7cf,
+    0 0 0 2.6vmin #101f2b,
+    0 0 0 3vmin #426276,
+    0 0 12vmin 5vmin #000c,
+    0 0 34vmin 10vmin #00659545;
 }
