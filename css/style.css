@@ -2995,22 +2995,31 @@ body.gate-opening .hub-fx {
   border-top: 1px solid #a0daef38;
   margin-top: 1.6em;
 }
+/* '당신은...' — 누르기 전에는 테두리·배경·밑줄 없이 글자만 반투명으로 은은하게 깜빡인다 */
 .lore-ending summary {
   list-style: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.4em;
   margin-top: 0.9em;
-  padding: 0.62em 1.35em;
+  padding: 0.62em 0.15em;
   cursor: pointer;
   min-height: 48px;
   color: #c1ecf8;
-  background: #a0daef1a;
-  border: 1px solid #a0daef5c;
-  border-radius: 999px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   opacity: 0.7;
   animation: lorePromptBlink 2.9s ease-in-out infinite;
   -webkit-tap-highlight-color: transparent;
+  transition: color 0.25s ease;
+}
+.lore-ending summary:hover,
+.lore-ending summary:focus-visible {
+  color: #e8fbff;
+}
+.lore-ending summary:focus-visible {
+  outline: none;
 }
 @keyframes lorePromptBlink {
   0%,
@@ -3034,10 +3043,30 @@ body.gate-opening .hub-fx {
   animation: none;
   opacity: 1;
   background: transparent;
-  border-color: transparent;
+  border: 0;
   border-radius: 0;
   padding: 1em 0 0.4em;
   margin-top: 0;
+}
+/* 누르면 문장이 천천히 — 흐릿함이 걷히고 살짝 떠오르며 또렷해진다 (약 1.6초) */
+.lore-ending[open] .ending-line {
+  display: inline-block;
+  animation: endingReveal 1.6s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+@keyframes endingReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(6px);
+  }
+  55% {
+    opacity: 0.68;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lore-ending summary {
@@ -3046,7 +3075,20 @@ body.gate-opening .hub-fx {
   .lore-ending:not([open]) summary {
     opacity: 0.62;
   }
+  .lore-ending[open] .ending-line {
+    animation: none;
+  }
 }
 .lore-ending .ending-prompt {
-  border-bottom: 1px dotted currentColor;
+  border-bottom: 0;
+}
+/* '당신은...' 클릭 시 잔잔한 물거품이 피어오르는 전용 캔버스 (장면 위, 포인터 통과) */
+.ending-foam {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 45;
 }

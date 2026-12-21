@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=hubfx2" />
+    <link rel="stylesheet" href="css/style.css?v=deepsea4" />
 
     <noscript
       ><style>
@@ -74,7 +74,7 @@
     </header>
 
     <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께 — 월하심해">
-      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea3"></audio>
+      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea4"></audio>
       <button
         id="musicToggle"
         type="button"
@@ -203,6 +203,8 @@
             ><button class="text-btn" type="button" data-go="nations">다음 · 국가 →</button>
           </nav>
         </div>
+        <!-- '당신은...' 클릭 시 잔잔히 피어오르는 물거품 전용 캔버스 -->
+        <canvas class="ending-foam" id="endingFoam" aria-hidden="true"></canvas>
       </section>
       <section class="scene scene-nations" id="scene-nations" aria-label="국가">
         <div class="wrap">
@@ -490,6 +492,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=bust1"></script>
+    <script src="js/app.js?v=deepsea4"></script>
   </body>
 </html>
