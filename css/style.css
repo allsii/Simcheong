@@ -2550,7 +2550,121 @@ body[data-scene='hub'] .bg-layer,
 body.gate-opening .bg-layer {
   background:
     linear-gradient(#00172c66, #00152733 56%, #000a17c4),
-    url('../assets/depths.webp') 53% center/cover;
+    url('../assets/depths-hub.webp') 53% center/cover;
+}
+
+/* ── 허브 연출: 고래 유영 · 전등 불빛 · 아래 바다 일렁임 ── */
+.hub-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 1.2s ease;
+}
+body[data-scene='hub'] .hub-fx,
+body.gate-opening .hub-fx {
+  opacity: 1;
+  visibility: visible;
+}
+/* 배경 레이어와 같은 어둠 그라데이션을 연출 레이어 위에도 씌워 색·밝기를 일치시킨다 */
+.hub-fx::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#00172c66, #00152733 56%, #000a17c4);
+}
+.hub-fx-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.hub-sea,
+.hub-whale {
+  position: absolute;
+  display: block;
+}
+/* 배경 일러스트(1672×941)의 해당 영역 비율 그대로 — 창 크기가 바뀌어도 좌표가 함께 움직인다 */
+.hub-sea {
+  left: 15.5502%;
+  top: 66.949%;
+  width: 72.3684%;
+  height: 33.0509%;
+}
+.hub-whale {
+  left: 60.4067%;
+  top: 8.0765%;
+  width: 36.4833%;
+  height: 23.8045%;
+}
+.hub-lanterns {
+  position: absolute;
+  inset: 0;
+}
+.lantern {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--d);
+  aspect-ratio: 1;
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  mix-blend-mode: screen;
+  opacity: 0.8;
+  animation: lanternBreath var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: opacity, transform;
+}
+.lantern i {
+  position: absolute;
+  border-radius: 50%;
+  display: block;
+}
+.lantern .l-halo {
+  inset: 0;
+  background: radial-gradient(
+    circle,
+    rgba(255, 214, 128, 0.5) 0%,
+    rgba(255, 178, 82, 0.24) 26%,
+    rgba(255, 150, 60, 0.09) 52%,
+    rgba(255, 140, 50, 0) 72%
+  );
+}
+.lantern .l-core {
+  left: 50%;
+  top: 50%;
+  width: var(--c);
+  height: var(--c);
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 220, 0.85) 0%,
+    rgba(255, 220, 152, 0.55) 32%,
+    rgba(255, 190, 96, 0.18) 62%,
+    rgba(255, 180, 80, 0) 78%
+  );
+}
+@keyframes lanternBreath {
+  0% {
+    opacity: var(--min, 0.5);
+    transform: scale(0.965);
+  }
+  55% {
+    opacity: 0.94;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lantern {
+    animation: none;
+    opacity: 0.7;
+  }
 }
 .bg-layer .paper-grain,
 .bg-layer .caustic {

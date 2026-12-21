@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=moon3" />
+    <link rel="stylesheet" href="css/style.css?v=hubfx1" />
 
     <noscript
       ><style>
@@ -44,6 +44,15 @@
       <div class="vignette"></div>
     </div>
 
+    <!-- 수중궁전 허브 연출: 대왕고래 유영 · 전등 불빛 · 아래 바다 일렁임 (배경과 같은 좌표계) -->
+    <div class="hub-fx" id="hubFx" aria-hidden="true">
+      <div class="hub-fx-stage" id="hubFxStage">
+        <canvas class="hub-sea" id="hubSea"></canvas>
+        <canvas class="hub-whale" id="hubWhale"></canvas>
+        <div class="hub-lanterns" id="hubLanterns"></div>
+      </div>
+    </div>
+
     <!-- 상단 브랜드 (현판) -->
     <header class="topbar" id="topbar" inert>
       <button class="brand" type="button" data-go="hub" aria-label="아버지, 만수무강 하소서. 입구로 돌아가기">
@@ -53,7 +62,7 @@
     </header>
 
     <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께 — 월하심해">
-      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea1"></audio>
+      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea2"></audio>
       <button
         id="musicToggle"
         type="button"
@@ -469,6 +478,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=moon3"></script>
+    <script src="js/app.js?v=hubfx1"></script>
   </body>
 </html>

@@ -1676,6 +1676,261 @@
   bindTabs(seasonTabs, 'seasonStage');
   bindTabs(spotTabs, 'spotGrid');
 
+  /* ───────────────────────── 허브 연출: 고래 유영 · 전등 불빛 · 아래 바다 일렁임 ───────────────────────── */
+
+  const hubFxStage = $('#hubFxStage');
+  const hubSeaCanvas = $('#hubSea');
+  const hubWhaleCanvas = $('#hubWhale');
+  const hubLanternBox = $('#hubLanterns');
+  // 배경 레이어와 같은 배치: depths-hub.webp(1672×941) 53% center / cover
+  const HUB_ART = { w: 1672, h: 941, px: 0.53, py: 0.5 };
+  const HUB_SEA = { x: 260, y: 630, w: 1210, h: 311 };
+  const HUB_WHALE_VIEW = { x: 1010, y: 76, w: 610, h: 224 };
+  const HUB_WHALE_SPR = { x: 1066, y: 90, w: 484, h: 182 };
+  // 등불 중심 좌표(원본 일러스트 픽셀): 처마·창가·다리·계단·난간의 등불들
+  const HUB_LANTERNS = [
+    { x: 180, y: 506, r: 62, c: 30, dur: 6.4, delay: -0.8, min: 0.56 },
+    { x: 277, y: 518, r: 52, c: 25, dur: 7.1, delay: -2.3, min: 0.55 },
+    { x: 301, y: 596, r: 54, c: 25, dur: 5.8, delay: -1.1, min: 0.6 },
+    { x: 376, y: 601, r: 40, c: 19, dur: 7.8, delay: -3.6, min: 0.52 },
+    { x: 577, y: 597, r: 28, c: 14, dur: 6.9, delay: -0.2, min: 0.5 },
+    { x: 592, y: 573, r: 58, c: 28, dur: 6.1, delay: -4.2, min: 0.6 },
+    { x: 813, y: 560, r: 54, c: 25, dur: 7.4, delay: -1.7, min: 0.56 },
+    { x: 1006, y: 559, r: 54, c: 25, dur: 6.7, delay: -3.1, min: 0.58 },
+    { x: 743, y: 645, r: 68, c: 35, dur: 5.6, delay: -2.8, min: 0.62 },
+    { x: 1055, y: 642, r: 68, c: 35, dur: 6.3, delay: -0.6, min: 0.6 },
+    { x: 1200, y: 583, r: 36, c: 17, dur: 7.6, delay: -2.0, min: 0.5 },
+    { x: 1233, y: 594, r: 56, c: 25, dur: 6.8, delay: -4.6, min: 0.57 },
+    { x: 1446, y: 581, r: 36, c: 17, dur: 8.2, delay: -1.3, min: 0.5 },
+    { x: 1515, y: 579, r: 66, c: 33, dur: 5.9, delay: -3.4, min: 0.62 },
+    { x: 1515, y: 538, r: 42, c: 20, dur: 7.2, delay: -0.9, min: 0.5 },
+    { x: 1646, y: 540, r: 34, c: 16, dur: 8.5, delay: -2.5, min: 0.48 },
+  ];
+
+  if (hubLanternBox) {
+    const frag = document.createDocumentFragment();
+    for (const l of HUB_LANTERNS) {
+      const el = document.createElement('span');
+      el.className = 'lantern';
+      el.style.setProperty('--x', ((l.x / HUB_ART.w) * 100).toFixed(3) + '%');
+      el.style.setProperty('--y', ((l.y / HUB_ART.h) * 100).toFixed(3) + '%');
+      el.style.setProperty('--d', (((l.r * 2) / HUB_ART.w) * 100).toFixed(3) + '%');
+      el.style.setProperty('--c', ((l.c / l.r) * 100).toFixed(1) + '%');
+      el.style.setProperty('--dur', l.dur + 's');
+      el.style.setProperty('--delay', l.delay + 's');
+      el.style.setProperty('--min', String(l.min));
+      el.innerHTML = '<i class="l-halo"></i><i class="l-core"></i>';
+      frag.appendChild(el);
+    }
+    hubLanternBox.appendChild(frag);
+  }
+
+  const hubBgImg = new Image();
+  const hubWhaleImg = new Image();
+  const hubMaskImg = new Image();
+  let hubBgCanvas = null;
+  let hubBgReady = false,
+    hubWhaleReady = false,
+    hubMaskReady = false;
+  let hubSeaK = 1,
+    hubWhaleK = 1;
+  let hubLastSea = 0,
+    hubLastWhale = 0;
+
+  // 아주 옅게 반짝이며 흐르는 수면 빛가루
+  const hubGlints = Array.from({ length: 30 }, () => ({
+    u: rand(0.2, 0.92),
+    v: rand(0.22, 0.82),
+    r: rand(12, 28),
+    a: rand(0.08, 0.2),
+    amp: rand(22, 58),
+    amp2: rand(3, 10),
+    sp: rand(0.1, 0.26),
+    tw: rand(0.8, 1.8),
+    ph: rand(0, 6.28),
+    ph2: rand(0, 6.28),
+  }));
+  const hubGlintTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(214,247,255,0.9)');
+    grad.addColorStop(0.32, 'rgba(150,226,255,0.34)');
+    grad.addColorStop(0.7, 'rgba(120,205,255,0.08)');
+    grad.addColorStop(1, 'rgba(110,200,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 64, 64);
+    return c;
+  })();
+
+  function hubFxActive() {
+    return document.body.dataset.scene === 'hub' || document.body.classList.contains('gate-opening');
+  }
+
+  function drawHubWhale(now) {
+    if (!hubWhaleReady || !hubWhaleCanvas) return;
+    const ctx = hubWhaleCanvas.getContext('2d');
+    const k = hubWhaleK;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.clearRect(0, 0, HUB_WHALE_VIEW.w, HUB_WHALE_VIEW.h);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const t = reduceMotion ? 0 : now / 1000;
+    const V = HUB_WHALE_VIEW,
+      S = HUB_WHALE_SPR;
+    // 44초 주기로 아주 천천히 좌우 유영, 11~17초 주기로 미세하게 상하 부유
+    const ph = (t * Math.PI * 2) / 44;
+    const dx = reduceMotion ? 0 : 26 * Math.sin(ph) + 3.2 * Math.sin(ph * 2 + 1.1);
+    const dy = reduceMotion ? 0 : 4.2 * Math.sin((Math.PI * 2 * t) / 11.5) + 1.6 * Math.sin((Math.PI * 2 * t) / 17.3 + 0.8);
+    const rot = reduceMotion ? 0 : ((0.85 * Math.PI) / 180) * Math.sin(ph + 0.5);
+    const bx = S.x - V.x + dx,
+      by = S.y - V.y + dy;
+    const cx = bx + S.w * 0.45,
+      cy = by + S.h * 0.56;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.translate(-cx, -cy);
+    // 몸통을 잘게 나눠 꼬리 쪽으로 갈수록 크게 출렁이는 느린 헤엄 리듬
+    const cols = 30,
+      colW = S.w / cols;
+    for (let i = 0; i < cols; i++) {
+      const u = i / (cols - 1);
+      let sway = 0;
+      if (!reduceMotion) {
+        const grow = Math.pow(Math.max(0, (u - 0.16) / 0.84), 2.1);
+        sway = Math.sin((Math.PI * 2 * t) / 8.5 - u * 3.2) * 4.4 * grow;
+      }
+      const sw = Math.min(colW + 0.6, S.w - i * colW);
+      ctx.drawImage(hubWhaleImg, i * colW, 0, sw, S.h, bx + i * colW, by + sway, sw, S.h);
+    }
+    ctx.restore();
+  }
+
+  function drawHubSea(now) {
+    if (!hubBgReady || !hubMaskReady || !hubSeaCanvas) return;
+    const ctx = hubSeaCanvas.getContext('2d');
+    const k = hubSeaK;
+    const X0 = HUB_SEA.x,
+      Y0 = HUB_SEA.y,
+      W = HUB_SEA.w,
+      H = HUB_SEA.h;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    const t = now / 1000;
+    const strip = innerWidth < 700 ? 6 : 4;
+    const pad = 10;
+    // 수평 띠마다 좌우로 잔물결처럼 밀어, 반사된 궁궐·등불 빛이 찰랑이게
+    for (let y = 0; y < H; y += strip) {
+      const gy = Y0 + y;
+      const d = y / H;
+      const amp = 1.0 + 5.8 * d;
+      const dx =
+        amp * Math.sin(gy * 0.118 + t * 0.68) +
+        amp * 0.55 * Math.sin(gy * 0.057 - t * 0.47 + 1.3) +
+        amp * 0.4 * Math.sin(gy * 0.27 - t * 0.95 + 0.4);
+      const dy = 1.1 * d * Math.sin(gy * 0.045 + t * 0.55 + 0.7);
+      const hh = Math.min(strip + 0.7, H - y);
+      const sy = Math.max(0, Math.min(941 - hh, Y0 + y + dy));
+      ctx.drawImage(hubBgCanvas, X0 - pad, sy, W + pad * 2, hh, -pad + dx, y, W + pad * 2, hh);
+    }
+    // 부서지는 빛가루
+    ctx.globalCompositeOperation = 'lighter';
+    for (const g of hubGlints) {
+      const gx = X0 + g.u * W + Math.sin(t * g.sp + g.ph) * g.amp;
+      const gy = Y0 + g.v * H + Math.cos(t * g.sp * 0.7 + g.ph) * g.amp2;
+      const tw = 0.3 + 0.7 * Math.pow(0.5 + 0.5 * Math.sin(t * g.tw + g.ph2), 2);
+      const rr = g.r * (0.8 + 0.35 * tw);
+      ctx.globalAlpha = g.a * tw;
+      ctx.drawImage(hubGlintTex, gx - rr, gy - rr * 0.42, rr * 2, rr * 0.84);
+    }
+    // 천천히 지나가는 잔 물빛 띠
+    for (let i = 0; i < 4; i++) {
+      const bandY = Y0 + H * (0.62 + i * 0.09);
+      const bandX = X0 + W * (0.2 + i * 0.19) + Math.sin(t * 0.21 + i * 1.7) * W * 0.1;
+      const bw = 150 + i * 34;
+      const bh = 10 + i * 2.5;
+      ctx.globalAlpha = 0.07 + 0.035 * Math.sin(t * 0.5 + i * 2.1);
+      ctx.drawImage(hubGlintTex, bandX - bw * 0.5, bandY - bh * 0.5, bw, bh);
+    }
+    ctx.globalAlpha = 1;
+    // 물 영역만 남김 — 바위·산호·해초는 그대로 둔다
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(hubMaskImg, 0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function hubFxLayout() {
+    if (!hubFxStage || !hubSeaCanvas || !hubWhaleCanvas) return;
+    const vw = innerWidth,
+      vh = innerHeight;
+    const s = Math.max(vw / HUB_ART.w, vh / HUB_ART.h);
+    const sw = HUB_ART.w * s,
+      sh = HUB_ART.h * s;
+    hubFxStage.style.width = sw.toFixed(2) + 'px';
+    hubFxStage.style.height = sh.toFixed(2) + 'px';
+    hubFxStage.style.left = ((vw - sw) * HUB_ART.px).toFixed(2) + 'px';
+    hubFxStage.style.top = ((vh - sh) * HUB_ART.py).toFixed(2) + 'px';
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    hubSeaCanvas.width = Math.max(2, Math.round(HUB_SEA.w * s * dpr));
+    hubSeaCanvas.height = Math.max(2, Math.round(HUB_SEA.h * s * dpr));
+    hubSeaK = hubSeaCanvas.width / HUB_SEA.w;
+    hubWhaleCanvas.width = Math.max(2, Math.round(HUB_WHALE_VIEW.w * s * dpr));
+    hubWhaleCanvas.height = Math.max(2, Math.round(HUB_WHALE_VIEW.h * s * dpr));
+    hubWhaleK = hubWhaleCanvas.width / HUB_WHALE_VIEW.w;
+    if (reduceMotion) {
+      drawHubWhale(0);
+    } else if (hubFxActive()) {
+      drawHubWhale(performance.now());
+      drawHubSea(performance.now());
+    }
+  }
+
+  hubBgImg.onload = () => {
+    hubBgCanvas = document.createElement('canvas');
+    hubBgCanvas.width = HUB_ART.w;
+    hubBgCanvas.height = HUB_ART.h;
+    hubBgCanvas.getContext('2d').drawImage(hubBgImg, 0, 0);
+    hubBgReady = true;
+    if (!reduceMotion && hubFxActive()) drawHubSea(performance.now());
+  };
+  hubBgImg.src = 'assets/depths-hub.webp';
+  hubWhaleImg.onload = () => {
+    hubWhaleReady = true;
+    if (reduceMotion || hubFxActive()) drawHubWhale(performance.now());
+  };
+  hubWhaleImg.src = 'assets/whale-hub.webp';
+  hubMaskImg.onload = () => {
+    hubMaskReady = true;
+    if (!reduceMotion && hubFxActive()) drawHubSea(performance.now());
+  };
+  hubMaskImg.src = 'assets/hub-sea-mask.png';
+
+  let hubFxResize = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(hubFxResize);
+    hubFxResize = setTimeout(hubFxLayout, 120);
+  });
+  hubFxLayout();
+  function hubFxFrame(now) {
+    if (!reduceMotion && hubFxActive()) {
+      if (now - hubLastWhale > 30) {
+        drawHubWhale(now);
+        hubLastWhale = now;
+      }
+      if (now - hubLastSea > 32) {
+        drawHubSea(now);
+        hubLastSea = now;
+      }
+    }
+    requestAnimationFrame(hubFxFrame);
+  }
+  requestAnimationFrame(hubFxFrame);
+
   /* ───────────────────────── 이미지 미리 불러오기 ───────────────────────── */
 
   window.addEventListener('load', () => {
