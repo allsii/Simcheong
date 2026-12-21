@@ -736,8 +736,8 @@
     {
       label: '영아기',
       sub: '생후 10개월 무렵',
-      img: 'assets/simcheong-infant.png',
-      alt: '어른의 손바닥 위에 앉아 환하게 웃는 아기 토끼 수인 심청',
+      img: 'assets/simcheong-infant.png?v=infant3',
+      alt: '거북이 등껍질을 메고 노란 공갈젖꼭지를 물고 앉아 있는 아기 토끼 수인 심청',
       chips: ['생후 10개월 무렵', '은발 · 군청빛 눈', '호기심 많음'],
       look: '은빛 머리카락 끝이 점점 검게 물들고, 길고 복슬한 은빛 토끼 귀와 까만 끝의 솜꼬리가 보여요. 눈처럼 흰 살결에 발그레한 뺨, 크고 맑은 군청색 눈동자와 길다란 속눈썹. 웃을 때 보이는 작은 앞니가 위아래로 하나씩 있어요.',
       heart:
@@ -962,34 +962,74 @@
 
   /* ───────────────────────── 3-1. 심청 · 젖은 편지 ───────────────────────── */
 
-  // 여러 통의 편지를 차례로 담아 둘 수 있는 목록 (첫 번째: 삼백 팔십 두 번째 소식)
+  // 여러 통의 편지를 차례로 담아 둘 수 있는 목록 — 시간순 6통
+  // ① 첫번째 소식(첫해) ② 이백삼십아홉번째(다섯해) ③ 삼백 여든 두 번째(여덟해)
+  // ④ 칠백마흔 네번째(열넷해) ⑤ 칠백마흔 일흔번째(열넷해) ⑥ 일천번째(스무해)
   const SIM_LETTERS = [
     {
+      id: '1',
+      title: '첫번째 소식(첫해의 편지)',
+      img: 'assets/simcheong-letter-1.webp',
+      alt: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
+      lead: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
+      body: '',
+      note: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
+    },
+    {
+      id: 'toddler',
+      title: '이백 서른 아홉 번째 소식(다섯해의 편지)',
+      img: 'assets/simcheong-letter-toddler.webp',
+      alt: '누런 한지에 검은 크레파스로 삐뚤빼뚤 그린 물고기·당근·아빠토끼·아기토끼와 아기 손글씨 「아버지 ㅇㅓㄴ재오새옾ㄴㅣ꺼」',
+      body: '아버지 ㅇㅓㄴ재오새옾ㄴㅣ꺼',
+    },
+    {
       id: '382',
-      title: '삼백 팔십 두 번째 소식',
+      title: '삼백 여든 두 번째 소식(여덟해의 편지)',
       img: 'assets/simcheong-letter-382.webp',
       alt: '또박또박 적은 심청의 편지가 담긴 누런 한지 편지지와 붉은 낙관 세 개',
       body: `아버지, 청입니다.
-삼백 팔십 두 번째 소식을 전합니다.
+삼백 여든 두 번째 소식을 전합니다.
 
-오늘은 처음으로 글을 써봤읍니다.
+오늘은 처음으로 글을 써봤습니다.
 
 혹여나 제가 보낸 편지가 그림이라 글이 없어서 어떻게 답장을 써야할지 몰라 못보내신걸까봐
-열심히 글도 배웠읍니다.
-자헌이 제대로 썼는지도 봐줬읍니다.
+열심히 글도 배웠습니다.
+자헌이 제대로 썼는지도 봐줬습니다.
 
 저는 잘 지냅니다. 공부도 잘하고 가리는 것도 없고 말도 잘 듣고 지냅니다.
-만나게 되면 아버지의 보물이 얼마나 빛이 나는지 보여드리고 싶읍니다.
+만나게 되면 아버지의 보물이 얼마나 빛이 나는지 보여드리고 싶습니다.
 
 아버지
-많이 보고 싶읍니다.
+많이 보고 싶습니다.
 
 이제는 답장을 주실 수 있을런지요?
-기다리겠읍니다.
+기다리겠습니다.
 
 기다리는건 익숙하니 천천히 보내주셔도 됩니다.
 
 -심청이 올림`,
+    },
+    {
+      id: '744',
+      title: '칠백마흔 네번째 소식(열넷해의 편지)',
+      img: 'assets/simcheong-letter-744.webp',
+      alt: '한지에 적은 심청의 편지 — 아버지, 저를 버리신 겁니까. 제가 미운겁니까 오신다면서 거짓말쟁이. 이제 편지는 안쓸겁니다. 아버지도 당해보십시오.',
+      body: '아버지, 저를 버리신 겁니까. 제가 미운겁니까 오신다면서 거짓말쟁이. 이제 편지는 안쓸겁니다. 아버지도 당해보십시오.',
+    },
+    {
+      id: '747',
+      title: '칠백마흔 일흔번째 소식(열넷해의 편지)',
+      img: 'assets/simcheong-letter-747.webp',
+      alt: '한지에 적은 심청의 편지 — 떼 써서 죄송합니다. 투정부리지 않겠습니다 안 데리러 와도 좋으니 답장만이라도 해주세요 보고싶습니다. 제발',
+      body: '떼 써서 죄송합니다. 투정부리지 않겠습니다  안 데리러 와도 좋으니 답장만이라도 해주세요 보고싶습니다. 제발',
+    },
+    {
+      id: '1000',
+      title: '일천번째 소식(스무해의 편지)',
+      img: 'assets/simcheong-letter-1000.webp',
+      alt: '대부분이 불에 타 버려 「아버지,」만 간신히 남아 있는 한지 편지',
+      lead: '「아버지,」라는 말만 남기고 대부분이 불에 타 버린 편지',
+      body: '아버지,\n\n(대부분이 불에 타 알아볼 수 없다.)',
     },
   ];
 
@@ -1023,6 +1063,7 @@
     card.setAttribute('aria-label', letter.title + ' 편지 펼쳐 보기');
     const thumb = document.createElement('span');
     thumb.className = 'letter-thumb';
+    if (letter.thumbPos) thumb.style.setProperty('--thumb-pos', letter.thumbPos);
     thumb.innerHTML = '<img src="' + letter.img + '" alt="" loading="lazy" decoding="async" />';
     const meta = document.createElement('span');
     meta.className = 'letter-meta';
@@ -1032,7 +1073,7 @@
       '<span class="letter-preview"></span>' +
       '<span class="letter-open">편지 펼쳐 보기 <i aria-hidden="true">↗</i></span>';
     meta.querySelector('.letter-title').textContent = letter.title;
-    meta.querySelector('.letter-preview').textContent = letterLead(letter.body);
+    meta.querySelector('.letter-preview').textContent = letter.lead || letterLead(letter.body);
     card.append(thumb, meta);
     card.addEventListener('click', () => openLetter(letter, card));
     li.appendChild(card);
@@ -1044,7 +1085,8 @@
     letterModalTitle.textContent = letter.title;
     letterModalImg.src = letter.img;
     letterModalImg.alt = letter.alt;
-    letterModalBody.textContent = letter.body;
+    letterModalBody.textContent = letter.body || letter.note || '';
+    letterModalBody.classList.toggle('is-note', !letter.body);
     letterModal.hidden = false;
     document.body.classList.add('letter-open');
     letterModalPanel.scrollTop = 0;
