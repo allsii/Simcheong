@@ -1685,8 +1685,10 @@
   // 배경 레이어와 같은 배치: depths-hub.webp(1672×941) 53% center / cover
   const HUB_ART = { w: 1672, h: 941, px: 0.53, py: 0.5 };
   const HUB_SEA = { x: 260, y: 630, w: 1210, h: 311 };
-  const HUB_WHALE_VIEW = { x: 1010, y: 76, w: 610, h: 224 };
+  const HUB_WHALE_VIEW = { x: 0, y: 56, w: 1672, h: 248 };
   const HUB_WHALE_SPR = { x: 1066, y: 90, w: 484, h: 182 };
+  // 아주 느린 일방향 유영 속도(무대 좌표 px/s): 1672px 무대를 가로지르는 데 약 119초
+  const HUB_WHALE_SPEED = 14;
   // 등불 중심 좌표(원본 일러스트 픽셀): 처마·창가·다리·계단·난간의 등불들
   const HUB_LANTERNS = [
     { x: 180, y: 506, r: 62, c: 30, dur: 6.4, delay: -0.8, min: 0.56 },
@@ -1779,16 +1781,25 @@
     const t = reduceMotion ? 0 : now / 1000;
     const V = HUB_WHALE_VIEW,
       S = HUB_WHALE_SPR;
-    // 44초 주기로 아주 천천히 좌우 유영, 11~17초 주기로 미세하게 상하 부유
-    const ph = (t * Math.PI * 2) / 44;
-    const dx = reduceMotion ? 0 : 26 * Math.sin(ph) + 3.2 * Math.sin(ph * 2 + 1.1);
+    // 아주 천천히 바라보는 앞쪽(왼쪽)으로만 일직선 유영하다가 왼쪽 화면 밖으로 완전히 빠져나가면
+    // 오른쪽 깊은 바다에서 다시 나타난다 (한 바퀴 = 무대 폭 + 고래 폭 만큼 왼쪽으로 이동).
+    const D = V.w + S.w;
+    const P0 = V.w - S.x; // 처음에는 원래 자리(무대 x=1066)에서 출발
+    const p = reduceMotion ? 0 : (P0 + t * HUB_WHALE_SPEED) % D;
+    const bx = reduceMotion ? S.x - V.x : V.w - p;
     const dy = reduceMotion ? 0 : 4.2 * Math.sin((Math.PI * 2 * t) / 11.5) + 1.6 * Math.sin((Math.PI * 2 * t) / 17.3 + 0.8);
-    const rot = reduceMotion ? 0 : ((0.85 * Math.PI) / 180) * Math.sin(ph + 0.5);
-    const bx = S.x - V.x + dx,
-      by = S.y - V.y + dy;
+    const rot = reduceMotion ? 0 : ((0.7 * Math.PI) / 180) * Math.sin((Math.PI * 2 * t) / 23 + 0.4);
+    const by = S.y - V.y + dy;
+    // 양쪽 가장자리에서 부드럽게 투명해지고 나타난다
+    const ease = (v) => Math.min(1, Math.max(0, v));
+    const aIn = ease((V.w - bx) / 360);
+    const aOut = ease((bx + S.w) / 380);
+    const af = reduceMotion ? 1 : Math.min(aIn, aOut);
+    const alpha = af * af * (3 - 2 * af);
     const cx = bx + S.w * 0.45,
       cy = by + S.h * 0.56;
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.translate(cx, cy);
     ctx.rotate(rot);
     ctx.translate(-cx, -cy);

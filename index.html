@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=hubfx1" />
+    <link rel="stylesheet" href="css/style.css?v=hubfx2" />
 
     <noscript
       ><style>
@@ -50,6 +50,18 @@
         <canvas class="hub-sea" id="hubSea"></canvas>
         <canvas class="hub-whale" id="hubWhale"></canvas>
         <div class="hub-lanterns" id="hubLanterns"></div>
+        <!-- 바닷속 햇빛 줄기: 아주 천천히 일렁이는 청록·옥색 빛기둥 (screen 합성) -->
+        <div class="hub-lights" id="hubLights">
+          <i class="hray" style="--x: 44.86%; --y: -2.55%; --w: 7.78%; --h: 48.03%; --a: -34deg; --sway: 4px; --o: .35; --dur: 22s; --delay: -6s"></i>
+          <i class="hray" style="--x: 46.53%; --y: -3.19%; --w: 6.7%; --h: 46.55%; --a: -25deg; --sway: 4px; --o: .48; --dur: 19s; --delay: -3s"></i>
+          <i class="hray" style="--x: 48.56%; --y: -3.83%; --w: 5.26%; --h: 42.93%; --a: -16deg; --sway: 3px; --o: .54; --dur: 16.5s; --delay: -7s"></i>
+          <i class="hray" style="--x: 50.18%; --y: -3.83%; --w: 4.55%; --h: 39.53%; --a: -7deg; --sway: 3px; --o: .58; --dur: 21s; --delay: -1.5s"></i>
+          <i class="hray" style="--x: 51.5%; --y: -3.19%; --w: 4.19%; --h: 36.77%; --a: 2deg; --sway: 3px; --o: .54; --dur: 17.5s; --delay: -9s"></i>
+          <i class="hray" style="--x: 52.99%; --y: -3.19%; --w: 4.9%; --h: 40.6%; --a: 11deg; --sway: 3px; --o: .51; --dur: 20s; --delay: -5s"></i>
+          <i class="hray" style="--x: 54.72%; --y: -2.55%; --w: 5.74%; --h: 44.63%; --a: 20deg; --sway: 4px; --o: .48; --dur: 15s; --delay: -2s"></i>
+          <i class="hray" style="--x: 56.82%; --y: -2.13%; --w: 6.58%; --h: 47.82%; --a: 29deg; --sway: 4px; --o: .43; --dur: 18s; --delay: -11s"></i>
+          <i class="hray" style="--x: 58.61%; --y: -1.91%; --w: 7.66%; --h: 49.1%; --a: 37deg; --sway: 4px; --o: .35; --dur: 16s; --delay: -4s"></i>
+        </div>
       </div>
     </div>
 
@@ -62,7 +74,7 @@
     </header>
 
     <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께 — 월하심해">
-      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea2"></audio>
+      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea3"></audio>
       <button
         id="musicToggle"
         type="button"
@@ -478,6 +490,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=hubfx1"></script>
+    <script src="js/app.js?v=hubfx2"></script>
   </body>
 </html>
