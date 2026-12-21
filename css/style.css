@@ -264,23 +264,41 @@ a {
     0 0 14px rgba(212, 85, 58, 0.38);
 }
 .brand-text {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 17px;
-  letter-spacing: 0.14em;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
+  font: 400 17px/1.35 var(--font-display);
+  letter-spacing: 0.035em;
+  word-break: keep-all;
+  text-align: left;
 }
-.brand-text small {
-  font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0.2em;
-  color: var(--jade-b);
-  opacity: 0.85;
+@media (max-width: 500px) {
+  .brand {
+    padding: 4px 7px 4px 4px;
+    gap: 5px;
+    max-width: calc(100vw - 169px);
+    min-height: 43px;
+  }
+  .brand-mark {
+    flex: none;
+    width: 27px;
+    height: 29px;
+    font-size: 17px;
+  }
+  .brand-text {
+    font-size: clamp(12px, 3.48vw, 16px);
+    letter-spacing: 0;
+  }
 }
-
+@media (max-width: 355px) {
+  .brand-text {
+    max-width: 9em;
+    text-wrap: balance;
+  }
+  .topbar {
+    padding-left: 8px;
+  }
+  .music {
+    right: 8px;
+  }
+}
 .dock {
   position: fixed;
   left: 50%;
@@ -2406,7 +2424,7 @@ body[data-scene='gate'] {
   overflow: hidden;
   background: #081420 url('../assets/haemun.webp') no-repeat;
   background-size: 200% 265%;
-  --plate: min(175vw, 132dvh);
+  --plate: min(198vw, 156dvh);
   --ring: calc(var(--plate) * var(--depth));
 }
 .leaf.left {
@@ -2715,9 +2733,6 @@ body.gate-opening .bg-layer {
   display: none;
 }
 @media (max-width: 390px) {
-  .brand-text small {
-    display: none;
-  }
   .music {
     gap: 1px;
   }
@@ -2740,4 +2755,103 @@ body.gate-opening .bg-layer {
 }
 .season-tab {
   align-items: center;
+}
+
+/* 나라를 선택하면 해당 소개 패널에만 풍경이 나타난다. */
+.world-detail[data-kingdom='pado'] {
+  --view: url('../assets/depths.webp');
+  --focus: 53% 53%;
+}
+.world-detail[data-kingdom='feather'] {
+  --view: url('../assets/feather.webp');
+  --focus: 76% 42%;
+}
+.world-detail[data-kingdom='fang'] {
+  --view: url('../assets/fang.webp');
+  --focus: 76% 50%;
+}
+.world-detail[data-kingdom='white'] {
+  --view: url('../assets/white.webp');
+  --focus: 74% 60%;
+}
+.world-detail[data-kingdom] {
+  background:
+    linear-gradient(
+      90deg,
+      rgba(3, 15, 25, 0.96),
+      rgba(3, 15, 25, 0.8) 44%,
+      rgba(3, 15, 25, 0.69) 57%,
+      rgba(3, 15, 25, 0.16) 86%
+    ),
+    var(--view) var(--focus) / cover no-repeat,
+    #041722;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 384px;
+  text-shadow: 0 1px 4px #020e1b;
+}
+.world-detail .wd-text,
+.world-detail .wd-tags {
+  max-width: 56%;
+}
+.world-detail .wd-text {
+  color: #edf6fc;
+}
+.world-detail .wd-tags span,
+.world-detail .wd-badge {
+  background-color: #05121bb8;
+}
+@media (max-width: 759px) {
+  .world-detail[data-kingdom] {
+    background:
+      linear-gradient(180deg, #03132222, #03132233 80px, #031322bb 155px, #031322 252px),
+      var(--view) center top / max(100%, 451px) auto no-repeat,
+      #031322;
+    padding-top: clamp(130px, 32vw, 175px);
+  }
+  .world-detail .wd-text,
+  .world-detail .wd-tags {
+    max-width: none;
+  }
+  .world-detail h3 {
+    line-height: 1.4;
+  }
+  .world-detail .wd-badge {
+    background-color: #061626ed;
+  }
+  .world-orbs {
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .world-orb {
+    padding: 9px 6px;
+    gap: 2px;
+  }
+}
+
+.lore-ending {
+  border-top: 1px solid #a0daef38;
+  margin-top: 1.6em;
+}
+.lore-ending summary {
+  list-style: none;
+  padding: 1em 0 0.4em;
+  cursor: pointer;
+  min-height: 48px;
+  color: #c1ecf8;
+  -webkit-tap-highlight-color: transparent;
+}
+.lore-ending summary::-webkit-details-marker {
+  display: none;
+}
+.lore-ending:not([open]) .ending-line,
+.lore-ending[open] .ending-prompt {
+  display: none;
+}
+.lore-ending[open] summary {
+  color: inherit;
+}
+.lore-ending .ending-prompt {
+  border-bottom: 1px dotted currentColor;
 }

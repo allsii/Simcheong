@@ -130,6 +130,7 @@
     if (gateBusy) resetGate();
     if (name === currentScene) return;
     const prev = currentScene;
+    if (prev === 'world') ending.open = false;
     currentScene = name;
     const el = $('#scene-' + name);
     $$('.scene').forEach((section) => section.classList.toggle('active', section === el));
@@ -153,19 +154,76 @@
     if (name === 'hub') requestAnimationFrame(seedHubBubbles);
   }
 
-  // 같은 질감의 철문을 원근에 맞춰 연속 통과한다.
+  // 배경음과 효과음은 음량 슬라이더를 공유하되, 음악만 별도로 서서히 올린다.
   const track = $('#bgm'),
     toggle = $('#musicToggle'),
     volume = $('#musicVolume');
-  let musicChosen = false;
-  track.volume = Number(volume.value) / 100;
+  const level = () => Number(volume.value) / 100;
+  const entranceSeconds = 7;
+  let musicChosen = false,
+    audio = null,
+    master = null,
+    song = null,
+    fadeFrame = 0;
+  let gateSound = null;
+  track.volume = level();
+
+  function enableAudio() {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    if (!audio) {
+      try {
+        audio = new Context();
+        master = audio.createGain();
+        master.gain.value = level();
+        master.connect(audio.destination);
+        song = audio.createGain();
+        song.gain.value = 0;
+        song.connect(master);
+        audio.createMediaElementSource(track).connect(song);
+        track.volume = 1;
+      } catch {
+        song = null;
+        track.volume = level();
+      }
+    }
+    if (audio && audio.state !== 'running') audio.resume().catch(() => {});
+  }
+
   function syncMusic() {
     toggle.setAttribute('aria-pressed', String(!track.paused));
     toggle.setAttribute('aria-label', track.paused ? '배경음악 재생' : '배경음악 일시정지');
   }
-  async function playMusic() {
+  function setLevel() {
+    if (master) master.gain.setTargetAtTime(level(), audio.currentTime, 0.035);
+    if (!song && !fadeFrame) track.volume = level();
+  }
+  async function playMusic(seconds = 0.65) {
+    enableAudio();
+    cancelAnimationFrame(fadeFrame);
+    const fade = song?.gain;
+    if (fade) {
+      fade.cancelScheduledValues(audio.currentTime);
+      fade.setValueAtTime(0.008, audio.currentTime);
+    } else track.volume = 0.008 * level();
     try {
       await track.play();
+      if (track.paused) return;
+      if (fade) {
+        // 실제 재생이 시작된 뒤에만 페이드가 진행되어 느린 연결에서도 소리가 튀지 않는다.
+        const now = audio.currentTime;
+        fade.setValueAtTime(0.008, now);
+        for (let i = 1; i <= 32; i++)
+          fade.linearRampToValueAtTime(0.008 + 0.992 * smooth(i / 32), now + (seconds * i) / 32);
+      } else {
+        const start = track.currentTime;
+        function rise() {
+          const progress = clamp((track.currentTime - start) / seconds);
+          track.volume = level() * (0.008 + 0.992 * smooth(progress));
+          fadeFrame = progress < 1 && !track.paused ? requestAnimationFrame(rise) : 0;
+        }
+        rise();
+      }
     } catch {
       syncMusic();
     }
@@ -178,18 +236,103 @@
       track.pause();
       return;
     }
-    if (volume.value === '0') {
+    if (!level()) {
       volume.value = '32';
-      track.volume = 0.32;
+      setLevel();
     }
     playMusic();
   });
   volume.addEventListener('input', () => {
     musicChosen = true;
-    track.volume = Number(volume.value) / 100;
-    if (volume.value === '0') track.pause();
+    setLevel();
+    if (!level()) track.pause();
     else if (track.paused) playMusic();
   });
+
+  // 짧은 합성 음원을 메모리에 만들고, 재진입이나 장면 전환 시 남은 소리를 정리한다.
+  const tau = 2 * Math.PI;
+  function effect(duration, paint) {
+    if (!audio || !master || !level()) return null;
+    const hz = 24000;
+    const buffer = audio.createBuffer(1, Math.ceil(duration * hz), hz);
+    const samples = buffer.getChannelData(0);
+    function mix(start, length, fn) {
+      const first = Math.round(start * hz),
+        end = Math.min(samples.length, first + Math.ceil(length * hz));
+      for (let i = first; i < end; i++) {
+        const t = (i - first) / hz;
+        samples[i] += fn(t) * Math.min(1, (end - i) / 240);
+      }
+    }
+    paint(mix);
+    const src = audio.createBufferSource(),
+      gain = audio.createGain();
+    src.buffer = buffer;
+    src.connect(gain).connect(master);
+    src.onended = () => {
+      src.disconnect();
+      gain.disconnect();
+    };
+    src.start();
+    return () => {
+      gain.gain.setTargetAtTime(0, audio.currentTime, 0.012);
+      src.stop(audio.currentTime + 0.065);
+    };
+  }
+  function bubble(mix, at, hz, amp, length) {
+    mix(at, length, (t) => {
+      const p = t / length;
+      return amp * Math.sin(tau * hz * t * (1 + 0.37 * p)) * (1 - Math.exp(-90 * p)) * Math.exp(-5.8 * p);
+    });
+  }
+  function popSound(size) {
+    enableAudio();
+    const pitch = (rand(540, 610) * 30) / size;
+    effect(0.24, (mix) => {
+      bubble(mix, 0, pitch, 0.097, 0.155);
+      bubble(mix, 0.038, pitch * 1.46, 0.024, 0.127);
+    });
+  }
+  // 동작과 음향에서 동일한 문 통과 시각 사용
+  const accelerationTime = 0.8,
+    doorSpeed = 2.23,
+    leadDistance = 1.15 * accelerationTime ** 2;
+  const startOfDoor = (i) => (i === 0 ? 0 : accelerationTime + (i - leadDistance) / doorSpeed);
+  function playDoors() {
+    const brief = reduceMotion;
+    return effect(brief ? 0.58 : 4.65, (mix) => {
+      for (let i = 0; i < (brief ? 1 : count); i++) {
+        const at = startOfDoor(i),
+          weight = 0.87 ** i;
+        let bass = 0,
+          rough = 0;
+        mix(at, i === 0 ? 0.94 : 0.65, (t) => {
+          // 쇠가 미끄러지는 마찰음과 무거운 문짝의 낮은 공명
+          rough += 0.094 * (Math.random() * 2 - 1 - rough);
+          bass += 0.024 * (rough - bass);
+          const thud =
+            (Math.sin(tau * (78 * t + 0.5 * (1 - Math.exp(-25 * t)))) + 0.44 * Math.sin(tau * 151 * t)) *
+            Math.exp(-8 * t);
+          const ring = Math.sin(tau * 317 * t) * 0.115 + Math.sin(tau * 489 * t) * 0.044;
+          const slide =
+            (bass * 2.7 + (rough - bass) * 0.52 + 0.098 * Math.sin(tau * (126 * t - 18 * t * t))) *
+            Math.sin(Math.PI * Math.min(1, t / 0.61));
+          return 0.104 * weight * (1 - Math.exp(-72 * t)) * (thud + ring * Math.exp(-5 * t) + slide);
+        });
+        for (let j = 0; j < (brief ? 3 : 8); j++) {
+          const delay = rand(0.05, i === 0 ? 0.78 : 0.44);
+          bubble(mix, at + delay, rand(290, 830), rand(0.017, 0.048), rand(0.09, 0.23));
+        }
+      }
+      if (!brief) {
+        let surf = 0;
+        mix(0.12, 4.4, (t) => {
+          surf += 0.076 * (Math.random() * 2 - 1 - surf);
+          return 0.058 * surf * Math.sin((Math.PI * t) / 4.4);
+        });
+      }
+    });
+  }
   const gateBtn = $('#gateBtn'),
     gateWrap = $('.gate-wrap'),
     gateHub = $('#scene-hub');
@@ -201,12 +344,14 @@
     const frame = document.createElement('span');
     frame.className = 'iron-frame';
     frame.innerHTML = '<span class="leaf left"></span><span class="leaf right"></span>';
-    frame.style.setProperty('--depth', String(0.83 ** i));
+    frame.style.setProperty('--depth', String(0.865 ** i));
     gateWrap.prepend(frame);
     frame.hidden = i > 0;
     return { frame, left: frame.firstChild, right: frame.lastChild };
   });
   function resetGate() {
+    gateSound?.();
+    gateSound = null;
     gateBusy = false;
     gateBtn.disabled = false;
     document.body.classList.remove('gate-opening');
@@ -222,10 +367,12 @@
   }
   function openGate() {
     if (gateBusy) return;
+    enableAudio();
     if (!musicChosen) {
       musicChosen = true;
-      playMusic();
+      playMusic(entranceSeconds);
     }
+    gateSound = playDoors();
     if (reduceMotion) return setScene('hub', { push: true });
     gateBusy = true;
     gateBtn.disabled = true;
@@ -287,7 +434,7 @@
     }
     const w = innerWidth,
       h = innerHeight;
-    const distance = t < 0.8 ? t * t * 1.15 : 0.736 + (t - 0.8) * 2.23;
+    const distance = t < accelerationTime ? t * t * 1.15 : leadDistance + (t - accelerationTime) * doorSpeed;
     for (const [i, { frame, left, right }] of doors.entries()) {
       const z = distance - i;
       frame.hidden = z >= 1.06 || z < -1.1;
@@ -333,6 +480,7 @@
   document.addEventListener('click', (e) => {
     const target = e.target.closest('[data-go]');
     if (!target) return;
+    if (target.classList.contains('big-bubble')) popSound(46);
     const name = target.dataset.go;
     if (!SCENES.includes(name)) return;
     setScene(name, { push: true });
@@ -385,6 +533,7 @@
     if (!el || el.dataset.popped) return;
     const generation = hubGeneration;
     el.dataset.popped = '1';
+    popSound(size);
     const x = parseFloat(el.style.left) || 0;
     const y = parseFloat(el.style.top) || 0;
     el.classList.remove('rise');
@@ -455,6 +604,13 @@
 
   /* ───────────────────────── 2. 세계관 ───────────────────────── */
 
+  const ending = $('.lore-ending');
+  ending.addEventListener('toggle', () => {
+    if (ending.open && currentScene === 'world') {
+      ending.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'instant' : 'smooth' });
+    }
+  });
+
   const WORLDS = {
     pado: {
       name: '파도 왕국',
@@ -513,6 +669,7 @@
       return;
     }
     const w = WORLDS[openWorld];
+    worldDetail.dataset.kingdom = openWorld;
     worldDetail.style.setProperty('--oc', w.color);
     worldDetail.innerHTML =
       '<div class="wd-head"><span class="wd-badge">' +

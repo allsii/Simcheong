@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=tide2" />
+    <link rel="stylesheet" href="css/style.css?v=moon3" />
 
     <noscript
       ><style>
@@ -46,27 +46,27 @@
 
     <!-- 상단 브랜드 (현판) -->
     <header class="topbar" id="topbar" inert>
-      <button class="brand" type="button" data-go="hub" aria-label="파도 왕국 입구로 돌아가기">
+      <button class="brand" type="button" data-go="hub" aria-label="아버지, 만수무강 하소서. 입구로 돌아가기">
         <span class="brand-mark" aria-hidden="true">心</span>
-        <span class="brand-text">심청 <small>수중궁전</small></span>
+        <span class="brand-text">아버지, 만수무강 하소서.</span>
       </button>
     </header>
 
-    <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께">
-      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3"></audio>
+    <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께 — 월하심해">
+      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=moon3"></audio>
       <button
         id="musicToggle"
         type="button"
         aria-label="배경음악 재생"
         aria-pressed="false"
-        title="해문 너머, 아버지께"
+        title="해문 너머, 아버지께 — 월하심해"
       >
         <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16" fill="currentColor">
           <path class="start" d="M5 2L18 10L5 18Z" />
           <path class="stop" d="M4 3H8V17H4ZM12 3H16V17H12Z" /></svg
         >BGM
       </button>
-      <input id="musicVolume" type="range" min="0" max="100" value="32" aria-label="배경음악 음량" />
+      <input id="musicVolume" type="range" min="0" max="100" value="32" aria-label="배경음악과 효과음 음량" />
     </div>
     <main id="main">
       <noscript><a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet">플레이 ↗</a></noscript>
@@ -148,25 +148,33 @@
             ></div>
             <div class="lore-copy">
               <h3>바다 아래에도 아침이 온다</h3>
+              <p>뭍에서 닭이 울 무렵, 파도 왕국에서는 고래의 노랫소리가 새벽을 알립니다.</p>
               <p>
-                뭍에서 닭이 울 무렵, 파도 왕국에서는 고래의 노랫소리가 새벽을 알립니다. 깊은 바다에 잠긴 궁궐의
-                한지 문 너머로 푸른 물빛이 일렁이고, 처마 위로는 물고기 떼가 지나가지요.
+                깊은 바다에 잠긴 궁궐의 한지 문 너머로 푸른 물빛이 일렁이고, 처마 위로는 물고기 떼가 지나가지요.
               </p>
+              <p><strong>이 땅에서는 인간과 수인이 함께 살아갑니다.</strong></p>
+              <p>하늘길로는 깃털 왕국의 전령이, 바닷길로는 파도 왕국의 상선이 오갑니다.</p>
               <p>
-                이 땅에서는 인간과 수인이 함께 살아갑니다. 하늘길로는 깃털 왕국의 전령이, 바닷길로는 파도 왕국의
-                상선이 오갑니다. 서쪽 송곳니 왕국과의 긴장이 깊어지는 동안, 두 나라 사이에서 곡식을 기르던 흰털
-                왕국은 전쟁으로 사라졌습니다.
+                서쪽 송곳니 왕국과의 긴장이 깊어지는 동안, 두 나라 사이에서 곡식을 기르던 흰털 왕국은 전쟁으로
+                사라졌습니다.
               </p>
               <h3>해문 안쪽의 세상</h3>
               <p>
                 파도 왕국의 장인과 술사들은 거대한 유리벽과 술법으로 물의 무게를 견디고 궁 안에 공기를
-                가두었습니다. 바깥 바다와 맞닿은 해문을 지나면 마른 돌길이 펼쳐집니다. 그 길 끝 정전에서 황제는
-                신하들의 상소를 받고 나라의 일을 결정합니다.
+                가두었습니다. 바깥 바다와 맞닿은 해문을 지나면 마른 돌길이 펼쳐집니다.
               </p>
+              <p>그 길 끝 정전에서 황제는 신하들의 상소를 받고 나라의 일을 결정합니다.</p>
+              <p>어느 가을 아침, 황제의 내전에 상자 하나가 도착합니다.</p>
               <p>
-                어느 가을 아침, 황제의 내전에 상자 하나가 도착합니다. 그 안에서 눈을 뜬 건 흰털 왕국의 어린 왕자
-                심청입니다. 아버지가 데리러 오겠다는 약속을 믿는 아기 토끼에게, 이제 이 낯선 궁궐이 집이 됩니다.
+                그 안에서 눈을 뜬 건 흰털 왕국의 어린 왕자 심청입니다. 아버지가 데리러 오겠다는 약속을 믿는 아기
+                토끼에게, 이제 이 낯선 궁궐이 집이 됩니다.
               </p>
+              <details class="lore-ending">
+                <summary>
+                  <span class="ending-prompt">당신은...</span>
+                  <span class="ending-line">당신은 이 강대국의 황제이자 이 어린 아해의 원수입니다.</span>
+                </summary>
+              </details>
             </div>
           </article>
           <nav class="scene-foot">
@@ -461,6 +469,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=tide2"></script>
+    <script src="js/app.js?v=moon3"></script>
   </body>
 </html>
