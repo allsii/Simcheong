@@ -308,6 +308,9 @@
     }
     if (name === 'palace') centerMapOnEnter();
     if (name === 'hub') requestAnimationFrame(seedHubBubbles);
+    // 허브를 떠나면 작은 물방울을 비운다 — 수면으로 돌아갔다 재진입할 때 이전 물방울이 남아 있지 않고
+    // 처음부터 다시 아래에서 솟아오르도록(큰 물방울의 등장 연출도 선택자가 풀리며 초기화된다).
+    else if (prev === 'hub') $$('.mini-bubble, .bub-shard', bubbleField).forEach((n) => n.remove());
   }
 
   // 배경음과 효과음은 음량 슬라이더를 공유하되, 음악만 별도로 서서히 올린다.

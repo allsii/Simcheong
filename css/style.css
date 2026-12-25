@@ -3457,6 +3457,74 @@ body.letter-open {
    플레이 몽글 물방울 + 흑백 크랙 로고
    ========================================================================== */
 
+/* ───────── 허브 메뉴 물방울: 허브로 들어오면 아래에서 위로 떠올라 제자리에 안착 ─────────
+   물방울마다 --rise(떠오르는 거리)와 --rise-delay(미세한 시차)를 인라인으로 받는다.
+   개별 속성 translate·opacity만 쓰기 때문에, 부유 루프(bubbleFloat)의 transform과 겹치지 않아
+   떠오르는 동안에도 물방울이 잔잔하게 떠다닌다. */
+@keyframes bubbleRise {
+  0% {
+    translate: 0 var(--rise, clamp(150px, 24vh, 230px));
+    animation-timing-function: cubic-bezier(0.3, 0.08, 0.22, 1);
+  }
+  82% {
+    translate: 0 -8px;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes bubbleFade {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+/* 잠수 중 허브가 드러나기 시작(gate-reveal)할 때부터 시작해, data-scene이 hub로 바뀐 뒤에도 이어 간다.
+   두 선택자의 animation 선언이 같아야 gate-reveal → hub 전환에서 애니메이션이 리셋되지 않는다.
+   다른 장면으로 나가면 선택자가 풀리므로, 다시 들어올 때마다 처음부터 아래에서 떠오른다. */
+body.gate-reveal .scene-hub .big-bubble,
+body[data-scene='hub'] .scene-hub .big-bubble {
+  animation:
+    bubbleRise 1.05s var(--rise-delay, 0s) both,
+    bubbleFade 1.05s var(--rise-delay, 0s) ease-out both,
+    bubbleFloat var(--dur, 6.5s) ease-in-out var(--d, 0s) infinite;
+}
+@keyframes hubFootIn {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* 물방울들이 떠오른 뒤 '← 수면 위로'가 살며시 뒤따라 나타난다 */
+body.gate-reveal .scene-hub .hub-foot,
+body[data-scene='hub'] .scene-hub .hub-foot {
+  animation: hubFootIn 0.9s ease 0.55s both;
+}
+@media (max-width: 640px) {
+  /* 좁은 화면: 아래 줄 물방울이 '← 수면 위로'·하단 독과 겹치지 않도록 떠오르는 거리를 줄인다.
+     (인라인 --rise보다 우선하도록 !important — 바로 위 모바일 물방울 배치 보정과 같은 방식) */
+  .big-bubble:nth-child(-n + 2) {
+    --rise: 200px !important;
+  }
+  .big-bubble:nth-child(3),
+  .big-bubble:nth-child(4) {
+    --rise: 170px !important;
+  }
+  .big-bubble:nth-child(n + 5) {
+    --rise: 90px !important;
+  }
+}
+
 /* ───────── 허브 물방울: 평소엔 글자 없이, 호버하면 꿀렁이며 한자·이름이 나타남 ───────── */
 
 .hub-hint {
