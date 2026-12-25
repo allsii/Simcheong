@@ -13,81 +13,188 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
-  // 반사광과 투명한 중심을 가진 고해상도 기포 스프라이트를 한 번 그려 재사용한다.
+  // 실사 수중 촬영 같은 기포 스프라이트를 한 번 그려 재사용한다.
+  // (맑은 유리 같은 몸통 + 가장자리 프레넬 테두리 + 위-왼쪽 스페큘러 하이라이트 + 빛 반대편의 굴절 반사광)
   // (잠수 중에는 세로로 살짝 길쭉한 타원형으로 늘려 그린다)
   function bubbleTexture() {
-    const S = 128,
-      R = 62,
+    const S = 256,
       cx = S / 2,
-      cy = S / 2;
+      cy = S / 2,
+      R = S * 0.46;
     const tile = document.createElement('canvas');
     tile.width = tile.height = S;
     const c = tile.getContext('2d');
-    // 몸통 — 가운데는 거의 투명하고 가장자리로 갈수록 물빛이 차오르며 테두리가 밝다
-    const body = c.createRadialGradient(cx, cy, R * 0.15, cx, cy, R);
-    body.addColorStop(0, 'rgba(150,220,245,0.02)');
-    body.addColorStop(0.62, 'rgba(70,158,203,0.10)');
-    body.addColorStop(0.85, 'rgba(150,222,244,0.26)');
-    body.addColorStop(0.95, 'rgba(208,246,255,0.62)');
-    body.addColorStop(1, 'rgba(255,255,255,0.05)');
-    c.fillStyle = body;
+    if (!c) return tile;
+    // 아주 옅은 바깥 광휘
+    let gr = c.createRadialGradient(cx, cy, R * 0.82, cx, cy, R * 1.06);
+    gr.addColorStop(0, 'rgba(190,240,255,0)');
+    gr.addColorStop(0.6, 'rgba(180,236,255,0.1)');
+    gr.addColorStop(1, 'rgba(170,230,255,0)');
+    c.fillStyle = gr;
+    c.beginPath();
+    c.arc(cx, cy, R * 1.06, 0, Math.PI * 2);
+    c.fill();
+
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.clip();
+    // 몸통: 가운데는 맑고 가장자리로 갈수록 굴절로 밝아지는 물빛
+    gr = c.createRadialGradient(cx - R * 0.12, cy - R * 0.12, R * 0.05, cx, cy, R);
+    gr.addColorStop(0, 'rgba(205,244,255,0.02)');
+    gr.addColorStop(0.52, 'rgba(150,220,245,0.06)');
+    gr.addColorStop(0.78, 'rgba(150,222,246,0.16)');
+    gr.addColorStop(0.91, 'rgba(198,240,253,0.38)');
+    gr.addColorStop(0.965, 'rgba(238,252,255,0.66)');
+    gr.addColorStop(1, 'rgba(255,255,255,0.34)');
+    c.fillStyle = gr;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
     c.fill();
+    // 빛 반대편(아래-오른쪽) 굴절 반사광 — 가장자리를 따라 밝아지는 초승달
+    const ox = cx + R * 0.8,
+      oy = cy + R * 0.86;
+    const ref = c.createRadialGradient(ox, oy, R * 0.06, ox, oy, R * 1.22);
+    ref.addColorStop(0, 'rgba(226,252,255,0.6)');
+    ref.addColorStop(0.16, 'rgba(196,244,255,0.42)');
+    ref.addColorStop(0.42, 'rgba(160,232,254,0.18)');
+    ref.addColorStop(0.75, 'rgba(140,220,250,0.04)');
+    ref.addColorStop(1, 'rgba(130,215,250,0)');
+    c.fillStyle = ref;
+    c.fillRect(cx - R, cy - R, S, S);
+    // 내부 위쪽에 은은하게 비친 수면 빛 (끝단 없이 부드럽게 번지는 반사)
+    const topRef = c.createRadialGradient(cx - R * 0.06, cy - R * 1.02, R * 0.1, cx - R * 0.06, cy - R * 0.92, R);
+    topRef.addColorStop(0, 'rgba(235,252,255,0.05)');
+    topRef.addColorStop(0.45, 'rgba(230,250,255,0.26)');
+    topRef.addColorStop(0.78, 'rgba(225,250,255,0.12)');
+    topRef.addColorStop(1, 'rgba(220,248,255,0)');
+    c.fillStyle = topRef;
+    c.fillRect(cx - R, cy - R, S, S);
+    // 프레넬 테두리 — 전체 가는 테 + 위-왼쪽 주 하이라이트 아크 + 아래-오른쪽 반사 아크
     c.lineCap = 'round';
-    const ring = (r, a0, a1, w, col) => {
+    const arc = (r, a0, a1, w, col) => {
       c.beginPath();
       c.strokeStyle = col;
       c.lineWidth = w;
       c.arc(cx, cy, r, a0, a1);
       c.stroke();
     };
-    ring(R * 0.9, 0, Math.PI * 2, R * 0.045, 'rgba(190,235,250,0.3)'); // 옅은 전체 테두리
-    ring(R * 0.9, 3.35, 4.75, R * 0.085, 'rgba(240,254,255,0.92)'); // 위-왼쪽 주 하이라이트
-    ring(R * 0.9, 0.45, 1.75, R * 0.05, 'rgba(170,236,255,0.55)'); // 아래-오른쪽 반사광
-    ring(R * 0.78, 3.55, 3.95, R * 0.1, 'rgba(255,255,255,0.92)'); // 반짝이는 점 하이라이트
-    ring(R * 0.78, 0.9, 1.25, R * 0.06, 'rgba(230,250,255,0.5)');
-    // 위-왼쪽에서 비스듬히 비치는 옅은 반사 얼룩
-    const sheen = c.createRadialGradient(cx - R * 0.28, cy - R * 0.3, 0, cx - R * 0.28, cy - R * 0.3, R * 0.55);
-    sheen.addColorStop(0, 'rgba(255,255,255,0.2)');
-    sheen.addColorStop(1, 'rgba(255,255,255,0)');
-    c.fillStyle = sheen;
+    arc(R * 0.985, 0, Math.PI * 2, R * 0.02, 'rgba(200,242,255,0.34)');
+    arc(R * 0.952, 3.02, 4.22, R * 0.1, 'rgba(205,246,255,0.24)');
+    arc(R * 0.965, 3.14, 4.12, R * 0.048, 'rgba(252,255,255,0.95)');
+    arc(R * 0.955, 0.28, 1.48, R * 0.075, 'rgba(190,242,255,0.34)');
+    arc(R * 0.968, 0.5, 1.3, R * 0.034, 'rgba(240,253,255,0.8)');
+    arc(R * 0.905, 0, Math.PI * 2, R * 0.035, 'rgba(190,226,255,0.12)');
+    c.restore();
+    // 스페큘러 하이라이트 (위-왼쪽) — 또렷한 타원 광점 + 작은 보조 광점
+    c.save();
+    c.translate(cx - R * 0.36, cy - R * 0.41);
+    c.rotate(-0.62);
+    const hg = c.createRadialGradient(0, 0, 0, 0, 0, R * 0.25);
+    hg.addColorStop(0, 'rgba(255,255,255,0.98)');
+    hg.addColorStop(0.34, 'rgba(255,255,255,0.86)');
+    hg.addColorStop(0.68, 'rgba(242,252,255,0.28)');
+    hg.addColorStop(1, 'rgba(230,250,255,0)');
+    c.scale(1, 0.6);
+    c.fillStyle = hg;
     c.beginPath();
-    c.arc(cx - R * 0.28, cy - R * 0.3, R * 0.55, 0, Math.PI * 2);
+    c.arc(0, 0, R * 0.25, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    const g2 = c.createRadialGradient(cx - R * 0.08, cy - R * 0.6, 0, cx - R * 0.08, cy - R * 0.6, R * 0.1);
+    g2.addColorStop(0, 'rgba(255,255,255,0.85)');
+    g2.addColorStop(0.6, 'rgba(240,252,255,0.3)');
+    g2.addColorStop(1, 'rgba(230,250,255,0)');
+    c.fillStyle = g2;
+    c.beginPath();
+    c.arc(cx - R * 0.08, cy - R * 0.6, R * 0.1, 0, Math.PI * 2);
     c.fill();
     return tile;
   }
   const pearl = bubbleTexture();
-  // 작은 기포용 미니 스프라이트 — 작게 줄여도 또렷한 밝은 테와 하이라이트
+  // 작은 기포용 미니 스프라이트 — 작게 줄여도 또렷한 유리 테두리와 하이라이트·반대편 반사광
   const pearlMini = (() => {
-    const S = 24,
-      R = S / 2 - 2,
+    const S = 48,
       cx = S / 2,
-      cy = S / 2;
-    const c = document.createElement('canvas');
-    c.width = c.height = S;
-    const g = c.getContext('2d');
-    const body = g.createRadialGradient(cx, cy, R * 0.15, cx, cy, R);
-    body.addColorStop(0, 'rgba(200,240,255,0.06)');
-    body.addColorStop(0.7, 'rgba(190,238,255,0.2)');
-    body.addColorStop(0.92, 'rgba(226,248,255,0.85)');
-    body.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = body;
-    g.beginPath();
-    g.arc(cx, cy, R, 0, Math.PI * 2);
-    g.fill();
-    g.lineCap = 'round';
-    g.strokeStyle = 'rgba(248,255,255,0.95)';
-    g.lineWidth = 2.2;
-    g.beginPath();
-    g.arc(cx, cy, R - 0.6, 3.5, 4.6);
-    g.stroke();
-    g.strokeStyle = 'rgba(190,235,255,0.6)';
-    g.lineWidth = 1.4;
-    g.beginPath();
-    g.arc(cx, cy, R - 0.6, 0.4, 1.5);
-    g.stroke();
-    return c;
+      cy = S / 2,
+      R = S * 0.4;
+    const c0 = document.createElement('canvas');
+    c0.width = c0.height = S;
+    const c = c0.getContext('2d');
+    if (!c) return c0;
+    const gr = c.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
+    gr.addColorStop(0, 'rgba(210,245,255,0.03)');
+    gr.addColorStop(0.62, 'rgba(175,232,250,0.1)');
+    gr.addColorStop(0.88, 'rgba(225,248,255,0.42)');
+    gr.addColorStop(0.97, 'rgba(248,255,255,0.78)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gr;
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.fill();
+    const rg = c.createRadialGradient(cx + R * 0.7, cy + R * 0.75, 0, cx + R * 0.7, cy + R * 0.75, R * 1.1);
+    rg.addColorStop(0, 'rgba(230,252,255,0.34)');
+    rg.addColorStop(0.5, 'rgba(190,240,255,0.12)');
+    rg.addColorStop(1, 'rgba(170,232,255,0)');
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.clip();
+    c.fillStyle = rg;
+    c.fillRect(0, 0, S, S);
+    c.restore();
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(250,255,255,0.95)';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.arc(cx, cy, R * 0.86, 3.2, 4.25);
+    c.stroke();
+    c.strokeStyle = 'rgba(200,240,255,0.6)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(cx, cy, R * 0.86, 0.4, 1.4);
+    c.stroke();
+    return c0;
+  })();
+  // 아주 작은 미세 거품 입자 — 빛을 받아 반짝이는 물속 먼지 같은 기포점
+  const speck = (() => {
+    const S = 16,
+      c0 = document.createElement('canvas');
+    c0.width = c0.height = S;
+    const c = c0.getContext('2d');
+    if (!c) return c0;
+    const grad = c.createRadialGradient(8, 8, 0, 8, 8, 8);
+    grad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    grad.addColorStop(0.35, 'rgba(228,250,255,0.66)');
+    grad.addColorStop(0.7, 'rgba(190,240,255,0.2)');
+    grad.addColorStop(1, 'rgba(180,235,255,0)');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, S, S);
+    return c0;
+  })();
+  // 빠르게 솟는 기포 뒤에 은은하게 번지는 물살 잔상 — 가는 선이 아닌 부드러운 물빛 꼬리
+  const trailTex = (() => {
+    const c0 = document.createElement('canvas');
+    c0.width = 32;
+    c0.height = 96;
+    const c = c0.getContext('2d');
+    if (!c) return c0;
+    const v = c.createLinearGradient(0, 0, 0, 96);
+    v.addColorStop(0, 'rgba(210,248,255,0.55)');
+    v.addColorStop(0.45, 'rgba(190,240,255,0.22)');
+    v.addColorStop(1, 'rgba(170,230,250,0)');
+    c.fillStyle = v;
+    c.fillRect(0, 0, 32, 96);
+    const h = c.createLinearGradient(0, 0, 32, 0);
+    h.addColorStop(0, 'rgba(0,0,0,0)');
+    h.addColorStop(0.28, 'rgba(0,0,0,0.45)');
+    h.addColorStop(0.5, 'rgba(0,0,0,1)');
+    h.addColorStop(0.72, 'rgba(0,0,0,0.45)');
+    h.addColorStop(1, 'rgba(0,0,0,0)');
+    c.globalCompositeOperation = 'destination-in';
+    c.fillStyle = h;
+    c.fillRect(0, 0, 32, 96);
+    return c0;
   })();
   const spray = [];
   function bigBurst(x, y, n) {
@@ -408,27 +515,8 @@
     surfDpr = 1;
   const underCv = document.createElement('canvas'),
     underCtx = underCv.getContext('2d');
-  // 위로 스쳐 지나가는 속도선 스프라이트 (가운데가 밝고 가장자리·아래로 투명하게 사라지는 빛줄기)
-  const streakTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = 16;
-    c.height = 96;
-    const g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 96);
-    gr.addColorStop(0, 'rgba(232,252,255,1)');
-    gr.addColorStop(0.32, 'rgba(200,241,254,0.58)');
-    gr.addColorStop(1, 'rgba(180,230,250,0)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, 16, 96);
-    const gh = g.createLinearGradient(0, 0, 16, 0);
-    gh.addColorStop(0, 'rgba(0,0,0,0)');
-    gh.addColorStop(0.5, 'rgba(0,0,0,1)');
-    gh.addColorStop(1, 'rgba(0,0,0,0)');
-    g.globalCompositeOperation = 'destination-in';
-    g.fillStyle = gh;
-    g.fillRect(0, 0, 16, 96);
-    return c;
-  })();
+  const rayCv = document.createElement('canvas'),
+    rayCtx = rayCv.getContext('2d');
 
   let gateBusy = false,
     gateStart = 0;
@@ -761,70 +849,104 @@
     const uq = w >= 900 ? 0.8 : 1;
     underCv.width = Math.max(2, Math.round(w * uq));
     underCv.height = Math.max(2, Math.round(h * uq));
+    rayCv.width = Math.max(2, Math.round(underCv.width * 0.5));
+    rayCv.height = Math.max(2, Math.round(underCv.height * 0.5));
     paintSky();
     if (document.body.dataset.scene === 'gate') drawGate(reduceMotion ? 0 : performance.now());
   }
 
-  // 물거품 덩어리 스프라이트 — 뭉근한 포말에 작은 기포 구멍이 바글바글 뚫린 하얀 거품
+  // 물거품 무리 스프라이트 — 작은 기포들이 바글바글 뭉쳐 있는 실사 포말 거품
   const foamTex = (() => {
-    const S = 192;
-    const c = document.createElement('canvas');
-    c.width = c.height = S;
-    const g = c.getContext('2d');
-    const puff = (x, y, rr, a) => {
-      const gr = g.createRadialGradient(x, y, 0, x, y, rr);
-      gr.addColorStop(0, `rgba(255,255,255,${a})`);
-      gr.addColorStop(0.45, `rgba(246,253,255,${a * 0.64})`);
-      gr.addColorStop(0.8, `rgba(224,245,254,${a * 0.22})`);
-      gr.addColorStop(1, 'rgba(210,240,252,0)');
-      g.fillStyle = gr;
-      g.beginPath();
-      g.arc(x, y, rr, 0, Math.PI * 2);
-      g.fill();
+    const S = 256,
+      c0 = document.createElement('canvas');
+    c0.width = c0.height = S;
+    const c = c0.getContext('2d');
+    if (!c) return c0;
+    const cx = S / 2,
+      cy = S / 2;
+    // 뿌옇게 번지는 포말 바탕
+    for (let i = 0; i < 7; i++) {
+      const ang = rand(0, 6.28),
+        dist = Math.sqrt(Math.random()) * S * 0.2;
+      const x = cx + Math.cos(ang) * dist,
+        y = cy + Math.sin(ang) * dist,
+        rr = rand(S * 0.16, S * 0.28);
+      const g = c.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, 'rgba(250,254,255,0.26)');
+      g.addColorStop(0.55, 'rgba(240,251,255,0.12)');
+      g.addColorStop(1, 'rgba(230,248,255,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, rr, 0, 6.28);
+      c.fill();
+    }
+    // 바글바글한 작은 기포 무리 — 유리 같은 테두리와 위-왼쪽 하이라이트를 가진 작은 기포들
+    for (let i = 0; i < 86; i++) {
+      const ang = rand(0, 6.28),
+        dist = Math.pow(Math.random(), 0.62) * S * 0.37;
+      const x = cx + Math.cos(ang) * dist,
+        y = cy + Math.sin(ang) * dist * 0.94;
+      const br = rand(2.8, 5 + (1 - dist / (S * 0.37)) * 11);
+      const g = c.createRadialGradient(x - br * 0.25, y - br * 0.25, br * 0.08, x, y, br);
+      g.addColorStop(0, 'rgba(255,255,255,0.05)');
+      g.addColorStop(0.66, 'rgba(225,247,255,0.16)');
+      g.addColorStop(0.88, 'rgba(248,254,255,0.74)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(x, y, br, 0, 6.28);
+      c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.72)';
+      c.lineWidth = Math.max(0.9, br * 0.16);
+      c.lineCap = 'round';
+      c.beginPath();
+      c.arc(x, y, br * 0.86, 3.3, 4.4);
+      c.stroke();
+    }
+    return c0;
+  })();
+  // 잔 물빛(카스틱) 띠 텍스처 — 부드러운 빛방울들이 물결처럼 이어진 반투명한 빛결 (가는 선 없음)
+  const causticTex = (() => {
+    const W = 512,
+      H = 96,
+      c0 = document.createElement('canvas');
+    c0.width = W;
+    c0.height = H;
+    const c = c0.getContext('2d');
+    if (!c) return c0;
+    c.globalCompositeOperation = 'lighter';
+    const dab = (x, y, rx, ry, a) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, 1);
+      g.addColorStop(0, `rgba(205,246,255,${a.toFixed(3)})`);
+      g.addColorStop(0.45, `rgba(170,236,250,${(a * 0.5).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(150,226,246,0)');
+      c.save();
+      c.translate(x, y);
+      c.scale(rx, ry);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, 1, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
     };
-    // 큰 포말 덩어리 하나에 작은 덩어리들을 구름처럼 겹쳐 부풀린다
-    puff(96, 98, 86, 0.82);
-    puff(62 + rand(-4, 4), 90 + rand(-4, 4), 50, 0.44);
-    puff(132 + rand(-4, 4), 102 + rand(-4, 4), 48, 0.4);
-    puff(98 + rand(-4, 4), 52 + rand(-4, 4), 40, 0.38);
-    puff(70 + rand(-6, 6), 132 + rand(-4, 4), 34, 0.32);
-    puff(126 + rand(-6, 6), 58 + rand(-4, 4), 26, 0.3);
-    // 기포 구멍 — 뚫린 듯 투명한 작은 원들 (바글바글한 거품 결)
-    const holes = [];
-    g.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 26; i++) {
-      const ang = rand(0, Math.PI * 2),
-        dist = Math.sqrt(Math.random()) * 72;
-      const x = 96 + Math.cos(ang) * dist,
-        y = 98 + Math.sin(ang) * dist * 0.92;
-      const br = rand(2.4, 8.5);
-      holes.push([x, y, br]);
-      const hole = g.createRadialGradient(x, y, 0, x, y, br);
-      hole.addColorStop(0, 'rgba(0,0,0,0.62)');
-      hole.addColorStop(0.62, 'rgba(0,0,0,0.34)');
-      hole.addColorStop(1, 'rgba(0,0,0,0)');
-      g.fillStyle = hole;
-      g.beginPath();
-      g.arc(x, y, br, 0, Math.PI * 2);
-      g.fill();
+    for (let i = 0; i < 64; i++) {
+      const u = (i + 0.5) / 64;
+      const env = Math.pow(Math.sin(Math.PI * u), 0.8); // 양 끝은 부드럽게 사라짐
+      const y = H / 2 + Math.sin(u * Math.PI * 5 + 0.6) * H * 0.22 + Math.sin(u * Math.PI * 2.3) * H * 0.08;
+      const rx = 26 + 14 * Math.sin(u * 17),
+        ry = 13 + 6 * Math.sin(u * 23 + 1);
+      dab(u * W, y, rx, ry, 0.11 * env * (0.62 + 0.38 * Math.sin(u * 31 + i)));
+      const y2 = H / 2 + Math.sin(u * Math.PI * 4 + 2.4) * H * 0.26;
+      dab(u * W, y2, rx * 0.8, ry * 0.8, 0.085 * env);
     }
-    // 구멍 둘레의 옅은 밝은 테
-    g.globalCompositeOperation = 'source-over';
-    g.lineWidth = 1.3;
-    g.strokeStyle = 'rgba(255,255,255,0.55)';
-    for (const [x, y, br] of holes) {
-      g.beginPath();
-      g.arc(x, y, br * 0.92, 0, Math.PI * 2);
-      g.stroke();
-    }
-    return c;
+    return c0;
   })();
 
   // 잠수 연출용 입자들 (한 번 만들어 두고 매 프레임 위치만 바꾼다)
   const FEW_FX = innerWidth < 640; // 작은 화면은 입자 수를 줄여 부드럽게 유지
-  // 입수 순간 화면을 감싸는 거품 — 크고 작은 포말 덩어리와 타원형 기포가 바글바글
+  // 입수 순간 화면을 감싸는 거품 — 크고 작은 포말 무리와 실사 물방울이 바글바글
   const SURGE_FOAM = Array.from({ length: FEW_FX ? 190 : 234 }, (_, i) => {
-    const bub = i % 6 === 0;
+    const bub = i % 4 === 0;
     return {
       x: Math.random(),
       y: Math.random(),
@@ -841,13 +963,13 @@
   // 위로 스쳐 오르는 기포 — 작은 것일수록 많고, 솟는 속도가 빠를수록 세로로 살짝 더 길쭉해진다
   const mkBub = (tier) => {
     if (tier === 0)
-      return { x0: Math.random(), off: Math.random() * 1.3, r: rand(1.5, 3.6), speed: rand(0.8, 2.1), wob: rand(0, 6.28), f: rand(1.6, 4.2), a: rand(0.32, 0.66), ratio: rand(1.14, 1.26), tail: Math.random() < 0.2 };
+      return { x0: Math.random(), off: Math.random() * 1.3, r: rand(1.5, 3.6), speed: rand(0.8, 2.1), wob: rand(0, 6.28), f: rand(1.6, 4.2), a: rand(0.36, 0.7), ratio: rand(1.14, 1.26), tail: Math.random() < 0.16 };
     if (tier === 1)
-      return { x0: Math.random(), off: Math.random() * 1.3, r: rand(3.6, 7.5), speed: rand(1.1, 2.7), wob: rand(0, 6.28), f: rand(1.5, 3.6), a: rand(0.5, 0.86), ratio: rand(1.16, 1.3), tail: Math.random() < 0.36 };
-    return { x0: Math.random(), off: Math.random() * 1.3, r: rand(7.5, 14), speed: rand(1.6, 3.1), wob: rand(0, 6.28), f: rand(1.3, 3.0), a: rand(0.6, 0.9), ratio: rand(1.18, 1.34), tail: Math.random() < 0.4 };
+      return { x0: Math.random(), off: Math.random() * 1.3, r: rand(3.6, 7.5), speed: rand(1.1, 2.7), wob: rand(0, 6.28), f: rand(1.5, 3.6), a: rand(0.52, 0.88), ratio: rand(1.16, 1.3), tail: Math.random() < 0.32 };
+    return { x0: Math.random(), off: Math.random() * 1.3, r: rand(7.5, 14), speed: rand(1.6, 3.1), wob: rand(0, 6.28), f: rand(1.3, 3.0), a: rand(0.6, 0.92), ratio: rand(1.18, 1.34), tail: Math.random() < 0.4 };
   };
-  const BUB_SMALL = Array.from({ length: FEW_FX ? 190 : 240 }, () => mkBub(0));
-  const BUB_MID = Array.from({ length: FEW_FX ? 112 : 140 }, () => mkBub(1));
+  const BUB_SMALL = Array.from({ length: FEW_FX ? 180 : 230 }, () => mkBub(0));
+  const BUB_MID = Array.from({ length: FEW_FX ? 108 : 132 }, () => mkBub(1));
   const BUB_NEAR = Array.from({ length: FEW_FX ? 36 : 42 }, () => mkBub(2));
   const DIVE_BIG = Array.from({ length: 14 }, () => ({
     x0: Math.random() < 0.5 ? rand(0.02, 0.26) : rand(0.74, 0.98),
@@ -855,10 +977,10 @@
     r: rand(26, 68),
     speed: rand(1.2, 2.2),
     wob: rand(0, 6.28),
-    a: rand(0.12, 0.26),
+    a: rand(0.14, 0.28),
     ratio: rand(1.1, 1.22),
   }));
-  // 보글보글 연달아 솟는 기포 줄
+  // 보글보글 연달아 솟는 기포 줄 (작은 기포 무리)
   const BUB_STREAMS = Array.from({ length: FEW_FX ? 26 : 34 }, () => ({
     x0: rand(0.03, 0.97),
     off: Math.random() * 1.3,
@@ -870,6 +992,16 @@
     ph: rand(0, 6.28),
     ratio: rand(1.14, 1.24),
   }));
+  // 미세 거품 입자 — 아주 작은 반짝임들이 빠르게 위로 스친다
+  const FIZZ = Array.from({ length: FEW_FX ? 70 : 110 }, () => ({
+    x0: Math.random(),
+    off: Math.random() * 1.3,
+    r: rand(0.8, 2.2),
+    speed: rand(1.4, 3.4),
+    wob: rand(0, 6.28),
+    f: rand(2.2, 5.2),
+    a: rand(0.32, 0.72),
+  }));
   // 입수 직후 수면 가까이에서 솟는 물거품
   const DIVE_FOAM = Array.from({ length: FEW_FX ? 58 : 74 }, () => ({
     x0: Math.random(),
@@ -879,13 +1011,35 @@
     wob: rand(0, 6.28),
     a: rand(0.26, 0.62),
   }));
-  const DIVE_STREAKS = Array.from({ length: FEW_FX ? 40 : 56 }, () => ({
-    x: Math.random(),
-    off: Math.random(),
-    len: rand(0.05, 0.2),
-    w: rand(0.8, 2.4),
-    speed: rand(2.2, 4.4),
-    a: rand(0.08, 0.32),
+  // 일렁이는 햇살 기둥 — 너비·기울기·밝기·위치가 저마다 다른 주기로 부드럽게 흔들린다
+  const RAYS = Array.from({ length: 8 }, (_, i) => ({
+    x: 0.2 + i * 0.085 + rand(-0.015, 0.015),
+    w: rand(0.06, 0.125),
+    tilt: rand(-0.16, 0.16),
+    a: rand(0.24, 0.42),
+    sp: rand(1.3, 2.6),
+    ph: rand(0, 6.28),
+    sl: rand(1.1, 2.2),
+    p2: rand(0, 6.28),
+    sd: rand(1.8, 3.4),
+    p3: rand(0, 6.28),
+    sb: rand(2.2, 4.4),
+    pb: rand(0, 6.28),
+  }));
+  // 물결에 일렁이는 잔 물빛(카스틱) 띠 — 부드럽게 번지는 빛결이 흔들리며 지나간다
+  const CAUSTICS = Array.from({ length: 9 }, (_, i) => ({
+    y: 0.1 + i * 0.075 + rand(-0.02, 0.02),
+    w: rand(0.34, 0.58),
+    h: rand(0.04, 0.08),
+    a: rand(0.2, 0.36),
+    sp: rand(0.9, 2.0),
+    ph: rand(0, 6.28),
+    dx: rand(0.8, 1.6),
+    ph2: rand(0, 6.28),
+    sc: rand(1.1, 2.2),
+    p3: rand(0, 6.28),
+    rt: rand(0.8, 1.6),
+    p5: rand(0, 6.28),
   }));
 
   // 하늘: 구름이 아주 느리게 흐르며 좌우로 조금씩 옮겨 간다
@@ -930,6 +1084,20 @@
   // 수면을 뚫는 순간: 수평선이 화면 위로 치솟고 포말이 화면을 감싼다
   function drawDive(t, w, h) {
     const hy0 = HY * h;
+    const rgb = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a == null ? 1 : a})`;
+    // 수중 깊이 진행도 — 바탕 물빛도 함께 깊어진다
+    const dU = clamp((t - 0.26) / (FADE_T - 0.26));
+    const baseTop = mixStops(UNDER_KEYS.map((k) => [k[0], k[1]]), dU);
+    const baseBot = mixStops(UNDER_KEYS.map((k) => [k[0], k[2]]), dU);
+    // 화면 전체를 먼저 물빛 그라데이션으로 채워 둔다 — 표면 장면이 위로 밀려 올라가도
+    // 아래가 검게 비거나 잘린 직선 경계가 드러나지 않는다
+    const baseBg = sctx.createLinearGradient(0, 0, 0, h);
+    for (let i = 0; i <= 5; i++) {
+      const k = i / 5;
+      baseBg.addColorStop(k, rgb([baseTop[0] + (baseBot[0] - baseTop[0]) * k, baseTop[1] + (baseBot[1] - baseTop[1]) * k, baseTop[2] + (baseBot[2] - baseTop[2]) * k]));
+    }
+    sctx.fillStyle = baseBg;
+    sctx.fillRect(0, 0, w, h);
     if (t < 0.5) {
       const u = clamp(t / SINK_T);
       const e = Math.pow(u, 2.1);
@@ -947,17 +1115,34 @@
       sctx.imageSmoothingQuality = 'medium';
       sctx.drawImage(seaBuf, 0, 0, seaBW, seaBH, 0, 0, seaBW * seaScale, seaBH * seaScale);
       sctx.restore();
+      // 표면 장면의 아래 끝을 물빛으로 부드럽게 녹여 딱 잘린 직선 경계가 보이지 않게
+      const yCover = hy0 - drop + (h - hy0) * zoom;
+      if (yCover < h + h * 0.03) {
+        const kc = clamp(yCover / h);
+        const fc = [baseTop[0] + (baseBot[0] - baseTop[0]) * kc, baseTop[1] + (baseBot[1] - baseTop[1]) * kc, baseTop[2] + (baseBot[2] - baseTop[2]) * kc];
+        const fg = sctx.createLinearGradient(0, yCover - h * 0.22, 0, yCover + h * 0.03);
+        fg.addColorStop(0, rgb(fc, 0));
+        fg.addColorStop(0.3, rgb(fc, 0.1));
+        fg.addColorStop(0.55, rgb(fc, 0.32));
+        fg.addColorStop(0.78, rgb(fc, 0.68));
+        fg.addColorStop(0.92, rgb(fc, 0.93));
+        fg.addColorStop(1, rgb(fc, 1));
+        sctx.fillStyle = fg;
+        sctx.fillRect(0, yCover - h * 0.22, w, h * 0.25 + 1);
+      }
       // 물결 경계선을 따라 부서지는 거센 포말 띠
       const crestA = smooth(t / 0.12) * (1 - smooth((t - 0.26) / 0.24));
       if (crestA > 0.01) {
         const yL = hy0 - drop;
-        const band = sctx.createLinearGradient(0, yL - h * 0.04, 0, yL + h * 0.6);
-        band.addColorStop(0, 'rgba(255,255,255,0)');
-        band.addColorStop(0.12, `rgba(244,253,255,${0.95 * crestA})`);
-        band.addColorStop(0.42, `rgba(196,240,252,${0.72 * crestA})`);
+        const band = sctx.createLinearGradient(0, yL - h * 0.12, 0, yL + h * 0.6);
+        band.addColorStop(0, 'rgba(244,253,255,0)');
+        band.addColorStop(0.1, `rgba(244,253,255,${0.36 * crestA})`);
+        band.addColorStop(0.22, `rgba(244,253,255,${0.95 * crestA})`);
+        band.addColorStop(0.46, `rgba(196,240,252,${0.72 * crestA})`);
+        band.addColorStop(0.72, `rgba(170,236,250,${0.34 * crestA})`);
         band.addColorStop(1, 'rgba(150,224,244,0)');
         sctx.fillStyle = band;
-        sctx.fillRect(0, yL - h * 0.04, w, h * 0.66);
+        sctx.fillRect(0, yL - h * 0.12, w, h * 0.72);
         for (const p of SURGE_FOAM) {
           const rise = (t / 0.34) * p.up;
           // 아직 수면 아래에 있으므로 포말이 솟는 경계선(yL) 위로는 올라가지 않는다
@@ -976,20 +1161,17 @@
     }
     // 물속으로 — 깊어질수록 짙어지는 바다
     const underA = smooth((t - 0.22) / 0.16);
-    if (underA > 0.001) {
-      const d = clamp((t - 0.26) / (FADE_T - 0.26));
-      drawUnderwater(t, d, underA, w, h);
-    }
+    if (underA > 0.001) drawUnderwater(t, dU, underA, w, h);
     // 화면을 확 감싸는 포말 (수면 통과 직후 정점 → 빠르게 걷힘)
     const engulf = smooth((t - 0.1) / 0.14) * (1 - smooth((t - 0.34) / 0.3));
     if (engulf > 0.01) {
       const g = sctx.createRadialGradient(w * 0.5, h * 0.46, 0, w * 0.5, h * 0.46, Math.max(w, h) * 0.72);
-      g.addColorStop(0, `rgba(250,254,255,${0.9 * engulf})`);
-      g.addColorStop(0.55, `rgba(214,244,252,${0.8 * engulf})`);
-      g.addColorStop(1, `rgba(148,218,242,${0.68 * engulf})`);
+      g.addColorStop(0, `rgba(250,254,255,${0.8 * engulf})`);
+      g.addColorStop(0.55, `rgba(214,244,252,${0.66 * engulf})`);
+      g.addColorStop(1, `rgba(148,218,242,${0.54 * engulf})`);
       sctx.fillStyle = g;
       sctx.fillRect(0, 0, w, h);
-      // 바글바글 끓어오르는 포말 덩어리와 타원형 기포
+      // 바글바글 끓어오르는 포말 무리와 실사 물방울
       for (const p of SURGE_FOAM) {
         const y = ((((p.y - t * (0.9 + p.up)) % 1.3) + 1.3) % 1.3) - 0.15;
         const x = (p.x + p.drift * t * 2) * w + Math.sin(p.wob + t * 7) * w * 0.015;
@@ -1013,69 +1195,98 @@
     [1.0, [6, 38, 68], [1, 9, 20]],
   ];
   function drawUnderwater(t, d, alpha, w, h) {
-    const top = mixStops(
-      UNDER_KEYS.map((k) => [k[0], k[1]]),
-      d,
-    );
-    const bot = mixStops(
-      UNDER_KEYS.map((k) => [k[0], k[2]]),
-      d,
-    );
     const rgb = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a == null ? 1 : a})`;
+    const top = mixStops(UNDER_KEYS.map((k) => [k[0], k[1]]), d);
+    const bot = mixStops(UNDER_KEYS.map((k) => [k[0], k[2]]), d);
     const tt = t - 0.24;
     const g = underCtx;
-    // ── 배경(작은 캔버스): 위에서 아래로 내려가는 바다 그라데이션 · 수면 빛무리 · 햇빛 줄기 · 잔 물빛 · 궁궐 불빛 ──
+    // ── 배경(작은 캔버스): 위에서 아래로 내려가는 바다 그라데이션 · 수면 빛무리 · 일렁이는 햇빛 줄기 · 잔 물빛 · 궁궐 불빛 ──
     g.setTransform(underCv.width / w, 0, 0, underCv.height / h, 0, 0);
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
     const bg = g.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, rgb(top));
-    bg.addColorStop(1, rgb(bot));
+    for (let i = 0; i <= 6; i++) {
+      const k = i / 6;
+      bg.addColorStop(k, rgb([top[0] + (bot[0] - top[0]) * k, top[1] + (bot[1] - top[1]) * k, top[2] + (bot[2] - top[2]) * k]));
+    }
     g.fillStyle = bg;
     g.fillRect(0, 0, w, h);
-    // 수면 근처 밝은 빛무리
+    // 수면 근처 밝은 빛무리 — 숨 쉬듯 은은하게 일렁인다
     const glowA = Math.pow(1 - d, 1.6) * 0.9;
     if (glowA > 0.01) {
-      const rg = g.createRadialGradient(w * 0.5, -h * 0.05, 0, w * 0.5, -h * 0.05, w * 0.85);
+      const gx = w * (0.5 + 0.03 * Math.sin(t * 1.5));
+      const gr = w * (0.85 + 0.05 * Math.sin(t * 1.9 + 0.7));
+      const rg = g.createRadialGradient(gx, -h * 0.05, 0, gx, -h * 0.05, gr);
       rg.addColorStop(0, `rgba(214,250,255,${0.72 * glowA})`);
-      rg.addColorStop(0.35, `rgba(120,222,242,${0.3 * glowA})`);
+      rg.addColorStop(0.22, `rgba(170,240,250,${0.5 * glowA})`);
+      rg.addColorStop(0.5, `rgba(120,222,242,${0.26 * glowA})`);
+      rg.addColorStop(0.78, `rgba(110,214,240,${0.09 * glowA})`);
       rg.addColorStop(1, 'rgba(120,220,240,0)');
       g.fillStyle = rg;
       g.fillRect(0, 0, w, h);
     }
-    // 내려갈수록 옅어지는 햇빛 줄기
-    const rayA = Math.pow(1 - d, 1.2) * 0.55;
+    // ── 일렁이는 햇살 기둥(god rays) — 가장자리 없이 부드러운 빛기둥이 너비·기울기·밝기·위치를 바꾸며 흔들린다 ──
+    const rayA = Math.pow(1 - d, 1.2) * 0.6;
+    if (rayA > 0.01) {
+      const rc = rayCtx;
+      rc.setTransform(rayCv.width / w, 0, 0, rayCv.height / h, 0, 0);
+      rc.globalCompositeOperation = 'source-over';
+      rc.clearRect(0, 0, w, h);
+      rc.globalCompositeOperation = 'lighter';
+      const prof = [0, 0.05, 0.24, 0.62, 1, 0.62, 0.24, 0.05, 0];
+      const pStop = [0, 0.12, 0.26, 0.4, 0.5, 0.6, 0.74, 0.88, 1];
+      for (const r of RAYS) {
+        const rx = w * (r.x + 0.04 * Math.sin(t * r.sp + r.ph));
+        const tilt = r.tilt + 0.085 * Math.sin(t * r.sl + r.p2);
+        const hw = w * r.w * (0.8 + 0.28 * Math.sin(t * r.sd + r.p3));
+        const a = rayA * r.a * (0.6 + 0.4 * Math.sin(t * r.sb + r.pb));
+        if (a <= 0.004 || hw < 1) continue;
+        rc.save();
+        rc.translate(rx, -h * 0.08);
+        rc.rotate(tilt);
+        const lg = rc.createLinearGradient(-hw, 0, hw, 0);
+        for (let i = 0; i < pStop.length; i++) lg.addColorStop(pStop[i], `rgba(205,248,255,${(a * prof[i]).toFixed(3)})`);
+        rc.fillStyle = lg;
+        // 높이는 화면 끝까지 그리고, 아래로 갈수록 잦아드는 세로 페이드(공통)로 끝을 부드럽게 없앤다
+        rc.fillRect(-hw, 0, hw * 2, h * 1.05);
+        rc.restore();
+      }
+      // 아래로 갈수록 잦아들게 세로 페이드
+      rc.globalCompositeOperation = 'destination-in';
+      const vg = rc.createLinearGradient(0, 0, 0, h * 0.88);
+      vg.addColorStop(0, 'rgba(0,0,0,1)');
+      vg.addColorStop(0.22, 'rgba(0,0,0,0.82)');
+      vg.addColorStop(0.45, 'rgba(0,0,0,0.48)');
+      vg.addColorStop(0.66, 'rgba(0,0,0,0.2)');
+      vg.addColorStop(0.82, 'rgba(0,0,0,0.05)');
+      vg.addColorStop(0.94, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0)');
+      rc.fillStyle = vg;
+      rc.fillRect(0, 0, w, h);
+      rc.globalCompositeOperation = 'source-over';
+      g.globalCompositeOperation = 'lighter';
+      g.drawImage(rayCv, 0, 0, w, h);
+    }
+    // ── 물결에 일렁이는 잔 물빛(카스틱) — 가는 선 없이 부드럽게 번지는 빛결 띠가 흔들리며 지나간다 ──
     if (rayA > 0.01) {
       g.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 7; i++) {
-        const rx = w * (0.18 + i * 0.11) + Math.sin(t * 2.6 + i * 1.7) * w * 0.02;
-        const rw = w * (0.035 + 0.02 * ((i * 7) % 3));
-        const grd = g.createLinearGradient(0, 0, 0, h * 0.85);
-        grd.addColorStop(0, `rgba(190,246,255,${0.3 * rayA})`);
-        grd.addColorStop(1, 'rgba(190,246,255,0)');
-        g.fillStyle = grd;
-        g.beginPath();
-        g.moveTo(rx - rw * 0.4, 0);
-        g.lineTo(rx + rw * 0.4, 0);
-        g.lineTo(rx + rw * 2 + (i - 3) * w * 0.05, h * 0.85);
-        g.lineTo(rx - rw * 1.3 + (i - 3) * w * 0.05, h * 0.85);
-        g.closePath();
-        g.fill();
+      for (let i = 0; i < CAUSTICS.length; i++) {
+        const cs = CAUSTICS[i];
+        const cx2 = w * (0.5 + 0.34 * Math.sin(t * cs.dx + cs.ph2)) + (i % 2 ? 1 : -1) * w * 0.08;
+        const cy2 = h * (cs.y + 0.02 * Math.sin(t * cs.sp + cs.ph));
+        const cw = w * cs.w * (0.82 + 0.24 * Math.sin(t * cs.sc + cs.p3));
+        const ch = h * cs.h * (0.82 + 0.34 * Math.sin(t * cs.sc * 1.3 + cs.p3));
+        const rot = 0.06 * Math.sin(t * cs.rt + cs.p5);
+        const a = cs.a * (0.5 + 0.5 * Math.sin(t * cs.sp * 1.6 + cs.ph)) * (rayA / 0.6);
+        if (a <= 0.004) continue;
+        g.save();
+        g.translate(cx2, cy2);
+        g.rotate(rot);
+        g.globalAlpha = a;
+        g.drawImage(causticTex, -cw * 0.5, -ch * 0.5, cw, ch);
+        g.restore();
       }
-      // 물결에 일렁이는 잔 물빛 (카스틱)
-      for (let i = 0; i < 8; i++) {
-        const yy = ((i + 0.5) / 8) * h + Math.sin(t * 5 + i * 1.4) * h * 0.02;
-        const a = (0.05 + 0.04 * Math.sin(t * 7 + i * 2.2)) * (1 - d * 0.6);
-        g.strokeStyle = `rgba(170,232,246,${a})`;
-        g.lineWidth = 1.5 + (i % 3);
-        g.beginPath();
-        for (let x = 0; x <= w; x += 20) {
-          const y2 = yy + Math.sin(x * 0.014 + t * 3.4 + i * 1.9) * h * 0.012 + Math.sin(x * 0.031 - t * 2.2 + i) * h * 0.006;
-          if (x === 0) g.moveTo(x, y2);
-          else g.lineTo(x, y2);
-        }
-        g.stroke();
-      }
+      g.globalAlpha = 1;
     }
     // 심해 궁궐의 등불이 아래에서 아련히 떠오른다
     const pal = smooth((d - 0.68) / 0.3);
@@ -1083,12 +1294,14 @@
       g.globalCompositeOperation = 'source-over';
       const pg = g.createRadialGradient(w * 0.5, h * 0.84, 0, w * 0.5, h * 0.84, Math.max(w, h) * 0.55);
       pg.addColorStop(0, `rgba(255,206,128,${0.3 * pal})`);
-      pg.addColorStop(0.35, `rgba(180,150,96,${0.14 * pal})`);
+      pg.addColorStop(0.2, `rgba(232,186,116,${0.23 * pal})`);
+      pg.addColorStop(0.38, `rgba(190,156,100,${0.13 * pal})`);
+      pg.addColorStop(0.62, `rgba(140,136,96,${0.05 * pal})`);
       pg.addColorStop(1, 'rgba(120,120,90,0)');
       g.fillStyle = pg;
       g.fillRect(0, 0, w, h);
     }
-    // ── 본 캔버스(고해상도 DPR): 확대한 수중 배경 + 살짝 흔들리는 카메라 + 속도선 · 포말 · 타원형 기포 ──
+    // ── 본 캔버스(고해상도 DPR): 확대한 수중 배경 + 살짝 흔들리는 카메라 + 실사 기포·포말 ──
     sctx.save();
     sctx.globalAlpha = alpha;
     sctx.translate(Math.sin(t * 43) * w * 0.004, Math.cos(t * 37) * h * 0.004);
@@ -1098,18 +1311,6 @@
     // 깊어질수록 빨라지는 낙하 속도 — 도착 직전엔 살짝 잦아든다
     const speedMul = (0.85 + 1.35 * d) * (1 - 0.5 * smooth((d - 0.8) / 0.2));
     const sz = Math.max(0.62, Math.min(1.2, Math.min(w, h) / 820)); // 화면 크기에 맞춘 기포 크기 보정
-    // 속도선 — 위로 빛나는 물줄기가 빠르게 스쳐 지나간다
-    const streakA = Math.min(1, tt / 0.18) * (1 - smooth((d - 0.72) / 0.28));
-    if (streakA > 0.01) {
-      sctx.globalCompositeOperation = 'lighter';
-      for (const s of DIVE_STREAKS) {
-        const y = h - ((((tt * s.speed + s.off) % 1.3) + 1.3) % 1.3) * h;
-        const len = s.len * h * (0.7 + 0.5 * Math.min(1, tt * 2));
-        sctx.globalAlpha = alpha * s.a * streakA * 0.9;
-        sctx.drawImage(streakTex, s.x * w - s.w / 2, y, s.w, len);
-      }
-      sctx.globalCompositeOperation = 'source-over';
-    }
     const bubA = smooth((t - 0.1) / 0.22) * (1 - smooth((d - 0.86) / 0.14) * 0.5);
     // 입수 직후의 물거품 — 수면 근처에서 바글바글 솟아오르다 깊어지면 잦아든다
     const foamVis = 1 - smooth((d - 0.04) / 0.36);
@@ -1122,8 +1323,19 @@
         sctx.drawImage(foamTex, x - r, y - r, r * 2, r * 2);
       }
     }
-    // 보글보글 연달아 솟는 기포 줄
     if (bubA > 0.01) {
+      // 미세 거품 입자 — 아주 작은 반짝임들이 빠르게 위로 스친다
+      sctx.globalCompositeOperation = 'lighter';
+      for (const p of FIZZ) {
+        const sp = p.speed * speedMul;
+        const y = h - ((((tt * sp + p.off) % 1.3) + 1.3) % 1.3) * h;
+        const x = p.x0 * w + Math.sin(p.wob + tt * p.f) * w * 0.01;
+        const r = p.r * sz * 2.1;
+        sctx.globalAlpha = alpha * p.a * bubA * (0.68 + 0.32 * Math.sin(p.wob + tt * p.f * 1.4));
+        sctx.drawImage(speck, x - r, y - r, r * 2, r * 2);
+      }
+      sctx.globalCompositeOperation = 'source-over';
+      // 보글보글 연달아 솟는 기포 줄 (작은 기포 무리)
       for (const s of BUB_STREAMS) {
         const sp = s.speed * speedMul;
         const ratio = s.ratio + 0.24 * clamp((sp - 0.9) / 4.2);
@@ -1147,9 +1359,10 @@
         const ry = rx * ratio;
         const a = alpha * b.a * bubA;
         if (b.tail) {
-          sctx.globalAlpha = a * 0.3;
-          const tw = Math.max(1.2, rx * 0.62);
-          sctx.drawImage(streakTex, x - tw * 0.5, y, tw, ry * (2.4 + sp * 1.1));
+          // 빠르게 솟는 기포 뒤로 은은하게 번지는 물살 잔상 (가는 선 없이 부드럽게)
+          sctx.globalAlpha = a * 0.2;
+          const tw = rx * 2.1;
+          sctx.drawImage(trailTex, x - tw * 0.5, y, tw, ry * 2.1);
         }
         sctx.globalAlpha = a;
         sctx.drawImage(rx >= 5.5 ? pearl : pearlMini, x - rx, y - ry, rx * 2, ry * 2);
@@ -3134,6 +3347,21 @@
     // 물 영역만 남김 — 바위·산호·해초는 그대로 둔다
     ctx.globalCompositeOperation = 'destination-in';
     ctx.drawImage(hubMaskImg, 0, 0, W, H);
+    // 배경 그림과의 이음매가 보이지 않도록 위·좌우·아래 가장자리를 부드러운 그라데이션으로 녹인다
+    const edge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+      const gr = ctx.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.25, 'rgba(0,0,0,0.16)');
+      gr.addColorStop(0.5, 'rgba(0,0,0,0.5)');
+      gr.addColorStop(0.75, 'rgba(0,0,0,0.86)');
+      gr.addColorStop(1, 'rgba(0,0,0,1)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(rx, ry, rw, rh);
+    };
+    edge(0, 0, 0, H * 0.16, 0, 0, W, H * 0.16);
+    edge(0, 0, W * 0.05, 0, 0, 0, W * 0.05, H);
+    edge(W, 0, W * 0.95, 0, W * 0.95, 0, W * 0.05, H);
+    edge(0, H, 0, H * 0.94, 0, H * 0.94, W, H * 0.06);
     ctx.globalCompositeOperation = 'source-over';
   }
 

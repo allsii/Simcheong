@@ -171,12 +171,29 @@ a {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(115% 85% at 50% 42%, transparent 52%, rgba(0, 5, 11, 0.5) 88%, rgba(0, 4, 9, 0.82) 100%),
+    radial-gradient(
+      115% 85% at 50% 42%,
+      rgba(0, 5, 11, 0) 46%,
+      rgba(0, 5, 11, 0.055) 56%,
+      rgba(0, 5, 11, 0.13) 66%,
+      rgba(0, 5, 11, 0.24) 76%,
+      rgba(0, 5, 11, 0.38) 84%,
+      rgba(0, 5, 11, 0.54) 91%,
+      rgba(0, 4, 9, 0.7) 96%,
+      rgba(0, 4, 9, 0.82) 100%
+    ),
     linear-gradient(
       180deg,
       rgba(0, 7, 13, 0.45) 0%,
-      transparent 16%,
-      transparent 82%,
+      rgba(0, 7, 13, 0.36) 4%,
+      rgba(0, 7, 13, 0.24) 8%,
+      rgba(0, 7, 13, 0.12) 12%,
+      rgba(0, 7, 13, 0.04) 15%,
+      rgba(0, 7, 13, 0) 18%,
+      rgba(0, 7, 13, 0) 80%,
+      rgba(0, 5, 10, 0.12) 86%,
+      rgba(0, 5, 10, 0.28) 91%,
+      rgba(0, 5, 10, 0.45) 95%,
       rgba(0, 5, 10, 0.65) 100%
     );
 }
@@ -2522,8 +2539,28 @@ body[data-scene='hub'] .scene-hub.active {
 body[data-scene='hub'] .bg-layer,
 body.gate-opening .bg-layer {
   background:
-    linear-gradient(#00172c66, #00152733 56%, #000a17c4),
+    linear-gradient(
+      180deg,
+      rgba(0, 23, 44, 0.4) 0%,
+      rgba(0, 23, 43, 0.37) 8%,
+      rgba(0, 22, 42, 0.33) 18%,
+      rgba(0, 22, 41, 0.29) 28%,
+      rgba(0, 21, 40, 0.245) 40%,
+      rgba(0, 21, 39, 0.2) 56%,
+      rgba(0, 19, 36, 0.24) 65%,
+      rgba(0, 17, 33, 0.32) 74%,
+      rgba(0, 14, 29, 0.43) 83%,
+      rgba(0, 11, 25, 0.58) 90%,
+      rgba(0, 10, 23, 0.68) 95%,
+      rgba(0, 10, 23, 0.78) 100%
+    ),
     url('../assets/depths-hub.webp') 53% center/cover;
+}
+/* 허브 배경 일러스트에는 이미 부드러운 햇빛 줄기가 그려져 있어, 다른 장면용 conic 빛살(shafts)은 끈다 */
+body[data-scene='hub'] .bg-layer .shafts,
+body.gate-opening .bg-layer .shafts,
+body.gate-reveal .bg-layer .shafts {
+  display: none;
 }
 
 /* ── 허브 연출: 고래 유영 · 전등 불빛 · 아래 바다 일렁임 ── */
@@ -2542,13 +2579,27 @@ body.gate-opening .hub-fx {
   opacity: 1;
   visibility: visible;
 }
-/* 배경 레이어와 같은 어둠 그라데이션을 연출 레이어 위에도 씌워 색·밝기를 일치시킨다 */
+/* 배경 레이어와 같은 어둠 그라데이션을 연출 레이어 위에도 씌워 색·밝기를 일치시킨다 (촘촘한 스톱으로 경계 없이) */
 .hub-fx::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(#00172c66, #00152733 56%, #000a17c4);
+  background: linear-gradient(
+    180deg,
+    rgba(0, 23, 44, 0.4) 0%,
+    rgba(0, 23, 43, 0.37) 8%,
+    rgba(0, 22, 42, 0.33) 18%,
+    rgba(0, 22, 41, 0.29) 28%,
+    rgba(0, 21, 40, 0.245) 40%,
+    rgba(0, 21, 39, 0.2) 56%,
+    rgba(0, 19, 36, 0.24) 65%,
+    rgba(0, 17, 33, 0.32) 74%,
+    rgba(0, 14, 29, 0.43) 83%,
+    rgba(0, 11, 25, 0.58) 90%,
+    rgba(0, 10, 23, 0.68) 95%,
+    rgba(0, 10, 23, 0.78) 100%
+  );
 }
 .hub-fx-stage {
   position: absolute;
@@ -2582,43 +2633,87 @@ body.gate-opening .hub-fx {
   mix-blend-mode: screen;
   overflow: hidden;
 }
+/* 빛기둥: 잘린 다각형 대신 좌우를 종 모양 마스크 그라데이션으로 부드럽게 녹이고,
+   아래쪽도 촘촘한 스톱의 세로 그라데이션으로 투명하게 사라져 빛의 경계선이 전혀 보이지 않는다 */
 .hray {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: var(--w);
+  width: calc(var(--w) * 1.55);
   height: var(--h);
-  margin-left: calc(var(--w) * -0.5);
+  margin-left: calc(var(--w) * -0.775);
   transform-origin: 50% 0%;
   transform: rotate(var(--a));
-  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
   background: linear-gradient(
     180deg,
-    rgba(178, 247, 228, 0.6) 0%,
-    rgba(124, 229, 215, 0.36) 30%,
-    rgba(88, 196, 214, 0.14) 66%,
+    rgba(186, 248, 232, 0.5) 0%,
+    rgba(162, 242, 226, 0.44) 6%,
+    rgba(140, 236, 220, 0.37) 14%,
+    rgba(120, 228, 216, 0.3) 24%,
+    rgba(104, 216, 214, 0.23) 36%,
+    rgba(92, 204, 212, 0.165) 48%,
+    rgba(84, 194, 211, 0.11) 60%,
+    rgba(78, 186, 208, 0.068) 72%,
+    rgba(74, 178, 204, 0.036) 82%,
+    rgba(70, 172, 200, 0.013) 91%,
     rgba(70, 170, 200, 0) 100%
   );
-  filter: blur(8px);
-  opacity: var(--o, 0.3);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.02) 8%,
+    rgba(0, 0, 0, 0.08) 16%,
+    rgba(0, 0, 0, 0.19) 25%,
+    rgba(0, 0, 0, 0.36) 34%,
+    rgba(0, 0, 0, 0.6) 42%,
+    rgba(0, 0, 0, 0.86) 47%,
+    #000 50%,
+    rgba(0, 0, 0, 0.86) 53%,
+    rgba(0, 0, 0, 0.6) 58%,
+    rgba(0, 0, 0, 0.36) 66%,
+    rgba(0, 0, 0, 0.19) 75%,
+    rgba(0, 0, 0, 0.08) 84%,
+    rgba(0, 0, 0, 0.02) 92%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.02) 8%,
+    rgba(0, 0, 0, 0.08) 16%,
+    rgba(0, 0, 0, 0.19) 25%,
+    rgba(0, 0, 0, 0.36) 34%,
+    rgba(0, 0, 0, 0.6) 42%,
+    rgba(0, 0, 0, 0.86) 47%,
+    #000 50%,
+    rgba(0, 0, 0, 0.86) 53%,
+    rgba(0, 0, 0, 0.6) 58%,
+    rgba(0, 0, 0, 0.36) 66%,
+    rgba(0, 0, 0, 0.19) 75%,
+    rgba(0, 0, 0, 0.08) 84%,
+    rgba(0, 0, 0, 0.02) 92%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  filter: blur(10px);
+  opacity: calc(var(--o, 0.3) * 1.2);
   will-change: transform, opacity;
   animation: hubRaySway var(--dur, 18s) ease-in-out var(--delay, 0s) infinite alternate;
 }
 @keyframes hubRaySway {
   from {
-    transform: rotate(calc(var(--a) - 1.2deg)) translateX(calc(var(--sway, 4px) * -1));
-    opacity: calc(var(--o, 0.3) * 0.55);
+    transform: rotate(calc(var(--a) - 1.4deg)) translateX(calc(var(--sway, 4px) * -1)) scaleX(0.8);
+    opacity: calc(var(--o, 0.3) * 0.62);
   }
   to {
-    transform: rotate(calc(var(--a) + 1.2deg)) translateX(var(--sway, 4px));
-    opacity: var(--o, 0.3);
+    transform: rotate(calc(var(--a) + 1.4deg)) translateX(var(--sway, 4px)) scaleX(1.18);
+    opacity: calc(var(--o, 0.3) * 1.2);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .hray {
     animation: none;
     transform: rotate(var(--a));
-    opacity: calc(var(--o, 0.3) * 0.85);
+    opacity: calc(var(--o, 0.3) * 0.95);
   }
 }
 .hub-lanterns {
