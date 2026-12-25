@@ -13,37 +13,82 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
-  // 반사광과 투명한 중심을 가진 기포를 한 번 그려 재사용한다.
+  // 반사광과 투명한 중심을 가진 고해상도 기포 스프라이트를 한 번 그려 재사용한다.
+  // (잠수 중에는 세로로 살짝 길쭉한 타원형으로 늘려 그린다)
   function bubbleTexture() {
+    const S = 128,
+      R = 62,
+      cx = S / 2,
+      cy = S / 2;
     const tile = document.createElement('canvas');
-    tile.width = tile.height = 96;
+    tile.width = tile.height = S;
     const c = tile.getContext('2d');
-    const gradient = c.createRadialGradient(48, 48, 0, 48, 48, 46);
-    for (const [offset, color] of [
-      [0, '#3682af05'],
-      [0.62, '#01508722'],
-      [0.83, '#9adffe33'],
-      [0.95, '#b9f6ff99'],
-      [1, '#ffffff00'],
-    ])
-      gradient.addColorStop(offset, color);
-    c.fillStyle = gradient;
-    c.fillRect(0, 0, 96, 96);
+    // 몸통 — 가운데는 거의 투명하고 가장자리로 갈수록 물빛이 차오르며 테두리가 밝다
+    const body = c.createRadialGradient(cx, cy, R * 0.15, cx, cy, R);
+    body.addColorStop(0, 'rgba(150,220,245,0.02)');
+    body.addColorStop(0.62, 'rgba(70,158,203,0.10)');
+    body.addColorStop(0.85, 'rgba(150,222,244,0.26)');
+    body.addColorStop(0.95, 'rgba(208,246,255,0.62)');
+    body.addColorStop(1, 'rgba(255,255,255,0.05)');
+    c.fillStyle = body;
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.fill();
     c.lineCap = 'round';
-    for (const [radius, a, b, width, color] of [
-      [37, 3.8, 4.52, 6, '#ecffffee'],
-      [41, 0.56, 1.65, 3, '#a6ebffca'],
-      [32, 3.6, 3.68, 4, 'white'],
-    ]) {
+    const ring = (r, a0, a1, w, col) => {
       c.beginPath();
-      c.strokeStyle = color;
-      c.lineWidth = width;
-      c.arc(48, 48, radius, a, b);
+      c.strokeStyle = col;
+      c.lineWidth = w;
+      c.arc(cx, cy, r, a0, a1);
       c.stroke();
-    }
+    };
+    ring(R * 0.9, 0, Math.PI * 2, R * 0.045, 'rgba(190,235,250,0.3)'); // 옅은 전체 테두리
+    ring(R * 0.9, 3.35, 4.75, R * 0.085, 'rgba(240,254,255,0.92)'); // 위-왼쪽 주 하이라이트
+    ring(R * 0.9, 0.45, 1.75, R * 0.05, 'rgba(170,236,255,0.55)'); // 아래-오른쪽 반사광
+    ring(R * 0.78, 3.55, 3.95, R * 0.1, 'rgba(255,255,255,0.92)'); // 반짝이는 점 하이라이트
+    ring(R * 0.78, 0.9, 1.25, R * 0.06, 'rgba(230,250,255,0.5)');
+    // 위-왼쪽에서 비스듬히 비치는 옅은 반사 얼룩
+    const sheen = c.createRadialGradient(cx - R * 0.28, cy - R * 0.3, 0, cx - R * 0.28, cy - R * 0.3, R * 0.55);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.2)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = sheen;
+    c.beginPath();
+    c.arc(cx - R * 0.28, cy - R * 0.3, R * 0.55, 0, Math.PI * 2);
+    c.fill();
     return tile;
   }
   const pearl = bubbleTexture();
+  // 작은 기포용 미니 스프라이트 — 작게 줄여도 또렷한 밝은 테와 하이라이트
+  const pearlMini = (() => {
+    const S = 24,
+      R = S / 2 - 2,
+      cx = S / 2,
+      cy = S / 2;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    const body = g.createRadialGradient(cx, cy, R * 0.15, cx, cy, R);
+    body.addColorStop(0, 'rgba(200,240,255,0.06)');
+    body.addColorStop(0.7, 'rgba(190,238,255,0.2)');
+    body.addColorStop(0.92, 'rgba(226,248,255,0.85)');
+    body.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = body;
+    g.beginPath();
+    g.arc(cx, cy, R, 0, Math.PI * 2);
+    g.fill();
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(248,255,255,0.95)';
+    g.lineWidth = 2.2;
+    g.beginPath();
+    g.arc(cx, cy, R - 0.6, 3.5, 4.6);
+    g.stroke();
+    g.strokeStyle = 'rgba(190,235,255,0.6)';
+    g.lineWidth = 1.4;
+    g.beginPath();
+    g.arc(cx, cy, R - 0.6, 0.4, 1.5);
+    g.stroke();
+    return c;
+  })();
   const spray = [];
   function bigBurst(x, y, n) {
     if (reduceMotion) return;
@@ -345,86 +390,60 @@
     surfaceCanvas = $('#surfaceCanvas'),
     sctx = surfaceCanvas.getContext('2d', { alpha: false });
 
-  const HY = 0.57; // 수평선 높이(화면 비율)
+  const HY = 0.6; // 수평선 높이(화면 비율)
   const DIVE_TOTAL = 1.78; // 수면 터치 → 허브 도착까지(초)
-  const SINK_T = 0.36; // 수면을 뚫고 들어가는 구간(초)
-  const UNDER_T = 0.24; // 수중 화면이 드러나기 시작하는 시점(초)
-  const FADE_T = DIVE_TOTAL - 0.34; // 잠수 화면이 서서히 걷히며 허브가 드러나는 시점(초)
+  const SINK_T = 0.34; // 수면을 뚫고 들어가는 구간(초)
+  const FADE_T = DIVE_TOTAL - 0.36; // 잠수 화면이 서서히 걷히며 허브가 드러나는 시점
+
+  const skyCv = document.createElement('canvas'),
+    skyCtx = skyCv.getContext('2d');
+  const seaBuf = document.createElement('canvas'),
+    seaCtx = seaBuf.getContext('2d');
+  let seaImg = null,
+    seaBW = 0,
+    seaBH = 0,
+    seaScale = 2,
+    surfW = 0,
+    surfH = 0,
+    surfDpr = 1;
+  const underCv = document.createElement('canvas'),
+    underCtx = underCv.getContext('2d');
+  // 위로 스쳐 지나가는 속도선 스프라이트 (가운데가 밝고 가장자리·아래로 투명하게 사라지는 빛줄기)
+  const streakTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 96;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 96);
+    gr.addColorStop(0, 'rgba(232,252,255,1)');
+    gr.addColorStop(0.32, 'rgba(200,241,254,0.58)');
+    gr.addColorStop(1, 'rgba(180,230,250,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 16, 96);
+    const gh = g.createLinearGradient(0, 0, 16, 0);
+    gh.addColorStop(0, 'rgba(0,0,0,0)');
+    gh.addColorStop(0.5, 'rgba(0,0,0,1)');
+    gh.addColorStop(1, 'rgba(0,0,0,0)');
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = gh;
+    g.fillRect(0, 0, 16, 96);
+    return c;
+  })();
 
   let gateBusy = false,
     gateStart = 0;
   let gateSound = null;
 
-  /* ── 픽셀 풍경화 렌더러 ──
-     가로 200~320px 저해상도 도트 캔버스에 그린 뒤 CSS(image-rendering: pixelated)로 선명하게 확대한다.
-     하늘·층운·먼 섬·바다 그라데이션은 4×4 베이어 디더로, 파도·물빛 반짝임·물보라·기포는 도트 단위로 그린다. */
-  let pxW = 0,
-    pxH = 0,
-    hyRow = 0;
-  let fb = null,
-    buf = null;
-  let surfW = 0,
-    surfH = 0;
-  let skyBase = null;
-  let islandLayer = null;
-  let stars = [];
-  let cloudLayers = [];
-  let waveLines = [];
-  let palaceMask = null,
-    palaceBox = { x0: 0, x1: 0, y0: 0, y1: 0 };
-  let bubFar = [],
-    bubMid = [],
-    bubNear = [],
-    carbon = [],
-    churnPuffs = [],
-    foamClumps = [],
-    streaks = [],
-    drops = [],
-    causticDots = [];
-  let skyStopsPacked = [],
-    seaStopsPacked = [];
-
-  const BAYER4 = new Uint8Array([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]);
-  const P = (r, g, b) => ((255 << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255)) >>> 0;
-  const FOAM = P(238, 251, 254);
-  const FOAM_HI = P(250, 255, 255);
-  const BUB_RING = P(222, 248, 255);
-  const BUB_RING2 = P(158, 222, 246);
-  const BUB_WHITE = P(248, 255, 255);
-  const BUB_TINT = P(104, 190, 228);
-
-  // 색 섞기 (packed rgb)
-  function mixPx(a, b, f) {
-    const fa = f < 0 ? 0 : f > 1 ? 1 : f;
-    const ar = a & 255,
-      ag = (a >>> 8) & 255,
-      ab = (a >>> 16) & 255;
-    const br = b & 255,
-      bg = (b >>> 8) & 255,
-      bb = (b >>> 16) & 255;
-    return ((255 << 24) | (((ab + (bb - ab) * fa) | 0) << 16) | (((ag + (bg - ag) * fa) | 0) << 8) | ((ar + (br - ar) * fa) | 0)) >>> 0;
+  // 값 노이즈 — 구름·먼 섬 실루엣에 쓴다 (정수 해시로 빠르게)
+  function ihash(x, y) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967296;
   }
-  // 프레임 버퍼의 한 픽셀을 색 c 로 알파 블렌드
-  function putBlend(i, c, a) {
-    if (a <= 0.004) return;
-    if (a >= 1) {
-      buf[i] = c;
-      return;
-    }
-    const d = buf[i];
-    const dr = d & 255,
-      dg = (d >>> 8) & 255,
-      db = (d >>> 16) & 255;
-    const r = (dr + ((c & 255) - dr) * a) | 0;
-    const g = (dg + (((c >>> 8) & 255) - dg) * a) | 0;
-    const b = (db + (((c >>> 16) & 255) - db) * a) | 0;
-    buf[i] = ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
-  }
-
-  // 값 노이즈 — 구름·먼 섬 실루엣에 쓴다
   function hashN(x, y) {
-    const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-    return s - Math.floor(s);
+    if ((x | 0) === x && (y | 0) === y && Math.abs(x) < 1e9 && Math.abs(y) < 1e9) return ihash(x, y);
+    return ihash(Math.floor(x * 4096), Math.floor(y * 4096));
   }
   function valueNoise(x, y) {
     const xi = Math.floor(x),
@@ -463,925 +482,703 @@
     }
     return stops[stops.length - 1][1].slice();
   }
-  // 스톱 사이를 베이어 임계값 th(0..1)로 디더링해 고른다
-  function ditherPick(stops, k, th) {
-    for (let i = 1; i < stops.length; i++) {
-      if (k <= stops[i][0]) {
-        const a = stops[i - 1],
-          b = stops[i];
-        const f = clamp((k - a[0]) / (b[0] - a[0]));
-        return f > th ? b[1] : a[1];
-      }
-    }
-    return stops[stops.length - 1][1];
-  }
 
-  // ── 팔레트 (해질녘 바다 수면 · 심해 잠수) ──
-  const SKY_STOPS = [
-    [0.0, [16, 26, 56]],
-    [0.13, [24, 38, 74]],
-    [0.28, [38, 58, 100]],
-    [0.44, [58, 82, 126]],
-    [0.58, [88, 106, 148]],
-    [0.7, [128, 130, 164]],
-    [0.8, [178, 150, 162]],
-    [0.89, [220, 172, 150]],
-    [0.955, [244, 196, 148]],
-    [1.0, [252, 214, 160]],
-  ];
-  const SEA_STOPS = [
-    [0.0, [150, 176, 176]],
-    [0.05, [92, 142, 158]],
-    [0.14, [52, 116, 144]],
-    [0.28, [30, 92, 124]],
-    [0.46, [18, 70, 104]],
-    [0.66, [12, 50, 82]],
-    [0.84, [8, 36, 64]],
-    [1.0, [5, 24, 46]],
-  ];
-  const UNDER_TOP = [
-    [0.0, [70, 192, 222]],
-    [0.16, [44, 158, 198]],
-    [0.45, [22, 110, 152]],
-    [0.75, [10, 62, 102]],
-    [1.0, [5, 34, 64]],
-  ];
-  const UNDER_BOT = [
-    [0.0, [8, 86, 132]],
-    [0.16, [6, 66, 110]],
-    [0.45, [5, 48, 82]],
-    [0.75, [2, 20, 40]],
-    [1.0, [1, 8, 18]],
-  ];
-  skyStopsPacked = SKY_STOPS.map((s) => [s[0], P(s[1][0], s[1][1], s[1][2])]);
-  seaStopsPacked = SEA_STOPS.map((s) => [s[0], P(s[1][0], s[1][1], s[1][2])]);
-
-  function seaColorAt(p) {
-    const c = mixStops(SEA_STOPS, p);
-    return P(Math.round(c[0]), Math.round(c[1]), Math.round(c[2]));
-  }
-
-  // ── 정적 레이어: 도트 하늘(디더 그라데이션 + 해 + 먼 섬) ──
-  function buildSky() {
-    const w = pxW,
-      h = hyRow;
-    skyBase = new Uint32Array(w * h);
-    const sunX = Math.round(w * 0.46),
-      sunY = h - 2;
-    const WARM = P(255, 226, 168),
-      WARM_HI = P(255, 240, 202),
-      WARM_LO = P(250, 198, 142);
-    const glowRx = w * 0.22,
-      glowRy = h * 0.5;
-    for (let y = 0; y < h; y++) {
-      const v = (y + 0.5) / h;
-      for (let x = 0; x < w; x++) {
-        const th = (BAYER4[((y & 3) << 2) | (x & 3)] + 0.5) / 16;
-        let col = ditherPick(skyStopsPacked, v, th);
-        // 해무리: 저해 근처 따뜻한 도트 빛무리
-        const gx = (x - sunX) / glowRx,
-          gy = (y - sunY) / glowRy;
-        const glow = Math.exp(-(gx * gx + gy * gy) * 1.3);
-        if (glow > th * 0.9) col = mixPx(col, glow > 0.68 ? WARM_HI : glow > 0.38 ? WARM : WARM_LO, Math.min(0.85, glow * 1.1));
-        skyBase[y * w + x] = col;
-      }
-    }
-    // 저해에 반쯤 걸친 둥근 해 (도트 원 + 디더 테두리)
-    const r = Math.max(3, Math.round(w * 0.0125));
-    for (let dy = -r - 3; dy <= r + 2; dy++) {
-      for (let dx = -r - 3; dx <= r + 3; dx++) {
-        const x = sunX + dx,
-          y = sunY + dy;
-        if (x < 0 || x >= w || y < 0 || y >= h) continue;
-        const dd = Math.sqrt(dx * dx + dy * dy);
-        if (dd <= r) skyBase[y * w + x] = dd > r - 1.15 ? WARM_HI : P(255, 246, 214);
-        else if (dd <= r + 2.2) {
-          const th = BAYER4[((y & 3) << 2) | (x & 3)] / 16;
-          if ((r + 2.2 - dd) / 2.2 > th * 0.9) skyBase[y * w + x] = mixPx(skyBase[y * w + x], WARM_HI, 0.7);
-        }
-      }
-    }
-  }
-
-  // 먼 섬 실루엣 — 수평선 위로 낮게 누운 산등성이, 밑동은 물안개에 도트로 풀린다
-  function paintIsland(cx, half, hgt, seed, color, rimColor, pavilion) {
-    const w = pxW,
-      h = hyRow,
-      layer = islandLayer;
-    const xa = Math.max(0, Math.floor(cx - half)),
-      xb = Math.min(w - 1, Math.ceil(cx + half));
-    const ridgeAt = pavilion ? new Int16Array(w).fill(999) : null;
-    for (let x = xa; x <= xb; x++) {
-      const p = (x - (cx - half)) / (half * 2);
-      if (p < 0 || p > 1) continue;
-      const bump = Math.pow(Math.sin(Math.PI * p), 0.6);
-      const ridge = bump * (0.5 + 0.5 * fbm(p * 4.0 + seed, seed * 1.7, 3)) + 0.09 * bump * Math.sin(p * 15 + seed);
-      const top = Math.round(h - ridge * hgt - 1);
-      for (let y = Math.max(0, top); y < h; y++) {
-        const fade = (y - top) / Math.max(2, hgt * 0.5);
-        if (fade > 0.74) {
-          const th = BAYER4[((y & 3) << 2) | (x & 3)] / 16;
-          if ((fade - 0.74) / 0.26 > th + 0.08) continue;
-        }
-        layer[y * w + x] = y === top && rimColor ? rimColor : color;
-      }
-      if (ridgeAt) ridgeAt[x] = top;
-    }
-    if (pavilion) paintPavilion(ridgeAt, cx, color);
-  }
-  // 섬 능선 위 작은 한옥 누각 실루엣 (창문엔 은은한 등불)
-  function paintPavilion(ridgeAt, cx, color) {
-    const w = pxW,
-      h = hyRow,
-      layer = islandLayer;
-    let bx = Math.round(cx),
-      best = 999;
-    const lo = Math.max(0, Math.round(cx - pxW * 0.06)),
-      hi = Math.min(w - 1, Math.round(cx + pxW * 0.06));
-    for (let x = lo; x <= hi; x++) {
-      if (ridgeAt[x] < best) {
-        best = ridgeAt[x];
-        bx = x;
-      }
-    }
-    if (best === 999) return;
-    const dw = Math.max(5, Math.round(pxW * 0.024));
-    const roofH = Math.max(2, Math.round(dw * 0.55));
-    const bodyH = Math.max(2, Math.round(dw * 0.4));
-    const baseY = best + 1;
-    const dark = mixPx(color, P(10, 18, 36), 0.4);
-    for (let x = bx - dw + 2; x <= bx + dw - 2; x++)
-      for (let y = baseY; y <= baseY + bodyH; y++) if (y >= 0 && y < h && x >= 0 && x < w) layer[y * w + x] = dark;
-    for (let dx = -dw - 1; dx <= dw + 1; dx++) {
-      const t = Math.abs(dx) / (dw + 1);
-      const yRoof = baseY - Math.round(roofH * Math.pow(1 - t, 0.75)) - (t > 0.86 ? 1 : 0);
-      for (let y = yRoof; y <= baseY; y++) {
-        const x = bx + dx;
-        if (x >= 0 && x < w && y >= 0 && y < h) layer[y * w + x] = dark;
-      }
-    }
-    // 등불 창
-    if (bodyH >= 2) {
-      layer[(baseY + 1) * w + bx - 2] = P(255, 214, 140);
-      layer[(baseY + 1) * w + bx + 2] = P(255, 214, 140);
-    }
-  }
-
-  // 층운(層雲): fbm으로 만든 도트 구름 마스크 3겹 (위 1=그늘, 2=몸통, 3=빛 받은 윗기슭)
-  function buildCloud(seed, y0f, y1f, sx, sy, thr, soft, cols, fadeStart) {
-    const wm = pxW + 64,
-      h = hyRow;
-    const mask = new Uint8Array(wm * h);
-    const dens = new Float32Array(wm * h);
-    const y0 = Math.max(0, Math.floor(y0f * h)),
-      y1 = Math.min(h, Math.ceil(y1f * h));
-    for (let y = y0; y < y1; y++) {
-      const v = (y + 0.5) / h;
-      for (let x = 0; x < wm; x++) {
-        const u = (x - 32) / pxW;
-        const wx = u * sx + 0.22 * fbm(u * 1.6 + seed, v * 2.0 + seed, 2);
-        const n = fbm(wx + seed * 3.1, v * sy + seed, 4);
-        const n2 = fbm(u * sx * 2.1 + seed * 2.3, v * sy * 2.6 + seed, 3);
-        dens[y * wm + x] = (n * 0.72 + n2 * 0.28 - thr) / soft;
-      }
-    }
-    for (let y = y0; y < y1; y++) {
-      for (let x = 0; x < wm; x++) {
-        const dd = dens[y * wm + x];
-        if (dd <= 0) continue;
-        const up = y > 0 ? dens[(y - 1) * wm + x] : 0;
-        const dn = y < h - 1 ? dens[(y + 1) * wm + x] : 1;
-        mask[y * wm + x] = up <= 0.02 ? 3 : dn <= 0.02 ? 1 : 2;
-      }
-    }
-    return {
-      mask,
-      wm,
-      cols,
-      y0,
-      y1,
-      fadeStart: fadeStart || 0,
-      phase: rand(0, 6.28),
-      sway: rand(16, 30),
-      swaySpeed: rand(0.04, 0.07),
-    };
-  }
-  function buildClouds() {
-    cloudLayers = [
-      // 높은 권운(가는 실구름)
-      buildCloud(3.1, 0.02, 0.28, 2.0, 11.0, 0.55, 0.14, [null, P(44, 60, 98), P(84, 102, 140), P(132, 144, 176)], 0),
-      // 중층운
-      buildCloud(8.7, 0.16, 0.6, 2.6, 7.6, 0.535, 0.15, [null, P(58, 76, 112), P(118, 130, 164), P(238, 196, 170)], 0),
-      // 수평선에 낮게 깔린 층운
-      buildCloud(15.3, 0.56, 0.995, 3.1, 6.2, 0.52, 0.14, [null, P(84, 98, 126), P(146, 140, 158), P(250, 204, 154)], 0.88),
+  // 하늘: 어스름한 푸른 하늘 + 수평선의 따뜻한 빛무리 + 층층이 깔린 구름 + 먼 섬 실루엣
+  function paintSky() {
+    // 해상도에 맞춰 촘촘하게 그려 두고, 천천히 흐르는 구름처럼 살짝씩 옮겨 보여 준다
+    const q = Math.min(1.6, Math.max(1, surfDpr));
+    const sw = Math.max(2, Math.round(Math.min(2400, surfW * q * 1.18)));
+    const sh = Math.max(2, Math.round(((sw / 1.18) * surfH) / surfW));
+    skyCv.width = sw;
+    skyCv.height = sh;
+    const img = skyCtx.createImageData(sw, sh);
+    const d = img.data;
+    const skyStops = [
+      [0.0, [24, 50, 84]],
+      [0.36, [52, 86, 122]],
+      [0.68, [128, 152, 170]],
+      [0.86, [200, 188, 174]],
+      [0.96, [236, 202, 168]],
+      [1.0, [246, 208, 164]],
     ];
-  }
-  function blitCloud(L, t, shift, invZoom, cx) {
-    const w = pxW,
-      hy = hyRow;
-    const off = 32 + Math.round(Math.sin(t * L.swaySpeed + L.phase) * L.sway);
-    const mask = L.mask,
-      wm = L.wm,
-      cols = L.cols;
-    const y0 = Math.max(0, L.y0),
-      y1 = Math.min(hy, L.y1);
-    for (let y = y0; y < y1; y++) {
-      const oy = y + shift;
-      if (oy < 0 || oy >= pxH) continue;
-      const v = (y + 0.5) / hy;
-      let fade = 1;
-      if (L.fadeStart && v > L.fadeStart) fade = 1 - (v - L.fadeStart) / (1 - L.fadeStart);
-      const mo = y * wm + off;
-      const bo = oy * w;
-      const by = (oy & 3) << 2;
-      if (invZoom === 1) {
-        for (let x = 0; x < w; x++) {
-          const k = mask[mo + x];
-          if (!k) continue;
-          if (fade < 1 && fade * 0.92 < (BAYER4[by | (x & 3)] + 0.5) / 16) continue;
-          buf[bo + x] = cols[k];
+    for (let y = 0; y < sh; y++) {
+      const v = (y + 0.5) / sh;
+      const k = Math.min(1, v / HY);
+      const base = mixStops(skyStops, k);
+      for (let x = 0; x < sw; x++) {
+        const u = (x + 0.5) / sw;
+        let r = base[0],
+          g = base[1],
+          b = base[2];
+        // 수평으로 길게 늘인 층운(層雲): 큰 결을 살짝 비틀어 흐르게
+        const wx = u * 2.6 + 0.24 * fbm(u * 1.7 + 3.1, k * 2.2 + 0.4, 2);
+        const n = fbm(wx, k * 7.6 + 1.2, 4);
+        const n2 = fbm(u * 5.4 + 7.3, k * 15.0 + 4.1, 3);
+        // 해상도를 올린 만큼 얇은 깃털 결을 한 겹 더해 구름 가장자리를 살린다
+        const n3 = fbm(u * 13.7 + 21.3, k * 34.0 + 9.7, 2);
+        let dens = clamp((n * 0.72 + n2 * 0.28 - 0.465) / 0.235);
+        dens = dens * dens * (3 - 2 * dens);
+        dens *= 0.86 + 0.28 * n3;
+        // 수평선 가까이는 물안개에 녹아들 듯 옅어지고 위쪽은 짙게
+        dens *= (1 - smooth((k - 0.8) / 0.2)) * (0.55 + 0.45 * smooth(k / 0.5));
+        if (dens > 0.002) {
+          // 구름 빛: 수평선 쪽은 따뜻하게 물들고 위는 푸른 그늘
+          const lit = clamp((n - 0.42) * 2.6) * (0.32 + 0.68 * k);
+          const cr = 50 + (232 - 50) * lit;
+          const cg = 67 + (212 - 67) * lit;
+          const cb = 92 + (196 - 92) * lit;
+          const dd = dens * 0.86;
+          r += (cr - r) * dd;
+          g += (cg - g) * dd;
+          b += (cb - b) * dd;
         }
-      } else {
-        for (let x = 0; x < w; x++) {
-          const sx = Math.max(0, Math.min(w - 1, Math.round(cx + (x - cx) * invZoom)));
-          const k = mask[mo + sx];
-          if (!k) continue;
-          if (fade < 1 && fade * 0.92 < (BAYER4[by | (x & 3)] + 0.5) / 16) continue;
-          buf[bo + x] = cols[k];
-        }
+        // 수평선 근처 따뜻한 빛무리
+        const gx = (u - 0.47) * 1.6,
+          gy = (k - 1.0) * 2.4;
+        const glow = Math.exp(-(gx * gx + gy * gy) * 9.0) * 0.34;
+        r += (255 - r) * glow;
+        g += (206 - g) * glow * 0.78;
+        b += (150 - b) * glow * 0.55;
+        // 사진 같은 미세한 결
+        const gr = (hashN(x * 1.37, y * 2.11) - 0.5) * 4;
+        const o = (y * sw + x) * 4;
+        d[o] = r + gr > 255 ? 255 : r + gr < 0 ? 0 : r + gr;
+        d[o + 1] = g + gr > 255 ? 255 : g + gr < 0 ? 0 : g + gr;
+        d[o + 2] = b + gr > 255 ? 255 : b + gr < 0 ? 0 : b + gr;
+        d[o + 3] = 255;
       }
     }
-  }
-
-  function buildStars() {
-    stars = Array.from({ length: 26 }, () => ({
-      x: Math.floor(Math.random() * pxW),
-      y: Math.floor(Math.random() * hyRow * 0.46),
-      phase: rand(0, 6.28),
-      sp: rand(0.7, 2.4),
-      hi: Math.random() < 0.3,
-    }));
-  }
-
-  // 출렁이는 픽셀 파도 줄 — 원경은 잔물결, 근경은 큰 너울
-  function buildWaveLines() {
-    const k = pxW / 320;
-    const pd = [0.035, 0.075, 0.125, 0.185, 0.255, 0.34, 0.44, 0.56, 0.69, 0.83, 0.95];
-    waveLines = pd.map((p, i) => {
-      const base = seaColorAt(p);
-      return {
-        p,
-        L: Math.max(4, Math.round((6 + 40 * Math.pow(p, 1.3)) * k)),
-        A: Math.max(0.5, (0.5 + 2.8 * Math.pow(p, 1.1)) * k),
-        dir: i % 2 ? -1 : 1,
-        v: (3 + 20 * p) * k,
-        ph: i * 1.87 + 0.6,
-        foam: mixPx(base, P(244, 253, 253), 0.86),
-        crest: mixPx(base, P(168, 226, 236), 0.5),
-        shade: mixPx(base, P(2, 14, 32), 0.55),
-      };
-    });
-  }
-
-  // 심해 수중궁전 지붕 실루엣 (잠수 끝자락에 아래에서 어렴풋이 떠오른다)
-  function buildPalaceMask() {
-    const w = pxW,
-      h = pxH;
-    palaceMask = new Uint8Array(w * h);
-    const set = (x, y, v) => {
-      if (x >= 0 && x < w && y >= 0 && y < h) palaceMask[y * w + x] = v;
-    };
-    const roof = (cx, baseY, half, roofH, bodyHalf, bodyH, wins) => {
-      const topY = baseY - bodyH - roofH;
-      for (let dx = -Math.ceil(half) - 1; dx <= Math.ceil(half) + 1; dx++) {
-        const t = Math.min(1, Math.abs(dx) / (half + 1));
-        const yRoof = Math.round(topY + roofH * Math.pow(t, 1.5)) - (t > 0.86 ? 1 : 0);
-        for (let y = yRoof; y <= baseY; y++) set(Math.round(cx + dx), y, 1);
+    skyCtx.putImageData(img, 0, 0);
+    // 먼 섬 실루엣 — 수평선 위로 낮게 누운 조선의 산등성이
+    const hy = HY * sh;
+    const drawIsland = (cx, half, hgt, seed) => {
+      const grd = skyCtx.createLinearGradient(0, hy - hgt * 1.15, 0, hy + 2);
+      grd.addColorStop(0, 'rgba(58, 84, 110, 0.8)');
+      grd.addColorStop(0.7, 'rgba(92, 118, 140, 0.64)');
+      grd.addColorStop(1, 'rgba(150, 160, 168, 0.5)');
+      skyCtx.fillStyle = grd;
+      skyCtx.beginPath();
+      skyCtx.moveTo(cx - half, hy + 2);
+      const N = 160;
+      for (let i = 0; i <= N; i++) {
+        const p = i / N;
+        const xx = cx - half + p * half * 2;
+        const bump = Math.pow(Math.sin(Math.PI * p), 0.7);
+        const ridge = bump * (0.55 + 0.45 * fbm(p * 4.5 + seed, seed * 1.7, 3)) + 0.14 * bump * Math.sin(p * 19 + seed);
+        skyCtx.lineTo(xx, hy + 2 - ridge * hgt * 0.56);
       }
-      for (let dx = -bodyHalf; dx <= bodyHalf; dx++) for (let y = baseY - bodyH; y <= baseY; y++) set(Math.round(cx + dx), y, 1);
-      for (const wx of wins) {
-        const wy = baseY - Math.round(bodyH * 0.5);
-        set(Math.round(cx + wx), wy, 2);
-        set(Math.round(cx + wx), wy + 1, 2);
-      }
+      skyCtx.lineTo(cx + half, hy + 2);
+      skyCtx.closePath();
+      skyCtx.fill();
     };
-    const base = h - 1;
-    roof(w * 0.27, base, 0.08 * w, 0.05 * h, 0.05 * w, 0.035 * h, []);
-    roof(w * 0.5, base, 0.13 * w, 0.068 * h, 0.075 * w, 0.042 * h, [-Math.round(0.038 * w), Math.round(0.038 * w)]);
-    roof(w * 0.73, base, 0.09 * w, 0.054 * h, 0.055 * w, 0.034 * h, []);
-    let x0 = w,
-      x1 = 0,
-      y0 = h,
-      y1 = 0;
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++)
-        if (palaceMask[y * w + x]) {
-          if (x < x0) x0 = x;
-          if (x > x1) x1 = x;
-          if (y < y0) y0 = y;
-          if (y > y1) y1 = y;
+    drawIsland(sw * 0.17, sw * 0.115, sh * 0.075, 1.7);
+    drawIsland(sw * 0.43, sw * 0.06, sh * 0.028, 5.2);
+    drawIsland(sw * 0.76, sw * 0.16, sh * 0.105, 9.4);
+    drawIsland(sw * 0.93, sw * 0.07, sh * 0.05, 12.3);
+    // 섬 위로 수평선 물안개를 한 겹 덮어 멀리 아득하게
+    const haze = skyCtx.createLinearGradient(0, hy - sh * 0.11, 0, hy + 3);
+    haze.addColorStop(0, 'rgba(232, 212, 190, 0)');
+    haze.addColorStop(0.72, 'rgba(232, 212, 190, 0.5)');
+    haze.addColorStop(1, 'rgba(240, 218, 192, 0.74)');
+    skyCtx.fillStyle = haze;
+    skyCtx.fillRect(0, hy - sh * 0.11, sw, sh * 0.11 + 3);
+  }
+
+  // 파도: 해수면 격자마다 기울기·프레넬 반사·해 반짝임을 계산해 매끄럽게 확대해 그린다
+  // (사인은 미리 계산한 표로 뽑아 촘촘한 격자에서도 프레임이 끊기지 않게)
+  const WAVES = [
+    { A: 0.062, kx: 0.28, kz: 1.18, w: 1.38, p: 0.0 },
+    { A: 0.034, kx: -0.86, kz: 2.05, w: 1.92, p: 1.3 },
+    { A: 0.02, kx: 1.42, kz: 3.15, w: 2.55, p: 2.1 },
+    { A: 0.012, kx: -2.35, kz: 4.6, w: 3.35, p: 0.6 },
+    { A: 0.0075, kx: 3.8, kz: 6.4, w: 4.3, p: 4.2 },
+    { A: 0.0045, kx: -5.6, kz: 9.8, w: 5.4, p: 2.6 },
+    { A: 0.0028, kx: 8.4, kz: 14.2, w: 6.9, p: 1.1 },
+  ];
+  const NW = WAVES.length;
+  const COS_N = 4096,
+    COS_MASK = COS_N - 1,
+    COS_TAB = new Float32Array(COS_N),
+    INV_TAU = COS_N / (Math.PI * 2);
+  for (let i = 0; i < COS_N; i++) COS_TAB[i] = Math.cos((i / COS_N) * Math.PI * 2);
+  const waveKx = new Float32Array(NW),
+    waveKz = new Float32Array(NW),
+    wavePh0 = new Float32Array(NW),
+    waveDp = new Float32Array(NW);
+  // 낮게 기운 해: 화면 중앙보다 살짝 왼쪽 수평선 너머
+  const SUN = (() => {
+    const x = -0.05,
+      y = 0.17,
+      z = 1,
+      l = Math.hypot(x, y, z);
+    return { x: x / l, y: y / l, z: z / l };
+  })();
+  function renderSea(t, hy, w, h) {
+    const data = seaImg.data;
+    const F = h * 1.15;
+    const cx = w * 0.5;
+    const slopeK = 2.6;
+    const sc = seaScale;
+    const XN0 = 0.5 * sc - cx; // 첫 칸(i=0)의 X 분자
+    const SUNx = SUN.x,
+      SUNy = SUN.y,
+      SUNz = SUN.z;
+    const kx0 = waveKx,
+      kz0 = waveKz;
+    let o = 0;
+    for (let j = 0; j < seaBH; j++) {
+      const cy = (j + 0.5) * sc;
+      const dy = cy - hy;
+      if (dy <= 0) {
+        for (let i = 0; i < seaBW; i++, o += 4) data[o + 3] = 0;
+        continue;
+      }
+      const Z = F / dy;
+      const invDy = 1 / dy;
+      const dX = sc * invDy;
+      for (let k = 0; k < NW; k++) {
+        const wv = WAVES[k];
+        // 멀수록 고주파 파도는 격자보다 작아지므로 미리 죽인다(에일리어싱 방지)
+        const step = (Math.abs(wv.kx) * dX + Math.abs(wv.kz) * (Z * dX)) * 0.5;
+        const att = wv.A / (1 + step * step * 0.9);
+        kx0[k] = att * wv.kx;
+        kz0[k] = att * wv.kz;
+        wavePh0[k] = (wv.kx * (XN0 * invDy) + wv.kz * Z - wv.w * t + wv.p) * INV_TAU;
+        waveDp[k] = wv.kx * dX * INV_TAU;
+      }
+      const kx_0 = kx0[0], kx_1 = kx0[1], kx_2 = kx0[2], kx_3 = kx0[3], kx_4 = kx0[4], kx_5 = kx0[5], kx_6 = kx0[6];
+      const kz_0 = kz0[0], kz_1 = kz0[1], kz_2 = kz0[2], kz_3 = kz0[3], kz_4 = kz0[4], kz_5 = kz0[5], kz_6 = kz0[6];
+      let p0 = wavePh0[0], p1 = wavePh0[1], p2 = wavePh0[2], p3 = wavePh0[3], p4 = wavePh0[4], p5 = wavePh0[5], p6 = wavePh0[6];
+      const d0 = waveDp[0], d1 = waveDp[1], d2 = waveDp[2], d3 = waveDp[3], d4 = waveDp[4], d5 = waveDp[5], d6 = waveDp[6];
+      const hazeK = Math.exp(-dy / (h * 0.042));
+      const hazeOn = hazeK > 0.002;
+      // 멀리서는 파도 결이 잔잔히 가라앉도록 기울기 표현을 조금 눌러 준다
+      const sk = slopeK / (1 + Z * 0.012);
+      // 물빛: 가까울수록 밝은 청록, 멀수록 짙은 남청
+      const near = clamp(1 - (Z - 2.4) / 9);
+      const wr = 7 + 22 * near,
+        wg = 30 + 62 * near,
+        wb = 52 + 78 * near;
+      let xn = XN0;
+      for (let i = 0; i < seaBW; i++, o += 4) {
+        const c0 = COS_TAB[(p0 | 0) & COS_MASK];
+        p0 += d0;
+        const c1 = COS_TAB[(p1 | 0) & COS_MASK];
+        p1 += d1;
+        const c2 = COS_TAB[(p2 | 0) & COS_MASK];
+        p2 += d2;
+        const c3 = COS_TAB[(p3 | 0) & COS_MASK];
+        p3 += d3;
+        const c4 = COS_TAB[(p4 | 0) & COS_MASK];
+        p4 += d4;
+        const c5 = COS_TAB[(p5 | 0) & COS_MASK];
+        p5 += d5;
+        const c6 = COS_TAB[(p6 | 0) & COS_MASK];
+        p6 += d6;
+        const dhx = kx_0 * c0 + kx_1 * c1 + kx_2 * c2 + kx_3 * c3 + kx_4 * c4 + kx_5 * c5 + kx_6 * c6;
+        const dhz = kz_0 * c0 + kz_1 * c1 + kz_2 * c2 + kz_3 * c3 + kz_4 * c4 + kz_5 * c5 + kz_6 * c6;
+        const X = xn * invDy;
+        xn += sc;
+        let nx = -dhx * sk,
+          nz = -dhz * sk;
+        const nl = 1 / Math.sqrt(nx * nx + 1 + nz * nz);
+        nx *= nl;
+        const ny = nl;
+        nz *= nl;
+        // 시선 벡터(물 위의 점 → 카메라)
+        const vl = 1 / Math.sqrt(X * X + 1 + Z * Z);
+        const vx = -X * vl,
+          vy = vl,
+          vz = -Z * vl;
+        let ct = nx * vx + ny * vy + nz * vz;
+        if (ct < 0) ct = 0;
+        const om = 1 - ct,
+          om2 = om * om;
+        const fres = 0.02 + 0.98 * om2 * om2 * om;
+        // 반사되는 하늘의 높낮이: 수평선 쪽은 따뜻한 안개빛, 위로 갈수록 푸른 하늘
+        let rk = (2 * ct * ny - vy) * 2.7;
+        rk = rk < 0 ? 0 : rk > 1 ? 1 : rk;
+        const hr = 238 - 120 * rk,
+          hg = 214 - 92 * rk,
+          hb = 196 - 52 * rk;
+        // 해를 향한 사면의 물빛 산란
+        const diff = nx * SUNx + ny * SUNy + nz * SUNz;
+        const sco = diff > 0 ? diff * diff * 0.36 : 0;
+        const inv = 1 - fres;
+        let r = wr * inv + sco * 60 + hr * fres;
+        let g = wg * inv + sco * 86 + hg * fres;
+        let b = wb * inv + sco * 96 + hb * fres;
+        // 해 반짝임
+        const hx = SUNx + vx,
+          hhy = SUNy + vy,
+          hz = SUNz + vz;
+        const hl = 1 / Math.sqrt(hx * hx + hhy * hhy + hz * hz);
+        let nh = (nx * hx + ny * hhy + nz * hz) * hl;
+        if (nh < 0) nh = 0;
+        const g2 = nh * nh,
+          g4 = g2 * g2,
+          g8 = g4 * g4,
+          g16 = g8 * g8,
+          g32 = g16 * g16,
+          g64 = g32 * g32,
+          g128 = g64 * g64;
+        const glit = g128 * g64 * g16 * g8 * g4 * 1.9 + g16 * g8 * g4 * 0.16;
+        r += 255 * glit * 0.98;
+        g += 232 * glit * 0.9;
+        b += 196 * glit * 0.78;
+        // 수평선 물안개로 스며들기
+        if (hazeOn) {
+          r += (236 - r) * hazeK;
+          g += (214 - g) * hazeK;
+          b += (192 - b) * hazeK;
         }
-    palaceBox = { x0, x1, y0, y1 };
-  }
-
-  // 잠수 입자들 — 기포(미세한 세로 타원) · 탄산 기포 줄 · 거품 덩어리 · 물보라 · 속도선
-  function buildParticles() {
-    const k = pxW / 320;
-    const mob = pxW < 260;
-    const areaK = (pxW * pxH) / (320 * 200); // 도트 화면 넓이에 비례해 입자 밀도를 맞춘다
-    const nOf = (n) => Math.max(8, Math.round(n * areaK));
-    const mkBub = (layer) => {
-      let w, ratio, speed, a, wobA, trail;
-      if (layer === 0) {
-        w = 1;
-        speed = rand(0.75, 1.5);
-        a = rand(0.28, 0.6);
-        wobA = rand(0.4, 1.5) * k;
-        ratio = rand(1.5, 2.0);
-        trail = false;
-      } else if (layer === 1) {
-        w = Math.random() < 0.55 ? 2 : 3;
-        if (!mob && Math.random() < 0.25) w = 4;
-        speed = rand(1.1, 2.2);
-        a = rand(0.62, 0.95);
-        wobA = rand(1.0, 3.0) * k;
-        ratio = rand(1.24, 1.5);
-        trail = Math.random() < 0.5;
-      } else {
-        w = Math.max(3, Math.round(rand(4, 8) * (mob ? 0.72 : 1)));
-        speed = rand(1.7, 3.0);
-        a = rand(0.4, 0.68);
-        wobA = rand(1.5, 4.5) * k;
-        ratio = rand(1.2, 1.45);
-        trail = Math.random() < 0.4;
+        data[o] = r > 255 ? 255 : r < 0 ? 0 : r;
+        data[o + 1] = g > 255 ? 255 : g < 0 ? 0 : g;
+        data[o + 2] = b > 255 ? 255 : b < 0 ? 0 : b;
+        data[o + 3] = 255;
       }
-      return {
-        x0: Math.random(),
-        off: Math.random() * 1.3,
-        w,
-        ratio,
-        speed,
-        wob: rand(0, 6.28),
-        wobA,
-        f: rand(1.2, 3.4),
-        a,
-        trail,
-        gid: Math.floor(rand(0, 1000)),
-      };
-    };
-    bubFar = Array.from({ length: nOf(340) }, () => mkBub(0));
-    bubMid = Array.from({ length: nOf(190) }, () => mkBub(1));
-    bubNear = Array.from({ length: nOf(52) }, () => mkBub(2));
-    carbon = Array.from({ length: nOf(60) }, () => ({
-      x0: Math.random(),
-      off: Math.random() * 1.3,
-      n: Math.floor(rand(4, 9)),
-      spread: rand(2, 6) * k,
-      speed: rand(1.0, 2.2),
-      f: rand(3, 7),
-      ph: rand(0, 6.28),
-    }));
-    churnPuffs = Array.from({ length: nOf(150) }, () => ({
-      x0: Math.random(),
-      off: Math.random() * 1.3,
-      r: rand(1.3, 4.4) * (mob ? 0.78 : 1),
-      vy: rand(0.45, 1.4),
-      wob: rand(0, 6.28),
-      a: rand(0.36, 0.76),
-      seed: rand(0, 100),
-    }));
-    foamClumps = Array.from({ length: nOf(260) }, () => ({
-      x0: Math.random(),
-      off: Math.random() * 1.25,
-      r: rand(1.0, 3.6) * (mob ? 0.8 : 1),
-      vy: rand(0.9, 2.4),
-      wob: rand(0, 6.28),
-      a: rand(0.55, 0.98),
-      seed: rand(0, 100),
-    }));
-    streaks = Array.from({ length: nOf(70) }, () => ({
-      x0: Math.random(),
-      off: Math.random() * 1.3,
-      len: Math.max(4, Math.round(rand(5, 26) * (mob ? 0.7 : 1))),
-      speed: rand(2.4, 4.8),
-      a: rand(0.12, 0.42),
-    }));
-    drops = Array.from({ length: nOf(130) }, () => ({
-      x0: Math.random(),
-      vx: rand(-70, 70) * k,
-      vy: rand(45, 175) * k,
-      delay: rand(0, 0.3),
-      life: rand(0.22, 0.5),
-      size: Math.random() < 0.3 ? 2 : 1,
-      hi: Math.random() < 0.4,
-    }));
-    causticDots = Array.from({ length: nOf(26) }, () => ({
-      x0: Math.random(),
-      yf: rand(0.03, 0.3),
-      len: Math.floor(rand(2, 6)),
-      ph: rand(0, 6.28),
-      f: rand(6, 10),
-    }));
+    }
+    seaCtx.putImageData(seaImg, 0, 0);
   }
 
   function fitSurface() {
-    const vw = Math.max(1, innerWidth),
-      vh = Math.max(1, innerHeight);
-    surfW = vw;
-    surfH = vh;
-    pxW = vw < 560 ? 200 : 320; // 도트 캔버스 가로 해상도(200~320px)
-    pxH = Math.max(2, Math.round((pxW * vh) / vw));
-    hyRow = Math.max(8, Math.round(pxH * HY));
-    surfaceCanvas.width = pxW;
-    surfaceCanvas.height = pxH;
-    surfaceCanvas.style.imageRendering = 'pixelated';
-    sctx.imageSmoothingEnabled = false;
-    fb = sctx.createImageData(pxW, pxH);
-    buf = new Uint32Array(fb.data.buffer);
-    buildSky();
-    islandLayer = new Uint32Array(pxW * hyRow);
-    paintIsland(pxW * 0.13, pxW * 0.12, pxW * 0.1, 1.7, P(104, 122, 150), null, false);
-    paintIsland(pxW * 0.37, pxW * 0.055, pxW * 0.04, 5.2, P(110, 128, 156), null, false);
-    paintIsland(pxW * 0.8, pxW * 0.17, pxW * 0.165, 9.4, P(62, 82, 112), P(150, 130, 140), true);
-    paintIsland(pxW * 0.985, pxW * 0.07, pxW * 0.075, 12.3, P(100, 118, 146), null, false);
-    buildClouds();
-    buildStars();
-    buildWaveLines();
-    buildPalaceMask();
-    buildParticles();
+    const w = Math.max(1, innerWidth),
+      h = Math.max(1, innerHeight);
+    surfW = w;
+    surfH = h;
+    surfDpr = Math.min(window.devicePixelRatio || 1, 2);
+    surfaceCanvas.width = Math.round(w * surfDpr);
+    surfaceCanvas.height = Math.round(h * surfDpr);
+    // 수면 격자 — 이전보다 촘촘하게(화면 폭의 절반 안팎, 작은 화면은 더 촘촘히), 아주 넓은 화면은 상한을 둔다
+    const res = w >= 1100 ? 0.62 : w >= 700 ? 0.72 : 1.0;
+    seaBW = Math.max(2, Math.min(1024, Math.round(w * res)));
+    seaScale = w / seaBW;
+    seaBH = Math.max(2, Math.ceil(h / seaScale));
+    seaBuf.width = seaBW;
+    seaBuf.height = seaBH;
+    seaImg = seaCtx.createImageData(seaBW, seaBH);
+    // 수중 배경(그라데이션·빛줄기·물빛)은 조금 작은 캔버스에 그린 뒤 부드럽게 확대한다 (기포·포말·속도선은 본 캔버스에 선명하게)
+    const uq = w >= 900 ? 0.8 : 1;
+    underCv.width = Math.max(2, Math.round(w * uq));
+    underCv.height = Math.max(2, Math.round(h * uq));
+    paintSky();
     if (document.body.dataset.scene === 'gate') drawGate(reduceMotion ? 0 : performance.now());
   }
 
-  // ── 해수면 풍경 (정지 대기 · 잠수 직전 수면 돌진) ──
-  function drawSurfacePixel(t, plunge) {
-    const w = pxW,
-      h = pxH;
-    const shift = plunge ? plunge.shift : Math.round(Math.sin(t * 0.9) * 0.65 + Math.sin(t * 1.55 + 1.1) * 0.35);
-    const hy = hyRow + shift; // 화면 위 수평선 행
-    const invZoom = plunge ? 1 / plunge.zoom : 1;
-    const cx = w * 0.5;
-    // 1) 하늘 (정적 레이어: 디더 그라데이션 · 해 · 먼 섬)
-    const rows = Math.min(h, Math.max(0, hy));
-    for (let y = 0; y < rows; y++) {
-      const sy = Math.max(0, Math.min(hyRow - 1, y - shift));
-      const srcBase = sy * w,
-        dstBase = y * w;
-      if (invZoom === 1) buf.set(skyBase.subarray(srcBase, srcBase + w), dstBase);
-      else
-        for (let x = 0; x < w; x++) {
-          const sx = Math.max(0, Math.min(w - 1, Math.round(cx + (x - cx) * invZoom)));
-          buf[dstBase + x] = skyBase[srcBase + sx];
-        }
+  // 물거품 덩어리 스프라이트 — 뭉근한 포말에 작은 기포 구멍이 바글바글 뚫린 하얀 거품
+  const foamTex = (() => {
+    const S = 192;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    const puff = (x, y, rr, a) => {
+      const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, `rgba(255,255,255,${a})`);
+      gr.addColorStop(0.45, `rgba(246,253,255,${a * 0.64})`);
+      gr.addColorStop(0.8, `rgba(224,245,254,${a * 0.22})`);
+      gr.addColorStop(1, 'rgba(210,240,252,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(x, y, rr, 0, Math.PI * 2);
+      g.fill();
+    };
+    // 큰 포말 덩어리 하나에 작은 덩어리들을 구름처럼 겹쳐 부풀린다
+    puff(96, 98, 86, 0.82);
+    puff(62 + rand(-4, 4), 90 + rand(-4, 4), 50, 0.44);
+    puff(132 + rand(-4, 4), 102 + rand(-4, 4), 48, 0.4);
+    puff(98 + rand(-4, 4), 52 + rand(-4, 4), 40, 0.38);
+    puff(70 + rand(-6, 6), 132 + rand(-4, 4), 34, 0.32);
+    puff(126 + rand(-6, 6), 58 + rand(-4, 4), 26, 0.3);
+    // 기포 구멍 — 뚫린 듯 투명한 작은 원들 (바글바글한 거품 결)
+    const holes = [];
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 26; i++) {
+      const ang = rand(0, Math.PI * 2),
+        dist = Math.sqrt(Math.random()) * 72;
+      const x = 96 + Math.cos(ang) * dist,
+        y = 98 + Math.sin(ang) * dist * 0.92;
+      const br = rand(2.4, 8.5);
+      holes.push([x, y, br]);
+      const hole = g.createRadialGradient(x, y, 0, x, y, br);
+      hole.addColorStop(0, 'rgba(0,0,0,0.62)');
+      hole.addColorStop(0.62, 'rgba(0,0,0,0.34)');
+      hole.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = hole;
+      g.beginPath();
+      g.arc(x, y, br, 0, Math.PI * 2);
+      g.fill();
     }
-    // 별 반짝임
-    for (const s of stars) {
-      const y = s.y + shift;
-      if (y < 0 || y >= rows) continue;
-      const br = 0.2 + 0.8 * Math.max(0, Math.sin(t * s.sp + s.phase));
-      if (br < 0.42) continue;
-      putBlend(y * w + s.x, s.hi ? P(255, 240, 212) : P(220, 236, 255), br * 0.85);
+    // 구멍 둘레의 옅은 밝은 테
+    g.globalCompositeOperation = 'source-over';
+    g.lineWidth = 1.3;
+    g.strokeStyle = 'rgba(255,255,255,0.55)';
+    for (const [x, y, br] of holes) {
+      g.beginPath();
+      g.arc(x, y, br * 0.92, 0, Math.PI * 2);
+      g.stroke();
     }
-    // 구름 층 (도트 층운)
-    for (const L of cloudLayers) blitCloud(L, t, shift, invZoom, cx);
-    // 먼 섬 실루엣 (구름 앞, 수평선 뒤)
-    for (let y = 0; y < rows; y++) {
-      const sy = Math.max(0, Math.min(hyRow - 1, y - shift));
-      const srcBase = sy * w,
-        dstBase = y * w;
-      if (invZoom === 1) {
-        for (let x = 0; x < w; x++) {
-          const c = islandLayer[srcBase + x];
-          if (c) buf[dstBase + x] = c;
-        }
-      } else {
-        for (let x = 0; x < w; x++) {
-          const sx = Math.max(0, Math.min(w - 1, Math.round(cx + (x - cx) * invZoom)));
-          const c = islandLayer[srcBase + sx];
-          if (c) buf[dstBase + x] = c;
-        }
-      }
-    }
-    // 2) 바다 (디더 그라데이션 · 해 반짝임 · 출렁이는 픽셀 파도)
-    if (hy < h) drawSeaPixel(t, hy, plunge);
+    return c;
+  })();
+
+  // 잠수 연출용 입자들 (한 번 만들어 두고 매 프레임 위치만 바꾼다)
+  const FEW_FX = innerWidth < 640; // 작은 화면은 입자 수를 줄여 부드럽게 유지
+  // 입수 순간 화면을 감싸는 거품 — 크고 작은 포말 덩어리와 타원형 기포가 바글바글
+  const SURGE_FOAM = Array.from({ length: FEW_FX ? 190 : 234 }, (_, i) => {
+    const bub = i % 6 === 0;
+    return {
+      x: Math.random(),
+      y: Math.random(),
+      r: bub ? rand(16, 46) : rand(18, 62),
+      up: rand(0.25, 1.3),
+      wob: rand(0, 6.28),
+      drift: rand(-0.16, 0.16),
+      a: rand(0.42, 0.95),
+      tex: bub,
+      ratio: rand(1.14, 1.34),
+      spin: rand(0, 6.28),
+    };
+  });
+  // 위로 스쳐 오르는 기포 — 작은 것일수록 많고, 솟는 속도가 빠를수록 세로로 살짝 더 길쭉해진다
+  const mkBub = (tier) => {
+    if (tier === 0)
+      return { x0: Math.random(), off: Math.random() * 1.3, r: rand(1.5, 3.6), speed: rand(0.8, 2.1), wob: rand(0, 6.28), f: rand(1.6, 4.2), a: rand(0.32, 0.66), ratio: rand(1.14, 1.26), tail: Math.random() < 0.2 };
+    if (tier === 1)
+      return { x0: Math.random(), off: Math.random() * 1.3, r: rand(3.6, 7.5), speed: rand(1.1, 2.7), wob: rand(0, 6.28), f: rand(1.5, 3.6), a: rand(0.5, 0.86), ratio: rand(1.16, 1.3), tail: Math.random() < 0.36 };
+    return { x0: Math.random(), off: Math.random() * 1.3, r: rand(7.5, 14), speed: rand(1.6, 3.1), wob: rand(0, 6.28), f: rand(1.3, 3.0), a: rand(0.6, 0.9), ratio: rand(1.18, 1.34), tail: Math.random() < 0.4 };
+  };
+  const BUB_SMALL = Array.from({ length: FEW_FX ? 190 : 240 }, () => mkBub(0));
+  const BUB_MID = Array.from({ length: FEW_FX ? 112 : 140 }, () => mkBub(1));
+  const BUB_NEAR = Array.from({ length: FEW_FX ? 36 : 42 }, () => mkBub(2));
+  const DIVE_BIG = Array.from({ length: 14 }, () => ({
+    x0: Math.random() < 0.5 ? rand(0.02, 0.26) : rand(0.74, 0.98),
+    off: Math.random(),
+    r: rand(26, 68),
+    speed: rand(1.2, 2.2),
+    wob: rand(0, 6.28),
+    a: rand(0.12, 0.26),
+    ratio: rand(1.1, 1.22),
+  }));
+  // 보글보글 연달아 솟는 기포 줄
+  const BUB_STREAMS = Array.from({ length: FEW_FX ? 26 : 34 }, () => ({
+    x0: rand(0.03, 0.97),
+    off: Math.random() * 1.3,
+    n: Math.floor(rand(4, 8)),
+    spread: rand(3, 8),
+    r: rand(1.2, 2.6),
+    speed: rand(1.0, 2.4),
+    f: rand(2.5, 6),
+    ph: rand(0, 6.28),
+    ratio: rand(1.14, 1.24),
+  }));
+  // 입수 직후 수면 가까이에서 솟는 물거품
+  const DIVE_FOAM = Array.from({ length: FEW_FX ? 58 : 74 }, () => ({
+    x0: Math.random(),
+    off: Math.random() * 1.3,
+    r: rand(10, 38),
+    speed: rand(0.9, 2.3),
+    wob: rand(0, 6.28),
+    a: rand(0.26, 0.62),
+  }));
+  const DIVE_STREAKS = Array.from({ length: FEW_FX ? 40 : 56 }, () => ({
+    x: Math.random(),
+    off: Math.random(),
+    len: rand(0.05, 0.2),
+    w: rand(0.8, 2.4),
+    speed: rand(2.2, 4.4),
+    a: rand(0.08, 0.32),
+  }));
+
+  // 하늘: 구름이 아주 느리게 흐르며 좌우로 조금씩 옮겨 간다
+  function drawSky(t, w, h) {
+    const drift = 0.5 + 0.5 * Math.sin(t * 0.05);
+    const srcW = skyCv.width * 0.84;
+    const sx = drift * (skyCv.width - srcW);
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'medium';
+    sctx.drawImage(skyCv, sx, 0, srcW, skyCv.height, 0, 0, w, h);
   }
 
-  function drawSeaPixel(t, hy, plunge) {
-    const w = pxW,
-      h = pxH;
-    const churnK = plunge ? plunge.churn : 1;
-    const invZoom = plunge ? 1 / plunge.zoom : 1;
-    const cx = w * 0.5;
-    const yStart = Math.max(0, hy);
-    const span = Math.max(1, h - hy);
-    const yScale = w / 320;
-    // 2a) 바다 기본 디더 그라데이션 — 수평선은 따뜻한 안개빛, 가까울수록 깊은 남청
-    for (let y = yStart; y < h; y++) {
-      const p = clamp((y - hy) / span);
-      let ca = seaStopsPacked[0][1],
-        cb = ca,
-        fr = 0;
-      for (let i = 1; i < seaStopsPacked.length; i++) {
-        const st = seaStopsPacked[i];
-        if (p <= st[0]) {
-          ca = seaStopsPacked[i - 1][1];
-          cb = st[1];
-          fr = (p - seaStopsPacked[i - 1][0]) / (st[0] - seaStopsPacked[i - 1][0]);
-          break;
+  // 고요한 수면 위 (터치 전 · 허브에서 돌아왔을 때) — 파도·하늘 반사·시선이 쉴 새 없이 출렁인다
+  function drawSurfaceRest(now) {
+    const w = surfW,
+      h = surfH;
+    const t = now / 1000;
+    // 물결을 타고 낮게 흔들리는 수평선(카메라 상하 출렁임)
+    const hy = HY * h + (Math.sin(t * 0.9) * 0.0072 + Math.sin(t * 1.55 + 1.1) * 0.0026) * h;
+    const roll = Math.sin(t * 0.62) * 0.0032; // 아주 약한 좌우 기울기
+    const breath = 1.032 + 0.008 * Math.sin(t * 0.8 + 0.5); // 가까웠다 멀어지는 호흡
+    sctx.save();
+    sctx.translate(w / 2, h * 0.52);
+    sctx.rotate(roll);
+    sctx.scale(breath, breath);
+    sctx.translate(-w / 2, -h * 0.52);
+    drawSky(t, w, h);
+    renderSea(t, hy, w, h);
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'medium';
+    sctx.drawImage(seaBuf, 0, 0, seaBW, seaBH, 0, 0, seaBW * seaScale, seaBH * seaScale);
+    // 수평선 위 은은한 물안개 가로띠
+    const mg = sctx.createLinearGradient(0, hy - h * 0.05, 0, hy + h * 0.04);
+    mg.addColorStop(0, 'rgba(244, 224, 204, 0)');
+    mg.addColorStop(0.5, 'rgba(246, 228, 208, 0.26)');
+    mg.addColorStop(1, 'rgba(244, 224, 204, 0)');
+    sctx.fillStyle = mg;
+    sctx.fillRect(-w * 0.12, hy - h * 0.05, w * 1.24, h * 0.09);
+    sctx.restore();
+  }
+
+  // 수면을 뚫는 순간: 수평선이 화면 위로 치솟고 포말이 화면을 감싼다
+  function drawDive(t, w, h) {
+    const hy0 = HY * h;
+    if (t < 0.5) {
+      const u = clamp(t / SINK_T);
+      const e = Math.pow(u, 2.1);
+      const drop = (hy0 + h * 0.12) * e; // 카메라가 아래로 꽂히며 수평선이 위로 치솟는 거리
+      const zoom = 1 + 0.16 * e;
+      const hy = hy0 - drop;
+      sctx.save();
+      sctx.translate(0, -drop);
+      sctx.translate(w / 2, hy0);
+      sctx.scale(zoom, zoom);
+      sctx.translate(-w / 2, -hy0);
+      drawSky(t, w, h);
+      renderSea(t, hy, w, h);
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'medium';
+      sctx.drawImage(seaBuf, 0, 0, seaBW, seaBH, 0, 0, seaBW * seaScale, seaBH * seaScale);
+      sctx.restore();
+      // 물결 경계선을 따라 부서지는 거센 포말 띠
+      const crestA = smooth(t / 0.12) * (1 - smooth((t - 0.26) / 0.24));
+      if (crestA > 0.01) {
+        const yL = hy0 - drop;
+        const band = sctx.createLinearGradient(0, yL - h * 0.04, 0, yL + h * 0.6);
+        band.addColorStop(0, 'rgba(255,255,255,0)');
+        band.addColorStop(0.12, `rgba(244,253,255,${0.95 * crestA})`);
+        band.addColorStop(0.42, `rgba(196,240,252,${0.72 * crestA})`);
+        band.addColorStop(1, 'rgba(150,224,244,0)');
+        sctx.fillStyle = band;
+        sctx.fillRect(0, yL - h * 0.04, w, h * 0.66);
+        for (const p of SURGE_FOAM) {
+          const rise = (t / 0.34) * p.up;
+          // 아직 수면 아래에 있으므로 포말이 솟는 경계선(yL) 위로는 올라가지 않는다
+          const y = Math.max(yL + h * 0.005, yL + (p.y * 0.6 - rise * 0.5) * h);
+          const x = (p.x + p.drift * t) * w + Math.sin(p.wob + t * 9) * w * 0.012;
+          const r = p.r * (0.45 + 0.9 * (1 - crestA * 0.5));
+          sctx.globalAlpha = crestA * p.a;
+          if (p.tex) {
+            const rx = r * 0.42,
+              ry = rx * (p.ratio + 0.18 * Math.sin(t * 9 + p.spin));
+            sctx.drawImage(rx > 5.5 ? pearl : pearlMini, x - rx, y - ry, rx * 2, ry * 2);
+          } else sctx.drawImage(foamTex, x - r, y - r, r * 2, r * 2);
         }
-        ca = cb = st[1];
+        sctx.globalAlpha = 1;
       }
-      const fr16 = fr * 16;
-      const o = y * w,
-        by = (y & 3) << 2;
-      for (let x = 0; x < w; x++) buf[o + x] = fr16 > BAYER4[by | (x & 3)] ? cb : ca;
     }
-    // 2b) 해 반짝임 — 수평선 아래 따뜻한 물빛이 도트로 일렁인다
-    const sunX = Math.round(w * 0.46);
-    for (let y = yStart; y < h; y++) {
-      const p = clamp((y - hy) / span);
-      const hw = (1.2 + 30 * Math.pow(p, 1.3)) * yScale;
-      const gcx = sunX + Math.sin(t * 1.1 + p * 7.0) * (0.5 + 2.4 * p) * yScale;
-      const x0 = Math.max(0, Math.floor(gcx - hw)),
-        x1 = Math.min(w - 1, Math.ceil(gcx + hw));
-      const tt = Math.floor(t * (6.5 * churnK) + y * 0.41);
-      const o = y * w;
-      for (let x = x0; x <= x1; x++) {
-        const q = 1 - Math.abs(x + 0.5 - gcx) / hw;
-        if (q <= 0.04) continue;
-        const cell = hashN((x >> 1) * 13.7 + tt * 3.1, y * 7.3 + 0.5);
-        const dens = Math.pow(q, 1.2) * (1 - p * 0.22) * 0.96;
-        if (cell < dens) {
-          const hi = hashN((x >> 1) * 5.3 + tt * 1.7, y * 3.9);
-          buf[o + x] = hi > 0.6 ? P(255, 238, 186) : hi > 0.25 ? P(255, 206, 132) : P(228, 166, 108);
-        }
-      }
+    // 물속으로 — 깊어질수록 짙어지는 바다
+    const underA = smooth((t - 0.22) / 0.16);
+    if (underA > 0.001) {
+      const d = clamp((t - 0.26) / (FADE_T - 0.26));
+      drawUnderwater(t, d, underA, w, h);
     }
-    // 2c) 출렁이는 픽셀 파도 — 원경은 잔물결, 근경은 큰 너울 (제각각 다른 길이의 물마루 획)
-    for (const wl of waveLines) {
-      const ybI = Math.round(hy + 1 + wl.p * (span - 2));
-      const kx = (tau / wl.L) * wl.dir;
-      const kt = ((wl.v * churnK) / wl.L) * tau;
-      const A = wl.A,
-        ph = wl.ph;
-      const foam = wl.foam,
-        crest = wl.crest,
-        shade = wl.shade;
-      for (let x = 0; x < w; x++) {
-        const sx = invZoom === 1 ? x : cx + (x - cx) * invZoom;
-        const a = sx * kx - t * kt + ph;
-        // 파도결 셋을 겹쳐 마루마다 길이와 높이가 달라지게
-        const s = 0.6 * Math.sin(a) + 0.36 * Math.sin(a * 0.53 + ph * 2.1) + 0.24 * Math.sin(2.1 * a + 0.7);
-        const yy = ybI - Math.round(s * A);
-        if (yy >= h || yy < 0) continue;
-        if (s > 0.46) {
-          if (yy + 1 < h) buf[(yy + 1) * w + x] = mixPx(buf[(yy + 1) * w + x], shade, 0.34);
-          if (s > 0.86) {
-            buf[yy * w + x] = foam;
-            if (wl.p > 0.5 && yy + 1 < h) buf[(yy + 1) * w + x] = foam;
-          } else buf[yy * w + x] = crest;
-        } else if (s < -0.5 && yy + 1 < h) {
-          buf[(yy + 1) * w + x] = mixPx(buf[(yy + 1) * w + x], shade, 0.3);
-        }
+    // 화면을 확 감싸는 포말 (수면 통과 직후 정점 → 빠르게 걷힘)
+    const engulf = smooth((t - 0.1) / 0.14) * (1 - smooth((t - 0.34) / 0.3));
+    if (engulf > 0.01) {
+      const g = sctx.createRadialGradient(w * 0.5, h * 0.46, 0, w * 0.5, h * 0.46, Math.max(w, h) * 0.72);
+      g.addColorStop(0, `rgba(250,254,255,${0.9 * engulf})`);
+      g.addColorStop(0.55, `rgba(214,244,252,${0.8 * engulf})`);
+      g.addColorStop(1, `rgba(148,218,242,${0.68 * engulf})`);
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, w, h);
+      // 바글바글 끓어오르는 포말 덩어리와 타원형 기포
+      for (const p of SURGE_FOAM) {
+        const y = ((((p.y - t * (0.9 + p.up)) % 1.3) + 1.3) % 1.3) - 0.15;
+        const x = (p.x + p.drift * t * 2) * w + Math.sin(p.wob + t * 7) * w * 0.015;
+        const r = p.r * (0.7 + 0.5 * p.up) * (1 + 0.22 * Math.sin(t * 16 + p.wob));
+        sctx.globalAlpha = engulf * p.a;
+        if (p.tex) {
+          const rx = r * 0.5,
+            ry = rx * (p.ratio + 0.2 * Math.sin(t * 9 + p.spin));
+          sctx.drawImage(rx > 5.5 ? pearl : pearlMini, x - rx, y * h - ry, rx * 2, ry * 2);
+        } else sctx.drawImage(foamTex, x - r, y * h - r, r * 2, r * 2);
       }
+      sctx.globalAlpha = 1;
     }
   }
 
-  // 수면을 뚫는 순간: 솟구치는 도트 물보라와 부서지는 포말 띠
-  function drawSplashPixel(t, plunge) {
-    const w = pxW,
-      h = pxH;
-    const yL = Math.round(hyRow + plunge.shift);
-    if (yL > -6 && yL < h + 6) {
-      const aIn = smooth(t / 0.03);
-      const tt = Math.floor(t * 22);
-      for (let x = 0; x < w; x++) {
-        const n = fbm(x * 0.085 + 3.1, tt * 1.37, 2);
-        const n2 = hashN(x * 1.9, Math.floor(t * 26));
-        const thick = clamp((n - 0.4) / 0.26) * 0.76 + n2 * 0.24;
-        if (thick < 0.3) continue;
-        const top = 1 + Math.round(thick * 2.2);
-        const bot = 1 + Math.round(thick * 2.6 + n2 * 2);
-        for (let j = -top; j <= bot; j++) {
-          const y = yL + j;
-          if (y < 0 || y >= h) continue;
-          if (hashN(x * 3.3 + tt * 1.9, y * 2.7) < 0.2) continue;
-          putBlend(y * w + x, j < 0 ? FOAM : P(196, 240, 250), 0.86 * aIn);
+  const UNDER_KEYS = [
+    [0.0, [126, 222, 232], [30, 128, 168]],
+    [0.18, [60, 176, 206], [12, 94, 136]],
+    [0.48, [18, 106, 150], [5, 46, 80]],
+    [0.78, [9, 60, 100], [2, 18, 36]],
+    [1.0, [6, 38, 68], [1, 9, 20]],
+  ];
+  function drawUnderwater(t, d, alpha, w, h) {
+    const top = mixStops(
+      UNDER_KEYS.map((k) => [k[0], k[1]]),
+      d,
+    );
+    const bot = mixStops(
+      UNDER_KEYS.map((k) => [k[0], k[2]]),
+      d,
+    );
+    const rgb = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a == null ? 1 : a})`;
+    const tt = t - 0.24;
+    const g = underCtx;
+    // ── 배경(작은 캔버스): 위에서 아래로 내려가는 바다 그라데이션 · 수면 빛무리 · 햇빛 줄기 · 잔 물빛 · 궁궐 불빛 ──
+    g.setTransform(underCv.width / w, 0, 0, underCv.height / h, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, rgb(top));
+    bg.addColorStop(1, rgb(bot));
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    // 수면 근처 밝은 빛무리
+    const glowA = Math.pow(1 - d, 1.6) * 0.9;
+    if (glowA > 0.01) {
+      const rg = g.createRadialGradient(w * 0.5, -h * 0.05, 0, w * 0.5, -h * 0.05, w * 0.85);
+      rg.addColorStop(0, `rgba(214,250,255,${0.72 * glowA})`);
+      rg.addColorStop(0.35, `rgba(120,222,242,${0.3 * glowA})`);
+      rg.addColorStop(1, 'rgba(120,220,240,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, w, h);
+    }
+    // 내려갈수록 옅어지는 햇빛 줄기
+    const rayA = Math.pow(1 - d, 1.2) * 0.55;
+    if (rayA > 0.01) {
+      g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 7; i++) {
+        const rx = w * (0.18 + i * 0.11) + Math.sin(t * 2.6 + i * 1.7) * w * 0.02;
+        const rw = w * (0.035 + 0.02 * ((i * 7) % 3));
+        const grd = g.createLinearGradient(0, 0, 0, h * 0.85);
+        grd.addColorStop(0, `rgba(190,246,255,${0.3 * rayA})`);
+        grd.addColorStop(1, 'rgba(190,246,255,0)');
+        g.fillStyle = grd;
+        g.beginPath();
+        g.moveTo(rx - rw * 0.4, 0);
+        g.lineTo(rx + rw * 0.4, 0);
+        g.lineTo(rx + rw * 2 + (i - 3) * w * 0.05, h * 0.85);
+        g.lineTo(rx - rw * 1.3 + (i - 3) * w * 0.05, h * 0.85);
+        g.closePath();
+        g.fill();
+      }
+      // 물결에 일렁이는 잔 물빛 (카스틱)
+      for (let i = 0; i < 8; i++) {
+        const yy = ((i + 0.5) / 8) * h + Math.sin(t * 5 + i * 1.4) * h * 0.02;
+        const a = (0.05 + 0.04 * Math.sin(t * 7 + i * 2.2)) * (1 - d * 0.6);
+        g.strokeStyle = `rgba(170,232,246,${a})`;
+        g.lineWidth = 1.5 + (i % 3);
+        g.beginPath();
+        for (let x = 0; x <= w; x += 20) {
+          const y2 = yy + Math.sin(x * 0.014 + t * 3.4 + i * 1.9) * h * 0.012 + Math.sin(x * 0.031 - t * 2.2 + i) * h * 0.006;
+          if (x === 0) g.moveTo(x, y2);
+          else g.lineTo(x, y2);
         }
+        g.stroke();
       }
     }
-    // 튀어 오르는 도트 물방울
-    for (const s of drops) {
-      const tt = t - s.delay;
-      if (tt < 0 || tt > s.life) continue;
-      const x = Math.round(s.x0 * w + s.vx * tt);
-      const y = Math.round(yL - s.vy * tt + 0.5 * 400 * (pxW / 320) * tt * tt);
-      if (x < 0 || x >= w || y < -1 || y >= h) continue;
-      const a = 1 - smooth((tt - s.life * 0.55) / (s.life * 0.45));
-      for (let dy = 0; dy < s.size; dy++)
-        for (let dx = 0; dx < s.size; dx++) {
-          const xx = x + dx,
-            yy = y + dy;
-          if (xx >= 0 && xx < w && yy >= 0 && yy < h) putBlend(yy * w + xx, s.hi ? BUB_WHITE : FOAM, a);
-        }
+    // 심해 궁궐의 등불이 아래에서 아련히 떠오른다
+    const pal = smooth((d - 0.68) / 0.3);
+    if (pal > 0.01) {
+      g.globalCompositeOperation = 'source-over';
+      const pg = g.createRadialGradient(w * 0.5, h * 0.84, 0, w * 0.5, h * 0.84, Math.max(w, h) * 0.55);
+      pg.addColorStop(0, `rgba(255,206,128,${0.3 * pal})`);
+      pg.addColorStop(0.35, `rgba(180,150,96,${0.14 * pal})`);
+      pg.addColorStop(1, 'rgba(120,120,90,0)');
+      g.fillStyle = pg;
+      g.fillRect(0, 0, w, h);
     }
-  }
-
-  // 수면 통과 순간 화면을 감싸는 하얀 물보라 + 바글바글 끓어오르는 도트 포말 덩어리
-  function drawEngulfPixel(t) {
-    const w = pxW,
-      h = pxH;
-    const flash = smooth((t - 0.25) / 0.09) * (1 - smooth((t - 0.36) / 0.32));
-    if (flash <= 0.015) return;
-    const lim16 = flash * 0.72 * 16;
-    for (let y = 0; y < h; y++) {
-      const o = y * w,
-        by = (y & 3) << 2;
-      for (let x = 0; x < w; x++) if (lim16 > BAYER4[by | (x & 3)]) putBlend(o + x, FOAM_HI, 0.15 * flash);
+    // ── 본 캔버스(고해상도 DPR): 확대한 수중 배경 + 살짝 흔들리는 카메라 + 속도선 · 포말 · 타원형 기포 ──
+    sctx.save();
+    sctx.globalAlpha = alpha;
+    sctx.translate(Math.sin(t * 43) * w * 0.004, Math.cos(t * 37) * h * 0.004);
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = 'medium';
+    sctx.drawImage(underCv, -2, -2, w + 4, h + 4);
+    // 깊어질수록 빨라지는 낙하 속도 — 도착 직전엔 살짝 잦아든다
+    const speedMul = (0.85 + 1.35 * d) * (1 - 0.5 * smooth((d - 0.8) / 0.2));
+    const sz = Math.max(0.62, Math.min(1.2, Math.min(w, h) / 820)); // 화면 크기에 맞춘 기포 크기 보정
+    // 속도선 — 위로 빛나는 물줄기가 빠르게 스쳐 지나간다
+    const streakA = Math.min(1, tt / 0.18) * (1 - smooth((d - 0.72) / 0.28));
+    if (streakA > 0.01) {
+      sctx.globalCompositeOperation = 'lighter';
+      for (const s of DIVE_STREAKS) {
+        const y = h - ((((tt * s.speed + s.off) % 1.3) + 1.3) % 1.3) * h;
+        const len = s.len * h * (0.7 + 0.5 * Math.min(1, tt * 2));
+        sctx.globalAlpha = alpha * s.a * streakA * 0.9;
+        sctx.drawImage(streakTex, s.x * w - s.w / 2, y, s.w, len);
+      }
+      sctx.globalCompositeOperation = 'source-over';
     }
-    const k = w / 320;
-    for (const c of foamClumps) {
-      const y = h - ((((t * c.vy * 1.35 + c.off) % 1.25) + 1.25) % 1.25) * h;
-      const x = c.x0 * w + Math.sin(t * 6.5 + c.wob) * 3.2 * k;
-      const r = c.r * (0.8 + 0.22 * Math.sin(t * 9 + c.wob));
-      const ri = Math.ceil(r);
-      const xa = Math.max(0, Math.round(x - ri)),
-        xb = Math.min(w - 1, Math.round(x + ri));
-      const ya = Math.max(0, Math.round(y - ri)),
-        yb = Math.min(h - 1, Math.round(y + ri));
-      const r2 = r * r;
-      const wgt = 0.45 + 0.55 * (1 - y / h);
-      for (let py = ya; py <= yb; py++) {
-        const dy = py + 0.5 - y;
-        for (let px = xa; px <= xb; px++) {
-          const dx = px + 0.5 - x;
-          if (dx * dx + dy * dy > r2) continue;
-          if (hashN(px * 2.7 + c.seed, py * 3.1 + c.seed) < 0.26) continue;
-          putBlend(py * w + px, hashN(px * 1.3 + c.seed, py * 5.7) > 0.7 ? FOAM_HI : FOAM, flash * c.a * wgt);
-        }
+    const bubA = smooth((t - 0.1) / 0.22) * (1 - smooth((d - 0.86) / 0.14) * 0.5);
+    // 입수 직후의 물거품 — 수면 근처에서 바글바글 솟아오르다 깊어지면 잦아든다
+    const foamVis = 1 - smooth((d - 0.04) / 0.36);
+    if (foamVis > 0.01) {
+      for (const f of DIVE_FOAM) {
+        const y = h - ((((tt * f.speed + f.off) % 1.3) + 1.3) % 1.3) * h;
+        const x = f.x0 * w + Math.sin(f.wob + t * 3.4) * w * 0.012;
+        const r = f.r * sz * (0.86 + 0.2 * Math.sin(t * 7 + f.wob));
+        sctx.globalAlpha = alpha * f.a * foamVis;
+        sctx.drawImage(foamTex, x - r, y - r, r * 2, r * 2);
       }
     }
-  }
-
-  // ── 심해 잠수: 도트 디더 그라데이션 · 햇살 기둥 · 타원형 기포 떼 · 포말 · 궁궐 불빛 ──
-  function drawUnderPixel(t, d) {
-    const w = pxW,
-      h = pxH;
-    const k = w / 320;
-    const tt = Math.max(0, t - UNDER_T);
-    // 깊어질수록 빨라지는 낙하 속도 — 도착 직전엔 잦아든다
-    const accel = 0.85 + 1.35 * d;
-    const settle = 1 - 0.5 * smooth((d - 0.8) / 0.2);
-    const speedMul = accel * settle;
-    // 1) 심해 그라데이션 (도트 디더)
-    const top = mixStops(UNDER_TOP, d),
-      bot = mixStops(UNDER_BOT, d);
-    const N = 9,
-      pal = new Uint32Array(N);
-    for (let i = 0; i < N; i++) {
-      const f = Math.pow(i / (N - 1), 0.92);
-      pal[i] = P(
-        Math.round(top[0] + (bot[0] - top[0]) * f),
-        Math.round(top[1] + (bot[1] - top[1]) * f),
-        Math.round(top[2] + (bot[2] - top[2]) * f),
-      );
-    }
-    for (let y = 0; y < h; y++) {
-      const pos = (y / (h - 1)) * (N - 1);
-      const i0 = Math.min(N - 2, Math.floor(pos));
-      const fr16 = (pos - i0) * 16;
-      const a = pal[i0],
-        b = pal[i0 + 1];
-      const o = y * w,
-        by = (y & 3) << 2;
-      for (let x = 0; x < w; x++) buf[o + x] = fr16 > BAYER4[by | (x & 3)] ? b : a;
-    }
-    // 2) 위에서 내려꽂히는 도트 햇살 기둥
-    const rayA = Math.pow(1 - d, 1.3) * 0.95;
-    if (rayA > 0.03) {
-      const RAYC = P(176, 242, 255);
-      const rows = Math.floor(h * 0.95);
-      for (let i = 0; i < 5; i++) {
-        const bx = w * (0.14 + i * 0.18) + Math.sin(t * 2.1 + i * 1.7) * w * 0.025;
-        const slope = (i - 2) * 0.075 + Math.sin(t * 1.1 + i) * 0.018;
-        const baseHW = w * (0.012 + 0.007 * ((i + 1) % 3));
-        for (let y = 0; y < rows; y++) {
-          const fy = y / h;
-          const cxr = bx + y * slope + Math.sin(t * 2.8 + i * 1.3 + fy * 4) * 1.6;
-          const hw = baseHW * (1 + fy * 1.6);
-          const a = rayA * (0.34 - 0.26 * fy) * (0.72 + 0.28 * Math.sin(t * 3.3 + i * 2.1));
-          if (a <= 0.015) continue;
-          const a16 = a * 16;
-          const x0 = Math.max(0, Math.round(cxr - hw)),
-            x1 = Math.min(w - 1, Math.round(cxr + hw));
-          const o = y * w,
-            by = (y & 3) << 2;
-          for (let x = x0; x <= x1; x++) if (a16 > BAYER4[by | (x & 3)]) buf[o + x] = mixPx(buf[o + x], RAYC, 0.55);
+    // 보글보글 연달아 솟는 기포 줄
+    if (bubA > 0.01) {
+      for (const s of BUB_STREAMS) {
+        const sp = s.speed * speedMul;
+        const ratio = s.ratio + 0.24 * clamp((sp - 0.9) / 4.2);
+        for (let j = 0; j < s.n; j++) {
+          const v = (((tt * sp + s.off + j * 0.052) % 1.3) + 1.3) % 1.3;
+          const y = h - v * h;
+          const x = s.x0 * w + (j - (s.n - 1) / 2) * s.spread * sz + Math.sin(s.ph + j * 0.8 + tt * s.f) * 4 * sz;
+          const rx = s.r * (0.68 + 0.07 * j) * sz,
+            ry = rx * ratio;
+          sctx.globalAlpha = alpha * (0.5 + 0.075 * (s.n - j)) * bubA;
+          sctx.drawImage(pearlMini, x - rx, y - ry, rx * 2, ry * 2);
         }
       }
-      // 수면 근처 물빛 잔물결(카스틱) 도트 반짝임
-      const cA = 1 - smooth((d - 0.2) / 0.42);
-      if (cA > 0.02) {
-        for (const c of causticDots) {
-          if (hashN(c.ph * 3.3, Math.floor(t * c.f + c.ph)) < 0.45) continue;
-          const y = Math.round(c.yf * h * (1 - d * 0.6));
-          const x0 = Math.round(c.x0 * w);
-          if (y < 0 || y >= h) continue;
-          for (let j = 0; j < c.len; j++) {
-            const x = x0 + j;
-            if (x >= 0 && x < w) putBlend(y * w + x, P(196, 244, 252), cA * 0.5);
-          }
-        }
-      }
-    }
-    // 3) 아래에서 어렴풋이 떠오르는 심해 궁궐의 등불과 지붕 실루엣
-    const pal2 = smooth((d - 0.6) / 0.36);
-    if (pal2 > 0.02) {
-      const GX = w * 0.5,
-        GY = h * 0.97,
-        RX = w * 0.42,
-        RY = h * 0.36;
-      const glowCol = P(255, 206, 128);
-      for (let y = Math.max(0, Math.floor(GY - RY)); y < h; y++) {
-        const dy = (y - GY) / RY;
-        const o = y * w,
-          by = (y & 3) << 2;
-        for (let x = 0; x < w; x++) {
-          const dx = (x - GX) / RX;
-          const r2 = dx * dx + dy * dy;
-          if (r2 >= 1) continue;
-          const g = 1 - Math.sqrt(r2);
-          const a16 = pal2 * g * g * 15;
-          if (a16 > BAYER4[by | (x & 3)]) buf[o + x] = mixPx(buf[o + x], glowCol, 0.25 + 0.35 * g * pal2);
-        }
-      }
-      const DARK = P(4, 18, 38),
-        LAMP = P(255, 214, 132);
-      for (let y = palaceBox.y0; y <= palaceBox.y1; y++) {
-        const o = y * w,
-          by = (y & 3) << 2;
-        for (let x = palaceBox.x0; x <= palaceBox.x1; x++) {
-          const m = palaceMask[o + x];
-          if (!m) continue;
-          const th = BAYER4[by | (x & 3)];
-          if (m === 1) {
-            if (pal2 * 16 > th + 3) buf[o + x] = mixPx(buf[o + x], DARK, 0.88);
-          } else if (pal2 * 16 > th * 0.6 + 2) buf[o + x] = LAMP;
-        }
-      }
-    }
-    // 4) 위로 스쳐 올라가는 도트 속도선
-    const streakVis = smooth((d - 0.02) / 0.1) * (1 - smooth((d - 0.82) / 0.18));
-    if (streakVis > 0.02) {
-      for (const s of streaks) {
-        const yTop = h - ((((tt * s.speed * speedMul + s.off) % 1.3) + 1.3) % 1.3) * h;
-        const x = Math.round(s.x0 * w);
-        if (x < 0 || x >= w) continue;
-        const len = s.len;
-        for (let j = 0; j < len; j++) {
-          const y = Math.round(yTop + j);
-          if (y < 0 || y >= h) continue;
-          putBlend(y * w + x, P(196, 242, 252), s.a * streakVis * (1 - j / len) * 0.8);
-        }
-      }
-    }
-    // 5) 수면 근처를 휘저으며 솟는 포말 덩어리 (깊어지면 점점 잦아든다)
-    const puffA = 1 - smooth((d - 0.03) / 0.5);
-    if (puffA > 0.02) {
-      for (const c of churnPuffs) {
-        const y = h - ((((tt * c.vy * (0.7 + 0.6 * speedMul) + c.off) % 1.3) + 1.3) % 1.3) * h;
-        const x = c.x0 * w + Math.sin(t * 4.5 + c.wob) * 3.5 * k;
-        const r = c.r * (0.8 + 0.25 * Math.sin(t * 7 + c.wob));
-        const ri = Math.ceil(r);
-        const xa = Math.max(0, Math.round(x - ri)),
-          xb = Math.min(w - 1, Math.round(x + ri));
-        const ya = Math.max(0, Math.round(y - ri)),
-          yb = Math.min(h - 1, Math.round(y + ri));
-        const r2 = r * r;
-        for (let py = ya; py <= yb; py++) {
-          const dy = py - y;
-          for (let px = xa; px <= xb; px++) {
-            const dx = px - x;
-            if (dx * dx + dy * dy > r2) continue;
-            if (hashN(px * 2.7 + c.seed, py * 3.1 + c.seed) < 0.22) continue;
-            putBlend(py * w + px, FOAM, c.a * puffA);
-          }
-        }
-      }
-    }
-    // 6) 탄산 기포 줄 — 한 자리에서 보글보글 연달아 솟는다
-    for (const c of carbon) {
-      for (let j = 0; j < c.n; j++) {
-        const v = (((tt * c.speed * speedMul + c.off + j * 0.042) % 1.3) + 1.3) % 1.3;
-        const y = Math.round(h - v * h);
-        const x = Math.round(c.x0 * w + (j - (c.n - 1) / 2) * c.spread * 0.5 + Math.sin(c.ph + j * 0.7 + tt * c.f) * 1.6);
-        if (x < 0 || x >= w || y < 1 || y >= h) continue;
-        const len = 2 + (j % 2);
-        for (let q = 0; q < len; q++) {
-          const yy = y - q;
-          if (yy < 0 || yy >= h) continue;
-          putBlend(yy * w + x, BUB_RING, q === 0 ? 0.85 : 0.5);
-        }
-      }
-    }
-    // 7) 기포 떼 — 미세한 세로 타원형. 빠르게 솟을수록 조금 더 길쭉해진다
-    const drawBubbleLayer = (list, isNear) => {
-      for (let li = 0; li < list.length; li++) {
-        const b = list[li];
+      // 기포 떼 — 위로 스쳐 오르며, 빠를수록 세로로 미세하게 길쭉한 타원형
+      const drawBub = (b) => {
         const sp = b.speed * speedMul;
         const y = h - ((((tt * sp + b.off) % 1.3) + 1.3) % 1.3) * h;
-        const x = b.x0 * w + Math.sin(b.wob + tt * b.f) * b.wobA;
-        const stretch = clamp((sp - 0.85) / 3.4);
-        const hh = Math.max(2, Math.round(b.w * (b.ratio + 0.34 * stretch)));
-        drawBubbleSprite(x, y, b.w, hh, b.a, isNear);
-        if (b.trail && hh >= 3) {
-          const tl = Math.min(4, Math.round(hh * 0.45));
-          for (let j = 1; j <= tl; j++) {
-            const ty = Math.round(y + hh / 2 + j * 2),
-              tx = Math.round(x + Math.sin(b.wob + tt * b.f + j) * 1.2);
-            if (ty >= 0 && ty < h && tx >= 0 && tx < w && hashN(b.gid + j * 3.1, Math.floor(tt * 12 + j)) > 0.25)
-              putBlend(ty * w + tx, BUB_RING, b.a * 0.5 * (1 - j / (tl + 1)));
-          }
+        const x = b.x0 * w + Math.sin(b.wob + tt * b.f) * w * 0.013;
+        const rx = b.r * sz;
+        const ratio = b.ratio + 0.28 * clamp((sp - 0.9) / 4.2); // 속도에 따라 살짝 더 길어지는 박진감
+        const ry = rx * ratio;
+        const a = alpha * b.a * bubA;
+        if (b.tail) {
+          sctx.globalAlpha = a * 0.3;
+          const tw = Math.max(1.2, rx * 0.62);
+          sctx.drawImage(streakTex, x - tw * 0.5, y, tw, ry * (2.4 + sp * 1.1));
         }
-      }
-    };
-    drawBubbleLayer(bubFar, false);
-    drawBubbleLayer(bubMid, false);
-    drawBubbleLayer(bubNear, true);
-  }
-
-  // 도트 타원 기포: 테두리는 밝게, 속은 옅은 물빛. 왼쪽 위에 흰 하이라이트.
-  function drawBubbleSprite(cx, cy, w, h, a, near) {
-    if (w <= 1) {
-      const x = Math.round(cx),
-        y0 = Math.round(cy - h / 2);
-      if (x < 0 || x >= pxW) return;
-      for (let j = 0; j < h; j++) {
-        const y = y0 + j;
-        if (y < 0 || y >= pxH) continue;
-        putBlend(y * pxW + x, j === 0 ? BUB_WHITE : BUB_RING, a * (j === 0 ? 0.9 : 0.6));
-      }
-      return;
-    }
-    const ea = w / 2,
-      eb = h / 2;
-    const cxs = w & 1 ? Math.floor(cx) + 0.5 : Math.round(cx);
-    const cys = h & 1 ? Math.floor(cy) + 0.5 : Math.round(cy);
-    const x0 = Math.ceil(cxs - ea),
-      x1 = x0 + w - 1;
-    const y0 = Math.ceil(cys - eb),
-      y1 = y0 + h - 1;
-    const tone = near ? BUB_RING2 : BUB_RING;
-    for (let py = y0; py <= y1; py++) {
-      if (py < 0 || py >= pxH) continue;
-      const ny = (py + 0.5 - cys) / eb;
-      const o = py * pxW;
-      for (let px = x0; px <= x1; px++) {
-        if (px < 0 || px >= pxW) continue;
-        const nx = (px + 0.5 - cxs) / ea;
-        const e = nx * nx + ny * ny;
-        if (e > 1.08) continue;
-        const i = o + px;
-        if (e > 0.42) {
-          const hi = nx < 0.15 && ny < 0.2;
-          putBlend(i, hi ? BUB_WHITE : tone, a * (hi ? 1 : 0.94));
-        } else putBlend(i, BUB_TINT, a * 0.2);
-      }
-    }
-  }
-
-  // 고요한 수면 위 (터치 전 · 허브에서 돌아왔을 때)
-  function drawSurfaceRest(now) {
-    const t = now / 1000;
-    drawSurfacePixel(t, null);
-    sctx.putImageData(fb, 0, 0);
-  }
-
-  // 잠수 타임라인: 수면 돌진 → 물보라·거품이 화면을 감쌈 → 심해 하강 → 궁궐 불빛
-  function drawDivePixel(t) {
-    if (t < UNDER_T) {
-      const u = clamp(t / SINK_T);
-      const e = Math.pow(u, 1.9);
-      const plunge = {
-        shift: -Math.round(e * (hyRow + pxH * 0.34)), // 수평선이 화면 위로 치솟는다
-        zoom: 1 + 0.22 * e,
-        churn: 1 + 2.6 * e,
+        sctx.globalAlpha = a;
+        sctx.drawImage(rx >= 5.5 ? pearl : pearlMini, x - rx, y - ry, rx * 2, ry * 2);
       };
-      drawSurfacePixel(t, plunge);
-      drawSplashPixel(t, plunge);
-    } else {
-      const d = clamp((t - UNDER_T) / (FADE_T - UNDER_T));
-      drawUnderPixel(t, d);
+      for (const b of BUB_SMALL) drawBub(b);
+      for (const b of BUB_MID) drawBub(b);
+      for (const b of BUB_NEAR) drawBub(b);
     }
-    drawEngulfPixel(t);
-    sctx.putImageData(fb, 0, 0);
+    // 카메라 바로 앞을 스쳐 지나가는 커다란 기포
+    for (const b of DIVE_BIG) {
+      const sp = b.speed * speedMul;
+      const y = h - ((((tt * sp + b.off) % 1.35) + 1.35) % 1.35) * h;
+      const x = b.x0 * w + Math.sin(b.wob + t * 2.2) * w * 0.02;
+      const rx = b.r * sz;
+      const ry = rx * (b.ratio + 0.1 * clamp((sp - 0.9) / 4.2));
+      sctx.globalAlpha = alpha * b.a * bubA;
+      sctx.drawImage(pearl, x - rx, y - ry, rx * 2, ry * 2);
+    }
+    sctx.globalAlpha = 1;
+    sctx.restore();
   }
 
   function drawGate(now) {
-    if (!pxW) return;
-    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!surfW) return;
+    const w = surfW,
+      h = surfH;
+    sctx.setTransform(surfDpr, 0, 0, surfDpr, 0, 0);
     sctx.globalAlpha = 1;
     sctx.globalCompositeOperation = 'source-over';
-    sctx.imageSmoothingEnabled = false;
     if (!gateBusy) {
       drawSurfaceRest(reduceMotion ? 0 : now);
       return;
@@ -1391,7 +1188,7 @@
       setScene('hub', { push: true });
       return;
     }
-    drawDivePixel(t);
+    drawDive(t, w, h);
     // 마지막 구간: 잠수 화면이 서서히 걷히며 뒤에 준비된 허브(수중궁전)가 드러난다
     const fade = smooth((t - FADE_T) / (DIVE_TOTAL - FADE_T));
     if (fade > 0 && !document.body.classList.contains('gate-reveal')) document.body.classList.add('gate-reveal');
