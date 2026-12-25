@@ -2416,24 +2416,25 @@ body[data-scene='gate'] {
   background: radial-gradient(ellipse at center, #2d819e, #021829 58%, #010712);
 }
 /* 철판은 원본의 무늬 없는 상단을 사용한다. 손잡이는 정사각형 비율을 유지한다.
-   문틀마다 원근을 두어, 좌우 문짝이 경첩을 축으로 안쪽으로 rotateY 회전하며
-   사선으로 깎인 두께 단면(베벨)이 드러나게 한다. */
+   문틀마다 원근을 두어, 좌우 문짝이 바깥 경첩을 축으로 바깥(화면 앞쪽)으로 rotateY 회전한다.
+   문짝은 90도 직각 옆면을 가진 두꺼운 직육면체라, 열리면 철제 벽면 같은 두께 단면이 선명히 드러난다.
+   바깥쪽으로 젖혀지며 화면 가장자리 쪽으로 커지므로, 위·아래가 안쪽으로 줄어드는 사다리꼴로 잘리지 않는다. */
 .iron-frame {
-  perspective: min(150vw, 118dvh);
+  perspective: 125vw;
   perspective-origin: 50% 50%;
 }
 .leaf {
   position: absolute;
-  top: 0;
+  top: -2%;
   width: 50%;
-  height: 100%;
+  height: 104%;
   transform-style: preserve-3d;
   transform-origin: 0 50%;
-  transform: rotateY(var(--a, 0deg));
+  transform: rotateY(calc(-1 * var(--a, 0deg)));
   --plate: min(198vw, 156dvh);
   --ring: calc(var(--plate) * var(--depth));
-  --thick: clamp(9px, 2.3vw, 34px);
-  --bevel: calc(var(--thick) * 2.0503);
+  --thick: clamp(26px, 6.4vw, 96px);
+  --seam: clamp(70px, 11dvh, 124px);
 }
 .leaf.left {
   left: 0;
@@ -2441,9 +2442,9 @@ body[data-scene='gate'] {
 .leaf.right {
   right: 0;
   transform-origin: 100% 50%;
-  transform: rotateY(calc(-1 * var(--a, 0deg)));
+  transform: rotateY(var(--a, 0deg));
 }
-/* 문짝 앞면(철판): 중앙 이음매 옆으로 문짝 두께만큼 사선 베벨을 남긴다 */
+/* 문짝 앞면(철판): 화면을 가득 채우는 문판. 뒤쪽으로 두께(var(--thick))가 직각으로 이어진다. */
 .leaf-front {
   position: absolute;
   inset: 0;
@@ -2453,18 +2454,16 @@ body[data-scene='gate'] {
   backface-visibility: hidden;
 }
 .leaf.left .leaf-front {
-  right: var(--bevel);
   background-position: left top;
   box-shadow:
     inset -2px 0 #010912aa,
-    inset -18px 0 22px -12px #000b;
+    inset -16px 0 20px -12px #000a;
 }
 .leaf.right .leaf-front {
-  left: var(--bevel);
   background-position: right top;
   box-shadow:
     inset 2px 0 #010912aa,
-    inset 18px 0 22px -12px #000b;
+    inset 16px 0 20px -12px #000a;
 }
 .leaf-shade {
   position: absolute;
@@ -2500,52 +2499,55 @@ body[data-scene='gate'] {
 .gate-opening .leaf-vig {
   opacity: 1;
 }
-/* 두께 단면: 철판 앞면에서 안쪽 이음매까지 깎인 사선 철제 베벨 (닫혀 있을 땐 어둡게, 열릴 때 반사광) */
+/* 두께 단면: 문짝 안쪽 이음매에 직각(90도)으로 선 철제 벽면. 닫혀 있을 땐 이음매에 겹쳐 보이지 않고,
+   문짝이 바깥으로 젖혀질 때 묵직한 단면이 드러난다. 앞 모서리(빛 받는 쪽)는 밝게, 안쪽은 어둡게. */
 .leaf-edge {
   position: absolute;
   top: 0;
   height: 100%;
-  width: calc(var(--thick) * 2.2811);
+  width: var(--thick);
   overflow: hidden;
-  backface-visibility: visible;
+  backface-visibility: hidden;
   background:
-    linear-gradient(180deg, #010810d9 0%, #01081000 11%, #01081000 87%, #010810e6 100%),
-    repeating-linear-gradient(90deg, #ffffff0a 0 1px, #00000012 1px 2px, #0000 2px 5px),
-    linear-gradient(90deg, #0a131c 0%, #14202c 16%, #1c2c3a 36%, #172531 54%, #0f1924 72%, #080f17 88%, #1a2b39 100%),
-    #0b141d;
+    linear-gradient(90deg, #d9f2ffd9 0 2px, #9ec5d94d 2px 5px, #0000 9px),
+    linear-gradient(180deg, #010810f5 0%, #01081038 10%, #01081000 88%, #010810f5 100%),
+    repeating-linear-gradient(0deg, #0000 0 calc(var(--seam) - 4px), #00000099 calc(var(--seam) - 4px) var(--seam), #bfe0ef26 var(--seam) calc(var(--seam) + 1px), #0000 calc(var(--seam) + 1px) var(--seam)),
+    repeating-linear-gradient(90deg, #ffffff0d 0 1px, #0000 1px 3px, #0000001c 3px 4px, #0000 4px 6px),
+    linear-gradient(90deg, #2c4154 0%, #24384a 14%, #1a2c3c 34%, #1e3244 52%, #17293a 72%, #0f1c28 88%, #070d15 100%),
+    #0a141d;
 }
 .leaf.right .leaf-edge {
   background:
-    linear-gradient(180deg, #010810d9 0%, #01081000 11%, #01081000 87%, #010810e6 100%),
-    repeating-linear-gradient(90deg, #ffffff0a 0 1px, #00000012 1px 2px, #0000 2px 5px),
-    linear-gradient(270deg, #0a131c 0%, #14202c 16%, #1c2c3a 36%, #172531 54%, #0f1924 72%, #080f17 88%, #1a2b39 100%),
-    #0b141d;
+    linear-gradient(270deg, #d9f2ffd9 0 2px, #9ec5d94d 2px 5px, #0000 9px),
+    linear-gradient(180deg, #010810f5 0%, #01081038 10%, #01081000 88%, #010810f5 100%),
+    repeating-linear-gradient(0deg, #0000 0 calc(var(--seam) - 4px), #00000099 calc(var(--seam) - 4px) var(--seam), #bfe0ef26 var(--seam) calc(var(--seam) + 1px), #0000 calc(var(--seam) + 1px) var(--seam)),
+    repeating-linear-gradient(90deg, #ffffff0d 0 1px, #0000 1px 3px, #0000001c 3px 4px, #0000 4px 6px),
+    linear-gradient(270deg, #2c4154 0%, #24384a 14%, #1a2c3c 34%, #1e3244 52%, #17293a 72%, #0f1c28 88%, #070d15 100%),
+    #0a141d;
 }
 .leaf.left .leaf-edge {
-  left: calc(100% - var(--bevel));
+  left: 100%;
   transform-origin: 0 50%;
-  transform: rotateY(26deg);
+  transform: rotateY(90deg);
 }
 .leaf.right .leaf-edge {
-  right: calc(100% - var(--bevel));
+  right: 100%;
   transform-origin: 100% 50%;
-  transform: rotateY(-26deg);
+  transform: rotateY(-90deg);
 }
 .leaf-gloss {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(180deg, #020810cc 0%, #02081000 12%, #02081000 88%, #020810d0 100%),
-    repeating-linear-gradient(0deg, #0000 0 148px, #00000066 148px 151px, #ffffff30 151px 152px, #0000 152px 296px),
-    linear-gradient(90deg, #263948 0%, #4f6d80 16%, #a7c8d6 32%, #e3f5fb 42%, #86aabd 52%, #3f5a6c 70%, #1b2b38 88%, #0c151e 100%);
+    linear-gradient(90deg, #f0fbffd9 0%, #b9dcec99 10%, #5c849a44 26%, #0000 60%);
   opacity: var(--gloss, 0);
   mix-blend-mode: screen;
 }
 .leaf.right .leaf-gloss {
   background:
     linear-gradient(180deg, #020810cc 0%, #02081000 12%, #02081000 88%, #020810d0 100%),
-    repeating-linear-gradient(0deg, #0000 0 148px, #00000066 148px 151px, #ffffff30 151px 152px, #0000 152px 296px),
-    linear-gradient(270deg, #263948 0%, #4f6d80 16%, #a7c8d6 32%, #e3f5fb 42%, #86aabd 52%, #3f5a6c 70%, #1b2b38 88%, #0c151e 100%);
+    linear-gradient(270deg, #f0fbffd9 0%, #b9dcec99 10%, #5c849a44 26%, #0000 60%);
 }
 /* 문짝 안쪽 면: 90도를 넘어 완전히 열렸을 때 보인다 */
 .leaf-inner {
@@ -2626,6 +2628,51 @@ body[data-scene='gate'] {
   opacity: 0.32;
 }
 #gateFoam {
+  pointer-events: none;
+}
+/* 해문 아래쪽 중앙: 효과음·배경음악 없이 문만 열고 들어가는 반투명 버튼 */
+.gate-silent {
+  position: absolute;
+  left: 50%;
+  bottom: calc(clamp(20px, 4.4vh, 44px) + var(--safe-b));
+  transform: translateX(-50%);
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(188, 233, 255, 0.34);
+  background: rgba(3, 20, 32, 0.42);
+  color: rgba(216, 243, 252, 0.9);
+  font-family: var(--font-title);
+  font-size: clamp(12.5px, 1.25vw, 14px);
+  letter-spacing: 0.16em;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 0.35s ease,
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
+}
+.gate-silent:hover,
+.gate-silent:focus-visible {
+  background: rgba(8, 40, 58, 0.62);
+  border-color: rgba(188, 233, 255, 0.62);
+  color: #eefbff;
+}
+.gate-silent:focus-visible {
+  outline: 2px solid var(--gold-b);
+  outline-offset: 3px;
+}
+body.gate-opening .gate-silent {
+  opacity: 0;
   pointer-events: none;
 }
 body.gate-opening .scene-hub.active,

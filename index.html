@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=20261226a" />
+    <link rel="stylesheet" href="css/style.css?v=20261226b" />
 
     <noscript
       ><style>
@@ -99,14 +99,18 @@
           <span class="deep-light" aria-hidden="true"></span>
         </button>
         <canvas id="gateFoam" aria-hidden="true"></canvas>
+        <button type="button" id="gateSilent" class="gate-silent">
+          <svg viewBox="0 0 20 20" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M3 7.6h3l4-3.3v11.4l-4-3.3H3z" fill="currentColor" stroke="none" />
+            <path d="M13.2 7.4l4.4 5.2M17.6 7.4l-4.4 5.2" />
+          </svg>
+          <span>소리없이 입장</span>
+        </button>
       </section>
 
       <!-- ───────────── 1. 입구 허브 (물방울) ───────────── -->
       <section class="scene scene-hub" id="scene-hub" aria-label="파도 왕국 입구">
         <div class="wrap hub-wrap">
-          <h2 class="scene-title">파도 왕국 수중궁전</h2>
-
-          <p class="hub-hint">물방울에 손을 가져가면 이름이 떠올라요</p>
           <div class="bubble-field" id="bubbleField">
             <button
               class="big-bubble"
@@ -529,7 +533,7 @@
               <figure class="letter-paper">
                 <img id="letterModalImg" src="" alt="" draggable="false" />
               </figure>
-              <p class="letter-flip-hint">편지를 누르면 뒷장을 보여요</p>
+              <p class="letter-flip-hint">뒷장</p>
             </div>
             <div class="letter-face letter-back" aria-hidden="true">
               <div class="letter-reader" id="letterReader">
@@ -537,7 +541,6 @@
                 <h2 id="letterModalTitle"></h2>
                 <div class="letter-body" id="letterModalBody"></div>
               </div>
-              <p class="letter-flip-hint">다시 누르면 앞장으로</p>
             </div>
           </div>
         </div>
@@ -567,6 +570,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=20261226a"></script>
+    <script src="js/app.js?v=20261226b"></script>
   </body>
 </html>

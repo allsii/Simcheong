@@ -296,13 +296,24 @@
     });
   }
   // 동작과 음향에서 동일한 문 통과 시각 사용
-  const accelerationTime = 0.8,
-    doorSpeed = 2.23,
-    leadDistance = 1.15 * accelerationTime ** 2;
-  const startOfDoor = (i) => (i === 0 ? 0 : accelerationTime + (i - leadDistance) / doorSpeed);
+  // 8겹 해문: 1번째 문은 거대한 철문이 묵직하게 떼어지듯 아주 미세하게 천천히 열리고,
+  // 뒤이어 오는 2~8번째 겹은 시작 간격과 회전 시간이 점점 짧아지며 경쾌하게 젖혀진다.
+  const GATE_TOTAL = 4.65;
+  const gatePlan = [
+    { at: 0.1, dur: 2.15, heavy: true },
+    { at: 2.06, dur: 0.72 },
+    { at: 2.7, dur: 0.58 },
+    { at: 3.19, dur: 0.47 },
+    { at: 3.57, dur: 0.38 },
+    { at: 3.85, dur: 0.3 },
+    { at: 4.07, dur: 0.24 },
+    { at: 4.24, dur: 0.2 },
+  ];
+  const startOfDoor = (i) => gatePlan[i].at;
+  const gateProgress = (t, i) => clamp((t - gatePlan[i].at) / gatePlan[i].dur);
   function playDoors() {
     const brief = reduceMotion;
-    return effect(brief ? 0.58 : 4.65, (mix) => {
+    return effect(brief ? 0.58 : GATE_TOTAL, (mix) => {
       for (let i = 0; i < (brief ? 1 : count); i++) {
         const at = startOfDoor(i),
           weight = 0.87 ** i;
@@ -361,7 +372,7 @@
     frame.hidden = i > 0;
     return { frame, left: frame.firstChild, right: frame.lastChild };
   });
-  const doorSwing = 128; // 문짝이 안쪽으로 젖혀지는 최대 각도(도)
+  const doorSwing = 92; // 문짝이 바깥 경첩을 축으로 바깥쪽으로 젖혀지는 최대 각도(도)
   function resetGate() {
     gateSound?.();
     gateSound = null;
@@ -378,14 +389,21 @@
     gateWrap.style.opacity = '';
     foam.clearRect(0, 0, innerWidth, innerHeight);
   }
-  function openGate() {
+  function openGate(silent) {
     if (gateBusy) return;
-    enableAudio();
-    if (!musicChosen) {
+    if (silent) {
+      // '소리없이 입장': 문 여는 효과음도 배경음악도 내지 않고, 우상단 BGM 버튼은 일시정지(▶) 상태로 둔다.
       musicChosen = true;
-      playMusic(entranceSeconds);
+      gateSound = null;
+      syncMusic();
+    } else {
+      enableAudio();
+      if (!musicChosen) {
+        musicChosen = true;
+        playMusic(entranceSeconds);
+      }
+      gateSound = playDoors();
     }
-    gateSound = playDoors();
     if (reduceMotion) return setScene('hub', { push: true });
     gateBusy = true;
     gateBtn.disabled = true;
@@ -417,9 +435,8 @@
     v: Math.random(),
     r: rand(0.35, 2.7),
   }));
-  function wash(distance, w, h, intensity) {
-    const pulse = distance % 1;
-    if (distance > count) return;
+  function wash(pulse, w, h, intensity) {
+    if (intensity <= 0) return;
     foam.fillStyle = '#caf5ff';
     const side = Math.min(w, h);
     for (const [i, p] of flecks.entries()) {
@@ -441,42 +458,44 @@
   }
   function travel(now) {
     const t = (now - startTime) / 1000;
-    if (t >= 4.65) {
+    if (t >= GATE_TOTAL) {
       setScene('hub', { push: true });
       return;
     }
     const w = innerWidth,
       h = innerHeight;
-    const distance = t < accelerationTime ? t * t * 1.15 : leadDistance + (t - accelerationTime) * doorSpeed;
     for (const [i, { frame, left, right }] of doors.entries()) {
-      const z = distance - i;
-      frame.hidden = z >= 1.06 || z < -1.1;
+      // 문 i는 앞의 문이 열리기 시작하면 그 뒤에 드러나고, 자기 차례가 되어 열림이 끝나면 사라진다.
+      const shown = i === 0 || gateProgress(t, i - 1) > 0.002;
+      const p = gateProgress(t, i);
+      frame.hidden = !shown || p >= 1;
       if (frame.hidden) continue;
-      // 문짝은 바깥 경첩을 축으로 안쪽(화면 깊이)으로 회전해 열린다.
-      // 고리의 크기만 깊이에 따라 달라진다.
-      const open = smooth((z + 0.015) / 1.06);
-      // 무거운 철문이 밀리며 서서히 가속하듯, 초반 회전을 조금 눌러 두께 단면이 드러나는 각도에 머문다.
-      const angle = doorSwing * open ** 1.7;
+      // 문짝은 바깥 경첩을 축으로 바깥(화면 앞쪽)으로 회전해 열린다.
+      // 1번 문은 p^2.8로 초반을 아주 미세하게 눌러 두고, 뒤 문들은 빠르게 젖혀지는 ease-out(1-(1-p)^2.2)
+      const angle = doorSwing * (gatePlan[i].heavy ? p ** 2.8 : 1 - (1 - p) ** 2.2);
       const a = angle.toFixed(2) + 'deg';
-      // 회전각에 따른 명암: 철판 앞면은 어두워지고, 두께 단면(베벨)에는 반사광이 스친다.
-      const dim = (0.62 * smooth(angle / 96)).toFixed(3);
-      const gloss = (angle < 66 ? 0.84 * Math.sin((angle / 66) * Math.PI) : 0).toFixed(3);
+      // 회전각에 따른 명암: 철판 앞면은 어두워지고, 두께 단면(직각 옆면)에는 반사광이 스친다.
+      const dim = (0.5 * smooth(angle / 84)).toFixed(3);
+      const gloss = (0.9 * Math.sin(Math.PI * clamp(angle / 82))).toFixed(3);
       for (const leaf of [left, right]) {
         leaf.style.setProperty('--a', a);
         leaf.style.setProperty('--dim', dim);
         leaf.style.setProperty('--gloss', gloss);
       }
     }
-    gateWrap.style.opacity = 1 - smooth((t - 3.48) / 0.79);
-    const intensity = (1 - smooth((t - 3.77) / 0.88)) * smooth(t / 0.42);
+    gateWrap.style.opacity = 1 - smooth((t - 4.32) / 0.33);
+    const intensity = (1 - smooth((t - 4.0) / 0.65)) * smooth(t / 0.42);
     const radius = Math.min(w, h);
     const glow = foam.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, radius * 0.7);
     glow.addColorStop(0, '#b8f9ff');
     glow.addColorStop(1, '#2da6e000');
-    foam.globalAlpha = intensity * (0.12 + 0.6 * smooth((t - 3.1) / 0.78));
+    foam.globalAlpha = intensity * (0.12 + 0.6 * smooth((t - 3.5) / 0.8));
     foam.fillStyle = glow;
     foam.fillRect(0, 0, w, h);
-    wash(distance, w, h, intensity);
+    // 문틈 포말은 지금 열리고 있는 문의 진행도(pulse)에 맞춰 번져 나간다.
+    let pulse = 0;
+    for (let i = 0; i < count; i++) if (t >= gatePlan[i].at) pulse = gateProgress(t, i);
+    wash(pulse, w, h, intensity);
     foam.fillStyle = '#d4fbff';
     for (const p of particles) {
       const a = (t - p.delay) / p.life;
@@ -497,7 +516,9 @@
     }
     foam.globalAlpha = 1;
   }
-  gateBtn.addEventListener('click', openGate);
+  gateBtn.addEventListener('click', () => openGate(false));
+  const gateSilent = $('#gateSilent');
+  if (gateSilent) gateSilent.addEventListener('click', () => openGate(true));
   requestAnimationFrame(drawWater);
   // data-go 버튼 (허브 카드, 하단 독, 이전/다음 버튼)
   let lastPointerType = 'mouse';
