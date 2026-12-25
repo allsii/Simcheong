@@ -2415,10 +2415,11 @@ body[data-scene='gate'] {
   overflow: hidden;
   background: radial-gradient(ellipse at center, #2d819e, #021829 58%, #010712);
 }
-/* 철판은 원본의 무늬 없는 상단을 사용한다. 손잡이는 정사각형 비율을 유지한다.
+/* 거친 고대 석조 대문(해문). 손잡이 철제 원판은 haemun.webp의 원형 손잡이 부분만 오려 쓴다.
    문틀마다 원근을 두어, 좌우 문짝이 바깥 경첩을 축으로 바깥(화면 앞쪽)으로 rotateY 회전한다.
-   문짝은 90도 직각 옆면을 가진 두꺼운 직육면체라, 열리면 철제 벽면 같은 두께 단면이 선명히 드러난다.
-   바깥쪽으로 젖혀지며 화면 가장자리 쪽으로 커지므로, 위·아래가 안쪽으로 줄어드는 사다리꼴로 잘리지 않는다. */
+   문짝은 90도 직각 옆면을 가진 두꺼운 직육면체라, 열리면 석조 블록 단면이 선명히 드러난다.
+   회전과 함께 바깥(옆)과 카메라 쪽으로 슬쩍 밀려나가(--out, --z) 문짝 모서리가 프레임 안에 남지 않고
+   프레임 바깥으로 완전히 빠져나간다. */
 .iron-frame {
   perspective: 125vw;
   perspective-origin: 50% 50%;
@@ -2430,11 +2431,12 @@ body[data-scene='gate'] {
   height: 104%;
   transform-style: preserve-3d;
   transform-origin: 0 50%;
-  transform: rotateY(calc(-1 * var(--a, 0deg)));
+  transform: translate3d(calc(-1 * var(--out, 0px)), 0, var(--z, 0px)) rotateY(calc(-1 * var(--a, 0deg)));
   --plate: min(198vw, 156dvh);
   --ring: calc(var(--plate) * var(--depth));
   --thick: clamp(26px, 6.4vw, 96px);
   --seam: clamp(70px, 11dvh, 124px);
+  --tile: max(50vw, 44dvh);
 }
 .leaf.left {
   left: 0;
@@ -2442,28 +2444,56 @@ body[data-scene='gate'] {
 .leaf.right {
   right: 0;
   transform-origin: 100% 50%;
-  transform: rotateY(var(--a, 0deg));
+  transform: translate3d(var(--out, 0px), 0, var(--z, 0px)) rotateY(var(--a, 0deg));
 }
-/* 문짝 앞면(철판): 화면을 가득 채우는 문판. 뒤쪽으로 두께(var(--thick))가 직각으로 이어진다. */
+/* 문짝 앞면: 거친 석조 블록 판. 뒤쪽으로 두께(var(--thick))가 직각으로 이어진다.
+   haemun-stone.webp 타일을 문짝 폭에 맞춰 깔고, 위에서 쏟아지는 물빛과 아래쪽 짙은 그늘을 얹는다. */
 .leaf-front {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #081420 url('../assets/haemun.webp') no-repeat;
-  background-size: 100vw 265%;
   backface-visibility: hidden;
+  background-color: #101c26;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(176, 224, 242, 0.11) 0%,
+      rgba(120, 184, 212, 0.03) 16%,
+      rgba(0, 0, 0, 0) 34%,
+      rgba(1, 7, 13, 0.10) 68%,
+      rgba(0, 5, 10, 0.62) 100%
+    ),
+    radial-gradient(ellipse 58% 42% at 20% 6%, rgba(126, 196, 222, 0.16), rgba(126, 196, 222, 0) 72%),
+    url('../assets/haemun-stone.webp');
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, var(--tile) auto;
+  background-position: 0 0, 0 0, left top;
 }
-.leaf.left .leaf-front {
-  background-position: left top;
-  box-shadow:
-    inset -2px 0 #010912aa,
-    inset -16px 0 20px -12px #000a;
+.leaf-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--grain) center/180px;
+  mix-blend-mode: overlay;
+  opacity: 0.22;
 }
 .leaf.right .leaf-front {
-  background-position: right top;
+  background-position: 0 0, 0 0, right top;
+}
+.leaf.left .leaf-front {
   box-shadow:
-    inset 2px 0 #010912aa,
-    inset 16px 0 20px -12px #000a;
+    inset -3px 0 0 rgba(1, 8, 14, 0.9),
+    inset -28px 0 36px -18px rgba(0, 0, 0, 0.8),
+    inset 0 2px 0 rgba(186, 228, 246, 0.16),
+    inset 0 -26px 38px rgba(0, 4, 9, 0.62);
+}
+.leaf.right .leaf-front {
+  box-shadow:
+    inset 3px 0 0 rgba(1, 8, 14, 0.9),
+    inset 28px 0 36px -18px rgba(0, 0, 0, 0.8),
+    inset 0 2px 0 rgba(186, 228, 246, 0.16),
+    inset 0 -26px 38px rgba(0, 4, 9, 0.62);
 }
 .leaf-shade {
   position: absolute;
@@ -2471,6 +2501,7 @@ body[data-scene='gate'] {
   background: #010a12;
   opacity: var(--dim, 0);
 }
+/* 철제 손잡이: haemun.webp에서 원형 고리와 사각 걸이만 오려낸다(주변 철판은 석판 위에 얹히지 않게). */
 .leaf-ring {
   position: absolute;
   top: 50%;
@@ -2479,7 +2510,9 @@ body[data-scene='gate'] {
   height: calc(var(--ring) * 0.36);
   background: url('../assets/haemun.webp') no-repeat;
   background-size: calc(var(--ring)) calc(var(--ring));
-  mask-image: radial-gradient(ellipse 50% 50%, #000 74%, transparent 100%);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cellipse cx='50.3' cy='49.8' rx='32.8' ry='24.1' fill='%23fff'/%3E%3Crect x='39.4' y='18.4' width='19.6' height='17.8' rx='1.5' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cellipse cx='50.3' cy='49.8' rx='32.8' ry='24.1' fill='%23fff'/%3E%3Crect x='39.4' y='18.4' width='19.6' height='17.8' rx='1.5' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  filter: drop-shadow(0 calc(var(--ring) * 0.012) calc(var(--ring) * 0.02) rgba(0, 0, 0, 0.8));
 }
 .leaf.left .leaf-ring {
   right: calc(var(--ring) * 0.002);
@@ -2488,6 +2521,17 @@ body[data-scene='gate'] {
 .leaf.right .leaf-ring {
   left: calc(var(--ring) * 0.002);
   background-position: calc(var(--ring) * -0.502) calc(var(--ring) * -0.343);
+}
+/* 뒷면은 180도 뒤집힌 요소라, 손잡이는 요소의 반대쪽(화면에서는 이음매 쪽)에 둔다 */
+.leaf.left .leaf-inner .leaf-ring {
+  right: auto;
+  left: calc(var(--ring) * 0.002);
+  background-position: calc(var(--ring) * -0.502) calc(var(--ring) * -0.343);
+}
+.leaf.right .leaf-inner .leaf-ring {
+  left: auto;
+  right: calc(var(--ring) * 0.002);
+  background-position: calc(var(--ring) * -0.234) calc(var(--ring) * -0.343);
 }
 .leaf-vig {
   position: absolute;
@@ -2499,8 +2543,9 @@ body[data-scene='gate'] {
 .gate-opening .leaf-vig {
   opacity: 1;
 }
-/* 두께 단면: 문짝 안쪽 이음매에 직각(90도)으로 선 철제 벽면. 닫혀 있을 땐 이음매에 겹쳐 보이지 않고,
-   문짝이 바깥으로 젖혀질 때 묵직한 단면이 드러난다. 앞 모서리(빛 받는 쪽)는 밝게, 안쪽은 어둡게. */
+/* 두께 단면: 문짝 안쪽 이음매에 직각(90도)으로 선 석조 블록 벽면. 앞면과 같은 돌 타일을 같은 축척으로 이어 붙여
+   줄눈이 모서리를 돌아 이어지고, 닫혀 있을 땐 이음매에 겹쳐 보이지 않다가 문짝이 젖혀질 때 묵직한 블록 단면이 드러난다.
+   앞 모서리(빛 받는 쪽)엔 밝은 모서리 빛, 안쪽(뒤)으로 갈수록 짙은 그늘. */
 .leaf-edge {
   position: absolute;
   top: 0;
@@ -2508,22 +2553,35 @@ body[data-scene='gate'] {
   width: var(--thick);
   overflow: hidden;
   backface-visibility: hidden;
-  background:
-    linear-gradient(90deg, #d9f2ffd9 0 2px, #9ec5d94d 2px 5px, #0000 9px),
-    linear-gradient(180deg, #010810f5 0%, #01081038 10%, #01081000 88%, #010810f5 100%),
-    repeating-linear-gradient(0deg, #0000 0 calc(var(--seam) - 4px), #00000099 calc(var(--seam) - 4px) var(--seam), #bfe0ef26 var(--seam) calc(var(--seam) + 1px), #0000 calc(var(--seam) + 1px) var(--seam)),
-    repeating-linear-gradient(90deg, #ffffff0d 0 1px, #0000 1px 3px, #0000001c 3px 4px, #0000 4px 6px),
-    linear-gradient(90deg, #2c4154 0%, #24384a 14%, #1a2c3c 34%, #1e3244 52%, #17293a 72%, #0f1c28 88%, #070d15 100%),
-    #0a141d;
+  background-color: #101c26;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(236, 250, 255, 0.95) 0 2px,
+      rgba(170, 215, 235, 0.52) 2px 4px,
+      rgba(120, 175, 200, 0.18) 4px 10px,
+      rgba(0, 0, 0, 0) 20px
+    ),
+    linear-gradient(90deg, rgba(8, 20, 32, 0) 0%, rgba(4, 12, 20, 0.22) 48%, rgba(1, 6, 12, 0.64) 100%),
+    linear-gradient(180deg, rgba(1, 7, 13, 0.92) 0%, rgba(1, 7, 13, 0.16) 6%, rgba(1, 7, 13, 0) 84%, rgba(1, 7, 13, 0.92) 100%),
+    url('../assets/haemun-stone.webp');
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-size: 100% 100%, 100% 100%, 100% 100%, var(--tile) auto;
+  background-position: 0 0, 0 0, 0 0, calc(var(--tile) * -0.19) top;
 }
 .leaf.right .leaf-edge {
-  background:
-    linear-gradient(270deg, #d9f2ffd9 0 2px, #9ec5d94d 2px 5px, #0000 9px),
-    linear-gradient(180deg, #010810f5 0%, #01081038 10%, #01081000 88%, #010810f5 100%),
-    repeating-linear-gradient(0deg, #0000 0 calc(var(--seam) - 4px), #00000099 calc(var(--seam) - 4px) var(--seam), #bfe0ef26 var(--seam) calc(var(--seam) + 1px), #0000 calc(var(--seam) + 1px) var(--seam)),
-    repeating-linear-gradient(90deg, #ffffff0d 0 1px, #0000 1px 3px, #0000001c 3px 4px, #0000 4px 6px),
-    linear-gradient(270deg, #2c4154 0%, #24384a 14%, #1a2c3c 34%, #1e3244 52%, #17293a 72%, #0f1c28 88%, #070d15 100%),
-    #0a141d;
+  background-image:
+    linear-gradient(
+      270deg,
+      rgba(236, 250, 255, 0.95) 0 2px,
+      rgba(170, 215, 235, 0.52) 2px 4px,
+      rgba(120, 175, 200, 0.18) 4px 10px,
+      rgba(0, 0, 0, 0) 20px
+    ),
+    linear-gradient(270deg, rgba(8, 20, 32, 0) 0%, rgba(4, 12, 20, 0.22) 48%, rgba(1, 6, 12, 0.64) 100%),
+    linear-gradient(180deg, rgba(1, 7, 13, 0.92) 0%, rgba(1, 7, 13, 0.16) 6%, rgba(1, 7, 13, 0) 84%, rgba(1, 7, 13, 0.92) 100%),
+    url('../assets/haemun-stone.webp');
+  background-position: 0 0, 0 0, 0 0, calc(var(--tile) * -0.63) top;
 }
 .leaf.left .leaf-edge {
   left: 100%;
@@ -2549,16 +2607,36 @@ body[data-scene='gate'] {
     linear-gradient(180deg, #020810cc 0%, #02081000 12%, #02081000 88%, #020810d0 100%),
     linear-gradient(270deg, #f0fbffd9 0%, #b9dcec99 10%, #5c849a44 26%, #0000 60%);
 }
-/* 문짝 안쪽 면: 90도를 넘어 완전히 열렸을 때 보인다 */
+/* 문짝 뒷면: 앞면과 같은 석조 블록 판 + 철제 손잡이. 90도를 넘어 뒷면이 보이는 각도에서도 앞문짝과 같은 디자인이다.
+   안쪽 면은 빛이 덜 들어 어둡게 깔린다. */
 .leaf-inner {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   transform: translateZ(calc(-1 * var(--thick))) rotateY(180deg);
   backface-visibility: hidden;
-  background:
-    linear-gradient(180deg, #000a 0%, #0000 14%, #0000 86%, #000c 100%),
-    repeating-linear-gradient(0deg, #0000 0 70px, #0007 70px 74px, #9fc2d920 74px 75px),
-    linear-gradient(90deg, #0b1620 0%, #172838 34%, #23394c 52%, #1a2c3c 70%, #0a141d 100%);
+  background-color: #0d1822;
+  background-image:
+    linear-gradient(180deg, rgba(1, 8, 14, 0.34) 0%, rgba(1, 8, 14, 0.08) 16%, rgba(0, 0, 0, 0) 40%, rgba(0, 4, 9, 0.34) 78%, rgba(0, 3, 8, 0.66) 100%),
+    url('../assets/haemun-stone.webp');
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 100%, var(--tile) auto;
+  background-position: 0 0, right top;
+  box-shadow:
+    inset 0 2px 0 rgba(176, 222, 242, 0.1),
+    inset 0 0 34px rgba(0, 0, 0, 0.55);
+}
+.leaf.right .leaf-inner {
+  background-position: 0 0, left top;
+}
+.leaf-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--grain) center/180px;
+  mix-blend-mode: overlay;
+  opacity: 0.18;
 }
 .deep-light {
   pointer-events: none;

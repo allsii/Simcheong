@@ -300,7 +300,7 @@
   // 뒤이어 오는 2~8번째 겹은 시작 간격과 회전 시간이 점점 짧아지며 경쾌하게 젖혀진다.
   const GATE_TOTAL = 4.65;
   const gatePlan = [
-    { at: 0.1, dur: 2.15, heavy: true },
+    { at: 0.1, dur: 2.42, heavy: true },
     { at: 2.06, dur: 0.72 },
     { at: 2.7, dur: 0.58 },
     { at: 3.19, dur: 0.47 },
@@ -353,11 +353,11 @@
   let gateBusy = false,
     startTime = 0,
     particles = [];
-  // 문짝 한 장(앞 철판 · 두께 단면 베벨 · 안쪽 면)을 3D 상자처럼 구성한다.
+  // 문짝 한 장(앞 석판 · 두께 단면 · 같은 디자인의 뒷면)을 3D 상자처럼 구성한다.
   const leafMarkup =
     '<span class="leaf-front"><span class="leaf-shade"></span><span class="leaf-ring"></span><span class="leaf-vig"></span></span>' +
     '<span class="leaf-edge"><span class="leaf-gloss"></span></span>' +
-    '<span class="leaf-inner"></span>';
+    '<span class="leaf-inner"><span class="leaf-ring leaf-ring-in"></span></span>';
   const doors = Array.from({ length: count }, (_, i) => {
     const frame = document.createElement('span');
     frame.className = 'iron-frame';
@@ -372,7 +372,11 @@
     frame.hidden = i > 0;
     return { frame, left: frame.firstChild, right: frame.lastChild };
   });
-  const doorSwing = 92; // 문짝이 바깥 경첩을 축으로 바깥쪽으로 젖혀지는 최대 각도(도)
+  const doorSwing = 112; // 문짝이 바깥 경첩을 축으로 활짝 젖혀지는 최대 각도(도)
+  // 문짝이 열리며 프레임 밖으로 완전히 빠져나가도록, 회전과 함께 옆(바깥)과 카메라 쪽으로 슬쩍 밀어낸다.
+  // 54° 부근에서 문짝(앞판·두께 단면)이 화면 밖으로 완전히 사라져, 다음 문짝이 드러날 때 문짝 모서리가 테두리에 남지 않는다.
+  const slideOut = (angle, w) => 0.18 * w * smooth((angle - 12) / 42);
+  const slideNear = (angle, w) => 0.1 * w * smooth((angle - 18) / 40);
   function resetGate() {
     gateSound?.();
     gateSound = null;
@@ -474,13 +478,18 @@
       // 1번 문은 p^2.8로 초반을 아주 미세하게 눌러 두고, 뒤 문들은 빠르게 젖혀지는 ease-out(1-(1-p)^2.2)
       const angle = doorSwing * (gatePlan[i].heavy ? p ** 2.8 : 1 - (1 - p) ** 2.2);
       const a = angle.toFixed(2) + 'deg';
-      // 회전각에 따른 명암: 철판 앞면은 어두워지고, 두께 단면(직각 옆면)에는 반사광이 스친다.
+      // 회전각에 따른 명암: 석판 앞면은 어두워지고, 두께 단면(직각 옆면)에는 반사광이 스친다.
       const dim = (0.5 * smooth(angle / 84)).toFixed(3);
       const gloss = (0.9 * Math.sin(Math.PI * clamp(angle / 82))).toFixed(3);
+      // 회전이 깊어질수록 문짝을 바깥(옆)과 카메라 쪽으로 밀어, 열린 문짝이 프레임 밖으로 완전히 빠져나간다.
+      const out = slideOut(angle, w).toFixed(1) + 'px';
+      const z = slideNear(angle, w).toFixed(1) + 'px';
       for (const leaf of [left, right]) {
         leaf.style.setProperty('--a', a);
         leaf.style.setProperty('--dim', dim);
         leaf.style.setProperty('--gloss', gloss);
+        leaf.style.setProperty('--out', out);
+        leaf.style.setProperty('--z', z);
       }
     }
     gateWrap.style.opacity = 1 - smooth((t - 4.32) / 0.33);
