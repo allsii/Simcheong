@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#04121c" />
+    <meta name="theme-color" content="#2a4c6e" />
     <title>심청 · 수중궁전 이야기</title>
     <meta
       name="description"
@@ -22,9 +22,7 @@
       href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@300;400;500;600;700&family=Song+Myung&display=swap"
       rel="stylesheet"
     />
-    <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="preload" as="image" href="assets/haemun-stone.webp" />
-    <link rel="stylesheet" href="css/style.css?v=20261226d" />
+    <link rel="stylesheet" href="css/style.css?v=20261226e" />
 
     <noscript
       ><style>
@@ -93,13 +91,12 @@
     <main id="main">
       <noscript><a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet">플레이 ↗</a></noscript>
 
-      <!-- ───────────── 0. 해문 입구 ───────────── -->
-      <section class="scene scene-gate active" id="scene-gate" aria-label="심청 수중궁전 입구">
-        <button type="button" id="gateBtn" aria-label="해문 열기">
-          <span class="gate-wrap" aria-hidden="true"></span>
-          <span class="deep-light" aria-hidden="true"></span>
+      <!-- ───────────── 0. 해수면 입구 (터치하면 심해로 급강하 잠수) ───────────── -->
+      <section class="scene scene-gate active" id="scene-gate" aria-label="심청 수중궁전 입구 — 바다 수면 위">
+        <button type="button" id="gateBtn" aria-label="수면 아래로 잠수하기">
+          <canvas id="surfaceCanvas" aria-hidden="true"></canvas>
         </button>
-        <canvas id="gateFoam" aria-hidden="true"></canvas>
+        <p class="gate-hint" aria-hidden="true">수면을 누르면 물속으로</p>
         <button type="button" id="gateSilent" class="gate-silent">
           <svg viewBox="0 0 20 20" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <path d="M3 7.6h3l4-3.3v11.4l-4-3.3H3z" fill="currentColor" stroke="none" />
@@ -167,7 +164,7 @@
             </button>
           </div>
           <p class="hub-foot">
-            <button class="text-btn" type="button" data-go="gate">← 해문 앞으로</button>
+            <button class="text-btn" type="button" data-go="gate">← 수면 위로</button>
           </p>
         </div>
       </section>
@@ -571,6 +568,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=20261226d"></script>
+    <script src="js/app.js?v=20261226e"></script>
   </body>
 </html>
