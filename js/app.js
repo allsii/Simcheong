@@ -853,12 +853,12 @@
     },
     ju: {
       name: '주자헌',
-      role: '수달 수인 · 궁중 신하',
+      role: '해달 수인 · 궁중 신하',
       kind: 'ju',
       img: 'assets/jujaheon.png?v=20261225',
-      alt: '둥근 안경을 쓰고 흰 떡을 든 채 미소 짓는 수달 수인 주자헌의 상반신',
+      alt: '둥근 안경을 쓰고 흰 떡을 든 채 미소 짓는 해달 수인 주자헌의 상반신',
       chips: ['25세', '182cm', '가는 동그란 안경'],
-      look: '연갈색 머리와 눈, 가느다란 눈매에 가는 둥근 안경이 잘 어울려요. 작고 둥근 수달 귀와 길고 매끈한 꼬리, 단정한 적갈색(밤색) 도포를 차려입고 손에는 흰 떡을 들고 있지요.',
+      look: '연갈색 머리와 눈, 가느다란 눈매에 가는 둥근 안경이 잘 어울려요. 작고 둥근 해달 귀와 길고 매끈한 꼬리, 단정한 적갈색(밤색) 도포를 차려입고 손에는 흰 떡을 들고 있지요.',
       heart:
         '능글맞고 사교적이며 눈치가 빨라요. 분위기를 바꾸는 데 능하고, 농담 섞인 다정한 말투로 상대를 편안하게 만들지요. 먹고 마시고 노는 것과 낮잠을 좋아하고, 상대가 원하는 말과 꼭 필요한 말을 구분해서 전하는 유능한 신하예요.',
       quote: '“도련님, 약과가 발이 달려 도망이라도 갔습니까?”',
@@ -880,6 +880,7 @@
   };
 
   const charImg = $('#charImg');
+  const charPlate = $('.char-plate');
   const charPlateName = $('#charPlateName');
   const charPlateSub = $('#charPlateSub');
   const charName = $('#charName');
@@ -927,7 +928,7 @@
   function renderChar() {
     const isSim = curChar === 'sim';
     const c = CHARS[curChar];
-    let data, plateName, plateSub;
+    let data, plateName = '', plateSub = '';
     if (isSim) {
       const st = SIM_STAGES[curStage];
       data = st;
@@ -935,12 +936,12 @@
       plateSub = st.label;
     } else {
       data = c;
-      plateName = c.name;
-      plateSub = c.role.split(' · ')[0];
     }
 
     charName.textContent = isSim ? '심청' : c.name;
     charRole.textContent = isSim ? '토끼 수인 · 다섯 시절의 얼굴' : c.role;
+    // 프사 캡션(이름·종족)은 본문 제목·역할과 겹치므로 심청의 시절 표시일 때만 보여 준다.
+    charPlate.hidden = !isSim;
     charPlateName.textContent = plateName;
     charPlateSub.textContent = plateSub;
 
