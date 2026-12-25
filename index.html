@@ -23,7 +23,7 @@
       rel="stylesheet"
     />
     <link rel="preload" as="image" href="assets/haemun.webp" />
-    <link rel="stylesheet" href="css/style.css?v=deepsea6" />
+    <link rel="stylesheet" href="css/style.css?v=20261226a" />
 
     <noscript
       ><style>
@@ -106,6 +106,7 @@
         <div class="wrap hub-wrap">
           <h2 class="scene-title">파도 왕국 수중궁전</h2>
 
+          <p class="hub-hint">물방울에 손을 가져가면 이름이 떠올라요</p>
           <div class="bubble-field" id="bubbleField">
             <button
               class="big-bubble"
@@ -113,43 +114,51 @@
               data-go="world"
               style="--bx: 10%; --by: 33%; --bs: 1; --d: -0s; --dur: 6s"
             >
-              <span class="bub-glyph" aria-hidden="true">海</span><span class="bub-name">세계관</span></button
+              <span class="bub-blob" aria-hidden="true"></span>
+              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">海</span><span class="bub-name">세계관</span></span></button
             ><button
               class="big-bubble"
               type="button"
               data-go="nations"
               style="--bx: 26%; --by: 72%; --bs: 1; --d: -0.8s; --dur: 6.25s"
             >
-              <span class="bub-glyph" aria-hidden="true">國</span><span class="bub-name">국가</span></button
+              <span class="bub-blob" aria-hidden="true"></span>
+              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">國</span><span class="bub-name">국가</span></span></button
             ><button
               class="big-bubble"
               type="button"
               data-go="characters"
               style="--bx: 39%; --by: 23%; --bs: 1; --d: -1.6s; --dur: 6.5s"
             >
-              <span class="bub-glyph" aria-hidden="true">人</span><span class="bub-name">인물</span></button
+              <span class="bub-blob" aria-hidden="true"></span>
+              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">人</span><span class="bub-name">인물</span></span></button
             ><button
               class="big-bubble"
               type="button"
               data-go="palace"
               style="--bx: 61%; --by: 23%; --bs: 1; --d: -2.4s; --dur: 6.75s"
             >
-              <span class="bub-glyph" aria-hidden="true">宮</span><span class="bub-name">궁궐</span></button
+              <span class="bub-blob" aria-hidden="true"></span>
+              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">宮</span><span class="bub-name">궁궐</span></span></button
             ><button
               class="big-bubble"
               type="button"
               data-go="fest"
               style="--bx: 74%; --by: 72%; --bs: 1; --d: -3.2s; --dur: 7s"
             >
-              <span class="bub-glyph" aria-hidden="true">遊</span
-              ><span class="bub-name">축제·명소</span></button
+              <span class="bub-blob" aria-hidden="true"></span>
+              <span class="bub-text"
+                ><span class="bub-glyph" aria-hidden="true">遊</span
+                ><span class="bub-name">축제·명소</span></span
+              ></button
             ><button
               class="big-bubble"
               type="button"
               data-go="play"
               style="--bx: 90%; --by: 33%; --bs: 1; --d: -4s; --dur: 7.25s"
             >
-              <span class="bub-glyph" aria-hidden="true">門</span><span class="bub-name">플레이</span>
+              <span class="bub-blob" aria-hidden="true"></span>
+              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">門</span><span class="bub-name">플레이</span></span>
             </button>
           </div>
           <p class="hub-foot">
@@ -343,12 +352,20 @@
         <div class="wrap wrap-wide">
           <div class="palace-layout">
             <div class="map-col">
-              <p class="map-hint">← 좌우로 밀어 보기 →</p>
-              <div class="map-scroll" id="mapScroll">
-                <div class="map" id="palaceMap">
-                  <div class="map-bg" aria-hidden="true"></div>
-                  <canvas class="map-edges" id="mapEdges" width="1000" height="980" aria-hidden="true"></canvas>
-                  <!-- 방 버튼은 js/app.js에서 생성 -->
+              <p class="map-hint">끌어서 옮기고, ＋·−·휠·핀치로 확대·축소해 보세요</p>
+              <div class="map-view" id="mapView">
+                <div class="map-scroll" id="mapScroll">
+                  <div class="map" id="palaceMap">
+                    <div class="map-bg" aria-hidden="true"></div>
+                    <canvas class="map-edges" id="mapEdges" width="1000" height="980" aria-hidden="true"></canvas>
+                    <!-- 방 버튼은 js/app.js에서 생성 -->
+                  </div>
+                </div>
+                <div class="map-tools" id="mapTools" role="group" aria-label="지도 확대·축소">
+                  <button type="button" id="mapZoomOut" aria-label="지도 축소" title="축소">−</button>
+                  <span class="map-zoom-label" id="mapZoomLabel" aria-live="polite">100%</span>
+                  <button type="button" id="mapZoomIn" aria-label="지도 확대" title="확대">＋</button>
+                  <button type="button" id="mapZoomReset" aria-label="지도 크기 초기화" title="초기화">⟲</button>
                 </div>
               </div>
             </div>
@@ -453,21 +470,30 @@
       <!-- ───────────── 6. 플레이 포털 ───────────── -->
       <section class="scene scene-play" id="scene-play" aria-label="플레이">
         <div class="wrap play-wrap">
-          <div class="portal-ring">
+          <p class="play-wish" aria-hidden="true">아버지, 만수무강 하소서.</p>
+          <div class="portal-wrap">
+            <span class="portal-lobe lobe-a" aria-hidden="true"></span>
+            <span class="portal-lobe lobe-b" aria-hidden="true"></span>
+            <span class="portal-lobe lobe-c" aria-hidden="true"></span>
             <a
               class="portal"
-              aria-label="아버지,만수무강하소서 플레이 새 창에서 열기"
+              aria-label="아버지, 만수무강 하소서 — 크랙에서 플레이하기 (새 창에서 열기)"
               href="https://share.crack.wrtn.ai/sxvdvet"
               target="_blank"
               rel="noopener"
             >
-              <span class="portal-core">入</span>
+              <span class="portal-shine" aria-hidden="true"></span>
+              <span class="portal-logo" aria-hidden="true">
+                <svg viewBox="0 0 66 24" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CRACK">
+                  <path
+                    d="M62.628 2.22v4.131h-1.14v-4.13h-3.373V14.11h3.374V9.725h1.139v4.473L66 13.293V2.22zM48.405 13.993h9.103v-2.934h-5.73V9.643h5.413l.005-7.202h-8.79v2.934h5.416v1.481H48.4zM48.826 18.305h13.508v3.47h3.667v-6.844H48.826zM42.142 16.012l3.667-.983V2.812h-15.89v3.373h12.223V9.12H29.92v3.373h12.222zM47.177 17.136H28.844v3.52h18.333zM21.316 17.806l4.693-8.13H18.04l4.019-6.967H6.703L0 14.32h7.387l-4.019 6.967h21.433z"
+                    fill="currentColor"
+                  />
+                </svg>
+              </span>
             </a>
           </div>
 
-          <a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet" target="_blank" rel="noopener">
-            「아버지,만수무강하소서」 플레이하기 <span aria-hidden="true">↗</span>
-          </a>
           <nav class="scene-foot scene-foot-center" aria-label="돌아가기">
             <button class="text-btn" type="button" data-go="fest">← 축제·명소로</button>
             <button class="text-btn" type="button" data-go="hub">입구로</button>
@@ -490,13 +516,30 @@
         <button class="letter-close" id="letterClose" type="button" data-letter-close aria-label="편지 닫기">
           ×
         </button>
-        <figure class="letter-paper">
-          <img id="letterModalImg" src="" alt="" draggable="false" />
-        </figure>
-        <div class="letter-reader" id="letterReader">
-          <p class="letter-reader-kicker">젖은 편지 · 아버지께</p>
-          <h2 id="letterModalTitle"></h2>
-          <div class="letter-body" id="letterModalBody"></div>
+        <div
+          class="letter-flip"
+          id="letterFlip"
+          role="button"
+          tabindex="0"
+          aria-label="편지 뒷장 보기"
+          aria-pressed="false"
+        >
+          <div class="letter-flip-inner">
+            <div class="letter-face letter-front">
+              <figure class="letter-paper">
+                <img id="letterModalImg" src="" alt="" draggable="false" />
+              </figure>
+              <p class="letter-flip-hint">편지를 누르면 뒷장을 보여요</p>
+            </div>
+            <div class="letter-face letter-back" aria-hidden="true">
+              <div class="letter-reader" id="letterReader">
+                <p class="letter-reader-kicker">젖은 편지 · 아버지께</p>
+                <h2 id="letterModalTitle"></h2>
+                <div class="letter-body" id="letterModalBody"></div>
+              </div>
+              <p class="letter-flip-hint">다시 누르면 앞장으로</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -524,6 +567,6 @@
       </button>
     </nav>
 
-    <script src="js/app.js?v=20261225b"></script>
+    <script src="js/app.js?v=20261226a"></script>
   </body>
 </html>

@@ -121,8 +121,10 @@
   function centerMapOnEnter() {
     const scroller = $('#mapScroll');
     const room = ROOM_MAP[activeRoom];
-    const fraction = room ? room.x / 1000 : 0.5;
-    scroller.scrollLeft = scroller.scrollWidth * fraction - scroller.clientWidth / 2;
+    const fx = room ? room.x / 1000 : 0.5;
+    const fy = room ? room.y / 980 : 0.5;
+    scroller.scrollLeft = scroller.scrollWidth * fx - scroller.clientWidth / 2;
+    scroller.scrollTop = scroller.scrollHeight * fy - scroller.clientHeight / 2;
   }
 
   function setScene(name, opts = {}) {
@@ -498,10 +500,29 @@
   gateBtn.addEventListener('click', openGate);
   requestAnimationFrame(drawWater);
   // data-go 버튼 (허브 카드, 하단 독, 이전/다음 버튼)
+  let lastPointerType = 'mouse';
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      lastPointerType = e.pointerType || 'mouse';
+    },
+    true,
+  );
+  let bubblePeekTimer = 0;
   document.addEventListener('click', (e) => {
     const target = e.target.closest('[data-go]');
     if (!target) return;
-    if (target.classList.contains('big-bubble')) popSound(46);
+    if (target.classList.contains('big-bubble')) {
+      popSound(46);
+      // 터치 기기: 첫 번째 톡에 이름과 한자가 떠오르며 꿀렁이고, 한 번 더 누르면 들어간다.
+      if (lastPointerType === 'touch' && !target.classList.contains('is-peeking')) {
+        $$('.big-bubble.is-peeking', bubbleField).forEach((b) => b.classList.remove('is-peeking'));
+        target.classList.add('is-peeking');
+        clearTimeout(bubblePeekTimer);
+        bubblePeekTimer = setTimeout(() => target.classList.remove('is-peeking'), 3200);
+        return;
+      }
+    }
     const name = target.dataset.go;
     if (!SCENES.includes(name)) return;
     setScene(name, { push: true });
@@ -678,7 +699,6 @@
         '동쪽 바다 밑의 강국. 산호 기둥과 진주, 유리벽으로 지은 마법의 수중궁전이 자리해요. 궁전은 스스로 공기와 물의 무게를 지켜 내지요. 유리벽 너머로는 물고기 떼와 거대한 바다 생물이 오갑니다.',
         '진주와 산호, 해초와 광물, 조선과 수군, 무역이 발달했어요. 인간과 바다 수인이 함께 살며, 육지의 곡식과 약재를 들여옵니다.',
       ],
-      tags: ['인간 · 바다 수인', '수중궁전', '조선과 수군', '진주와 산호'],
     },
     feather: {
       name: '깃털 왕국',
@@ -688,7 +708,6 @@
         '동쪽에 자리한 인간과 새 수인의 무역국. 날아서 정찰하고 전령을 보내는 데 능하며, 비단과 약재를 다루지요.',
         '멸망 전의 흰털 왕국과는 오랜 친구 나라였다고 전해집니다.',
       ],
-      tags: ['인간 · 새 수인', '비단과 약재', '하늘의 전령'],
     },
     fang: {
       name: '송곳니 왕국',
@@ -698,7 +717,6 @@
         '서쪽에 자리한 인간과 육식 수인의 군사 강국. 광물과 기병, 보병이 강하고 통상과 외교로 힘을 뻗어 나갑니다.',
         '지금은 파도 왕국과 팽팽한 긴장을 이어 가고 있어요.',
       ],
-      tags: ['인간 · 육식 수인', '기병과 광물', '파도와 긴장'],
     },
     white: {
       name: '흰털 왕국',
@@ -708,7 +726,6 @@
         '두 나라 사이에 있던 인간과 초식 수인의 농경 국가. 한옥과 기와 궁궐, 논밭과 목공이 발달했어요.',
         '파도 왕국과의 전쟁으로 멸망한 이곳은 어린 왕자 심청이 태어난 고향입니다.',
       ],
-      tags: ['사라진 나라', '한옥과 논밭', '인간 · 초식 수인'],
     },
   };
 
@@ -736,18 +753,19 @@
       '<h3>' +
       w.name +
       '</h3>' +
-      w.paras.map((p) => '<p class="wd-text">' + p + '</p>').join('') +
-      '<div class="wd-tags">' +
-      w.tags.map((t) => '<span>' + t + '</span>').join('') +
-      '</div>';
+      w.paras.map((p) => '<p class="wd-text">' + p + '</p>').join('');
     // 재등장 애니메이션
     worldDetail.style.animation = 'none';
     void worldDetail.offsetWidth;
     worldDetail.style.animation = '';
   }
 
+  // 커서만 가져가도(마우스가 올라가도) 그 나라가 펼쳐진다.
   worldOrbs.forEach((btn) => {
-    btn.addEventListener('click', () => renderWorld(btn.dataset.world));
+    const open = () => renderWorld(btn.dataset.world);
+    btn.addEventListener('click', open);
+    btn.addEventListener('mouseenter', open);
+    btn.addEventListener('focus', open);
   });
 
   /* ───────────────────────── 3. 인물 ───────────────────────── */
@@ -797,12 +815,12 @@
     {
       label: '청년기',
       sub: '성인이 된 뒤',
-      img: 'assets/simcheong-adult.png?v=20261225',
+      img: 'assets/simcheong-adult.png?v=20261226a',
       alt: '부드럽게 미소 짓는 청년기 심청',
-      chips: ['성인이 된 뒤', '차분한 미소', '다정하고 신중함'],
+      chips: ['성인이 된 뒤', '차분한 미소', '차분하고 신중함'],
       look: '어깨까지 흐르는 은빛 머리와 검은 끝의 귀, 남색과 흰빛이 어우러진 성인 도포. 눈매는 차분하고, 웃을 때의 미소는 한결 부드러워요.',
       heart:
-        '예의가 바르고 다정하며, 한번 마음을 준 사람에게는 오래 곁을 지켜요. 책임을 무겁게 여기고 결정을 내릴 때 신중하지만, 손끝에 옥구슬을 올리고 빛에 비춰 보는 다정한 면도 그대로랍니다.',
+        '예의가 바르고 차분하며, 한번 마음을 준 사람에게는 오래 곁을 지켜요. 책임을 무겁게 여기고 결정을 내릴 때 신중하지만, 손끝에 옥구슬을 올리고 빛에 비춰 보는 모습도 그대로랍니다.',
     },
   ];
 
@@ -935,32 +953,58 @@
     simLetters.hidden = !isSim;
   }
 
-  charTabs.forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const next = tab.dataset.char;
-      if (next === curChar) return;
-      curChar = next;
-      charTabs.forEach((t) => {
-        const on = t === tab;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-      renderChar();
-      // 인물 바뀌면 정보 패널 살짝 등장
-      const info = $('#charInfo');
-      info.style.animation = 'none';
-      void info.offsetWidth;
-      info.style.animation = 'detailIn .4s ease both';
+  function selectChar(next) {
+    if (next === curChar) return;
+    curChar = next;
+    charTabs.forEach((t) => {
+      const on = t.dataset.char === curChar;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
     });
+    renderChar();
+    // 인물 바뀌면 정보 패널 살짝 등장
+    const info = $('#charInfo');
+    info.style.animation = 'none';
+    void info.offsetWidth;
+    info.style.animation = 'detailIn .4s ease both';
+  }
+
+  // 마우스를 올리기만 해도(그리고 키보드 포커스만 가도) 그 인물이 펼쳐진다.
+  charTabs.forEach((tab) => {
+    const pick = () => selectChar(tab.dataset.char);
+    tab.addEventListener('click', pick);
+    tab.addEventListener('mouseenter', pick);
+    tab.addEventListener('focus', pick);
   });
 
-  stagePills.forEach((p) => {
-    p.addEventListener('click', () => {
-      const idx = Number(p.dataset.stage);
-      if (idx === curStage) return;
-      curStage = idx;
+  function selectStage(idx) {
+    if (!Number.isFinite(idx) || idx === curStage) return;
+    curStage = idx;
+    if (curChar !== 'sim') {
+      curChar = 'sim';
+      charTabs.forEach((t) => {
+        const on = t.dataset.char === 'sim';
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
       renderChar();
-    });
+    } else {
+      renderChar();
+    }
+    const info = $('#charInfo');
+    info.style.animation = 'none';
+    void info.offsetWidth;
+    info.style.animation = 'detailIn .4s ease both';
+  }
+
+  // 심청의 다섯 시절은 이름에 커서를 올리기만 해도 그 시절의 설명으로 바뀐다.
+  stagePills.forEach((p) => {
+    const pick = () => selectStage(Number(p.dataset.stage));
+    p.addEventListener('click', pick);
+    p.addEventListener('mouseenter', pick);
+    p.addEventListener('focus', pick);
   });
 
   function stepStage(dir) {
@@ -993,15 +1037,14 @@
       img: 'assets/simcheong-letter-1.webp',
       alt: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
       lead: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
-      body: '',
-      note: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
+      body: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
     },
     {
       id: 'toddler',
       title: '이백 서른 아홉 번째 소식(다섯해의 편지)',
       img: 'assets/simcheong-letter-toddler.webp',
-      alt: '연분홍빛 줄지에 붓·먹으로 동그랗게 그린 토끼·물고기 그림과 삐뚤빼뚤 쓴 아기 글씨 「아버지 언재오새요 ㄱㄱㄱ」',
-      body: '아버지 언재오새요 ㄱㄱㄱ',
+      alt: '연분홍빛 줄지에 붓·먹으로 동그랗게 그린 토끼·물고기 그림과 삐뚤빼뚤 쓴 아기 글씨 「아버ㅇ너재오새ㅇㅗㅍㄴ ㅣㄱㄱ거」',
+      body: '아버ㅇ너재오새ㅇㅗㅍㄴ ㅣㄱㄱ거',
     },
     {
       id: '382',
@@ -1062,6 +1105,9 @@
   const letterModalTitle = $('#letterModalTitle');
   const letterModalBody = $('#letterModalBody');
   const letterClose = $('#letterClose');
+  const letterFlip = $('#letterFlip');
+  const letterFlipFront = $('.letter-front', letterFlip);
+  const letterFlipBack = $('.letter-back', letterFlip);
   let lastLetterFocus = null;
 
   function letterLead(body) {
@@ -1073,9 +1119,10 @@
       .join(' ');
   }
 
-  SIM_LETTERS.forEach((letter) => {
+  SIM_LETTERS.forEach((letter, index) => {
     const li = document.createElement('li');
     li.className = 'letter-item';
+    li.style.setProperty('--i', index);
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'letter-card';
@@ -1101,6 +1148,46 @@
     letterList.appendChild(li);
   });
 
+  // 스크롤이 닿으면 책장을 넘기듯 편지들이 차례로 펼쳐진다.
+  // (장면에 들어온 순간 화면에 걸쳐 있어도, 실제로 아래로 스크롤을 내리기 전까지는 접힌 채로 둔다)
+  let letterInView = false;
+  function maybeUnfoldLetters() {
+    if (simLetters.classList.contains('is-unfolded')) return;
+    if (simLetters.hidden || currentScene !== 'characters') return;
+    if (!letterInView || window.scrollY < 24) return;
+    simLetters.classList.add('is-unfolded');
+    window.removeEventListener('scroll', maybeUnfoldLetters);
+  }
+  if ('IntersectionObserver' in window) {
+    const letterObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          letterInView = entry.isIntersecting;
+          maybeUnfoldLetters();
+        });
+      },
+      { threshold: 0.2, rootMargin: '0px 0px -4% 0px' },
+    );
+    letterObserver.observe(simLetters);
+    window.addEventListener('scroll', maybeUnfoldLetters, { passive: true });
+  } else {
+    simLetters.classList.add('is-unfolded');
+  }
+
+  function setLetterFlip(flipped) {
+    letterFlip.classList.toggle('is-flipped', flipped);
+    letterFlip.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+    letterFlip.setAttribute('aria-label', flipped ? '편지 앞장 보기' : '편지 뒷장 보기');
+    letterFlipFront.setAttribute('aria-hidden', flipped ? 'true' : 'false');
+    letterFlipBack.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+  }
+  letterFlip.addEventListener('click', () => setLetterFlip(!letterFlip.classList.contains('is-flipped')));
+  letterFlip.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    setLetterFlip(!letterFlip.classList.contains('is-flipped'));
+  });
+
   function openLetter(letter, trigger) {
     lastLetterFocus = trigger || document.activeElement;
     letterModalTitle.textContent = letter.title;
@@ -1108,6 +1195,7 @@
     letterModalImg.alt = letter.alt;
     letterModalBody.textContent = letter.body || letter.note || '';
     letterModalBody.classList.toggle('is-note', !letter.body);
+    setLetterFlip(false);
     letterModal.hidden = false;
     document.body.classList.add('letter-open');
     letterModalPanel.scrollTop = 0;
@@ -1118,6 +1206,7 @@
     if (letterModal.hidden) return;
     letterModal.hidden = true;
     document.body.classList.remove('letter-open');
+    setLetterFlip(false);
     if (lastLetterFocus && document.contains(lastLetterFocus)) lastLetterFocus.focus({ preventScroll: true });
   }
 
@@ -1468,8 +1557,12 @@
   const ROOM_MAP = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
   const mapEl = $('#palaceMap');
   const mapEdges = $('#mapEdges');
+  const mapScroll = $('#mapScroll');
+  const mapZoomLabel = $('#mapZoomLabel');
   const roomPanel = $('#roomPanel');
-  let activeRoom = null;
+  const roomPanelDefault = roomPanel.innerHTML;
+  let activeRoom = null; // 클릭으로 고정한 방
+  let hoverRoom = null; // 커서가 올라가 있는 방
 
   /* ── 규모·성격별 궁궐 건물 벡터 그림 ── */
 
@@ -1579,22 +1672,32 @@
       btn.innerHTML = buildingSprite(r) + '<span class="room-label">' + r.name + '</span>';
       btn.setAttribute('aria-label', r.name + ' — ' + ZONE[r.zone].label);
       btn.addEventListener('click', () => selectRoom(r.id));
+      btn.addEventListener('mouseenter', () => previewRoom(r.id));
+      btn.addEventListener('focus', () => previewRoom(r.id));
       mapEl.appendChild(btn);
+    });
+    mapEl.addEventListener('mouseleave', restoreRoom);
+    mapEl.addEventListener('focusout', (e) => {
+      if (!mapEl.contains(e.relatedTarget)) restoreRoom();
     });
   }
 
-  function selectRoom(id) {
-    const r = ROOM_MAP[id];
-    if (!r) return;
-    activeRoom = id;
-    const zone = ZONE[r.zone];
-
+  function highlightRoom(id) {
     $$('.room', mapEl).forEach((b) => {
       const on = b.dataset.room === id;
       b.classList.toggle('is-active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+  }
 
+  function renderRoomPanel(id) {
+    if (!id || !ROOM_MAP[id]) {
+      roomPanel.style.removeProperty('--zc');
+      roomPanel.innerHTML = roomPanelDefault;
+      return;
+    }
+    const r = ROOM_MAP[id];
+    const zone = ZONE[r.zone];
     roomPanel.style.setProperty('--zc', zone.color);
     const links = (r.links || [])
       .map((lid) => {
@@ -1622,11 +1725,36 @@
     roomPanel.style.animation = 'none';
     void roomPanel.offsetWidth;
     roomPanel.style.animation = '';
+  }
 
+  // 클릭: 방을 고정하고 지도와 안내 패널을 그 방으로 맞춘다.
+  function selectRoom(id) {
+    const r = ROOM_MAP[id];
+    if (!r) return;
+    activeRoom = id;
+    hoverRoom = null;
+    highlightRoom(id);
+    renderRoomPanel(id);
     centerMapOnEnter();
     if (window.matchMedia('(max-width: 959px)').matches) {
       roomPanel.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'nearest' });
     }
+  }
+
+  // 호버(또는 키보드 포커스): 커서가 스친 구역의 설명을 바로 보여 준다.
+  function previewRoom(id) {
+    if (!ROOM_MAP[id]) return;
+    if (id === (hoverRoom || activeRoom)) return;
+    hoverRoom = id;
+    highlightRoom(id);
+    renderRoomPanel(id);
+  }
+
+  function restoreRoom() {
+    if (hoverRoom === null) return;
+    hoverRoom = null;
+    highlightRoom(activeRoom);
+    renderRoomPanel(activeRoom);
   }
 
   roomPanel.addEventListener('click', (event) => {
@@ -1637,6 +1765,127 @@
     roomPanel.focus({ preventScroll: true });
   });
   buildMap();
+
+  /* ── 궁궐 지도 확대·축소 (버튼 · 휠 · 끌기 · 핀치) ── */
+
+  const mapZoom = { min: 1, max: 3, step: 0.25, value: 1 };
+
+  function applyMapZoom(next, anchor) {
+    const clamped = Math.min(mapZoom.max, Math.max(mapZoom.min, Math.round(next * 100) / 100));
+    if (clamped === mapZoom.value) return;
+    const rect = mapScroll.getBoundingClientRect();
+    const px = anchor ? anchor.x - rect.left : mapScroll.clientWidth / 2;
+    const py = anchor ? anchor.y - rect.top : mapScroll.clientHeight / 2;
+    const rx = (mapScroll.scrollLeft + px) / (mapScroll.scrollWidth || 1);
+    const ry = (mapScroll.scrollTop + py) / (mapScroll.scrollHeight || 1);
+    mapZoom.value = clamped;
+    mapEl.style.setProperty('--mz', clamped);
+    mapZoomLabel.textContent = Math.round(clamped * 100) + '%';
+    mapScroll.classList.toggle('is-zoomed', clamped > 1);
+    mapScroll.scrollLeft = rx * mapScroll.scrollWidth - px;
+    mapScroll.scrollTop = ry * mapScroll.scrollHeight - py;
+  }
+
+  $('#mapZoomIn').addEventListener('click', () => applyMapZoom(mapZoom.value + mapZoom.step));
+  $('#mapZoomOut').addEventListener('click', () => applyMapZoom(mapZoom.value - mapZoom.step));
+  $('#mapZoomReset').addEventListener('click', () => {
+    applyMapZoom(mapZoom.min);
+    centerMapOnEnter();
+  });
+
+  // 휠: 위로 굴리거나 Ctrl+휠(트랙패드 핀치)이면 확대, 확대 중 아래로 굴리면 축소.
+  // 100%에서 아래로 굴릴 때는 페이지 스크롤에 맡긴다.
+  mapScroll.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.deltaY === 0) return;
+      const dir = e.deltaY < 0 ? 1 : -1;
+      if (dir < 0 && mapZoom.value <= mapZoom.min && !e.ctrlKey) return;
+      e.preventDefault();
+      applyMapZoom(mapZoom.value + dir * (e.ctrlKey ? mapZoom.step * 0.5 : mapZoom.step), {
+        x: e.clientX,
+        y: e.clientY,
+      });
+    },
+    { passive: false },
+  );
+
+  // 마우스로 끌어서 옮기기 (터치는 브라우저 기본 스크롤 사용)
+  let mapDrag = null;
+  let mapClickGuardUntil = 0;
+  mapScroll.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return;
+    mapDrag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      left: mapScroll.scrollLeft,
+      top: mapScroll.scrollTop,
+      moved: false,
+    };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!mapDrag || e.pointerId !== mapDrag.id) return;
+    const dx = e.clientX - mapDrag.x;
+    const dy = e.clientY - mapDrag.y;
+    if (!mapDrag.moved && Math.hypot(dx, dy) > 5) {
+      mapDrag.moved = true;
+      mapScroll.classList.add('is-dragging');
+    }
+    if (!mapDrag.moved) return;
+    mapScroll.scrollLeft = mapDrag.left - dx;
+    mapScroll.scrollTop = mapDrag.top - dy;
+  });
+  const endMapDrag = (e) => {
+    if (!mapDrag || e.pointerId !== mapDrag.id) return;
+    if (mapDrag.moved) mapClickGuardUntil = performance.now() + 120;
+    mapDrag = null;
+    mapScroll.classList.remove('is-dragging');
+  };
+  window.addEventListener('pointerup', endMapDrag);
+  window.addEventListener('pointercancel', endMapDrag);
+  mapScroll.addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() < mapClickGuardUntil) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
+
+  // 터치 두 손가락 핀치 확대·축소
+  const mapTouches = new Map();
+  let mapPinch = null;
+  mapScroll.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch') return;
+    mapTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (mapTouches.size === 2) {
+      const [a, b] = [...mapTouches.values()];
+      mapPinch = {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        zoom: mapZoom.value,
+      };
+    }
+  });
+  mapScroll.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch' || !mapTouches.has(e.pointerId)) return;
+    mapTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!mapPinch || mapTouches.size !== 2) return;
+    const [a, b] = [...mapTouches.values()];
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    const cx = (a.x + b.x) / 2;
+    const cy = (a.y + b.y) / 2;
+    applyMapZoom(mapPinch.zoom * (dist / mapPinch.dist), { x: cx, y: cy });
+  });
+  const endMapTouch = (e) => {
+    if (e.pointerType !== 'touch') return;
+    mapTouches.delete(e.pointerId);
+    if (mapTouches.size < 2) mapPinch = null;
+  };
+  mapScroll.addEventListener('pointerup', endMapTouch);
+  mapScroll.addEventListener('pointercancel', endMapTouch);
 
   /* ───────────────────────── 5. 축제 · 명소 ───────────────────────── */
 
@@ -1851,9 +2100,9 @@
           sp.short +
           '</span></span>' +
           '</span>' +
-          '<span class="spot-desc" hidden>' +
+          '<span class="spot-desc-wrap"><span class="spot-desc">' +
           sp.desc +
-          '</span>' +
+          '</span></span>' +
           '</button>',
       )
       .join('');
@@ -1861,17 +2110,25 @@
       card.addEventListener('click', () => {
         const wasOpen = card.getAttribute('aria-expanded') === 'true';
         $$('.spot-card', spotGrid).forEach((c) => {
-          const on = c === card && !wasOpen;
-          c.setAttribute('aria-expanded', on ? 'true' : 'false');
-          const d = $('.spot-desc', c);
-          if (d) d.hidden = !on;
+          c.setAttribute('aria-expanded', c === card && !wasOpen ? 'true' : 'false');
         });
       });
     });
   }
 
-  seasonTabs.forEach((t) => t.addEventListener('click', () => renderSeason(t.dataset.season)));
-  spotTabs.forEach((t) => t.addEventListener('click', () => renderSpots(t.dataset.cat)));
+  // 계절과 명소/놀거리 탭도 커서만 올리면 그 내용으로 바뀐다.
+  seasonTabs.forEach((t) => {
+    const pick = () => renderSeason(t.dataset.season);
+    t.addEventListener('click', pick);
+    t.addEventListener('mouseenter', pick);
+    t.addEventListener('focus', pick);
+  });
+  spotTabs.forEach((t) => {
+    const pick = () => renderSpots(t.dataset.cat);
+    t.addEventListener('click', pick);
+    t.addEventListener('mouseenter', pick);
+    t.addEventListener('focus', pick);
+  });
   renderSeason('spring');
   renderSpots('sight');
 
