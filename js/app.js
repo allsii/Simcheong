@@ -340,15 +340,26 @@
   let gateBusy = false,
     startTime = 0,
     particles = [];
+  // 문짝 한 장(앞 철판 · 두께 단면 베벨 · 안쪽 면)을 3D 상자처럼 구성한다.
+  const leafMarkup =
+    '<span class="leaf-front"><span class="leaf-shade"></span><span class="leaf-ring"></span><span class="leaf-vig"></span></span>' +
+    '<span class="leaf-edge"><span class="leaf-gloss"></span></span>' +
+    '<span class="leaf-inner"></span>';
   const doors = Array.from({ length: count }, (_, i) => {
     const frame = document.createElement('span');
     frame.className = 'iron-frame';
-    frame.innerHTML = '<span class="leaf left"></span><span class="leaf right"></span>';
+    frame.innerHTML =
+      '<span class="leaf left">' +
+      leafMarkup +
+      '</span><span class="leaf right">' +
+      leafMarkup +
+      '</span>';
     frame.style.setProperty('--depth', String(0.865 ** i));
     gateWrap.prepend(frame);
     frame.hidden = i > 0;
     return { frame, left: frame.firstChild, right: frame.lastChild };
   });
+  const doorSwing = 128; // 문짝이 안쪽으로 젖혀지는 최대 각도(도)
   function resetGate() {
     gateSound?.();
     gateSound = null;
@@ -439,10 +450,20 @@
       const z = distance - i;
       frame.hidden = z >= 1.06 || z < -1.1;
       if (frame.hidden) continue;
-      // 문짝은 화면 전체 높이를 유지하며 이동하고, 고리의 크기만 깊이에 따라 달라진다.
-      const shift = 101 * smooth((z + 0.015) / 1.06);
-      left.style.transform = 'translate3d(-' + shift + '%,0,0)';
-      right.style.transform = 'translate3d(' + shift + '%,0,0)';
+      // 문짝은 바깥 경첩을 축으로 안쪽(화면 깊이)으로 회전해 열린다.
+      // 고리의 크기만 깊이에 따라 달라진다.
+      const open = smooth((z + 0.015) / 1.06);
+      // 무거운 철문이 밀리며 서서히 가속하듯, 초반 회전을 조금 눌러 두께 단면이 드러나는 각도에 머문다.
+      const angle = doorSwing * open ** 1.7;
+      const a = angle.toFixed(2) + 'deg';
+      // 회전각에 따른 명암: 철판 앞면은 어두워지고, 두께 단면(베벨)에는 반사광이 스친다.
+      const dim = (0.62 * smooth(angle / 96)).toFixed(3);
+      const gloss = (angle < 66 ? 0.84 * Math.sin((angle / 66) * Math.PI) : 0).toFixed(3);
+      for (const leaf of [left, right]) {
+        leaf.style.setProperty('--a', a);
+        leaf.style.setProperty('--dim', dim);
+        leaf.style.setProperty('--gloss', gloss);
+      }
     }
     gateWrap.style.opacity = 1 - smooth((t - 3.48) / 0.79);
     const intensity = (1 - smooth((t - 3.77) / 0.88)) * smooth(t / 0.42);
