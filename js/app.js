@@ -1705,6 +1705,27 @@
         }
         shoreProf[b] = mm / 255;
       }
+      // 섬 좌우 가장자리에서 반사 그림자가 사각형 블록처럼 뚝 끊기지 않도록 해안선 밀집도를 가로 방향으로 넉넉히 번지게(가우시안) 만든 뒤 쓴다
+      const shSig = SHORE_N * 0.024,
+        shRad = Math.ceil(shSig * 3);
+      const shKer = new Float32Array(shRad * 2 + 1);
+      let shNorm = 0;
+      for (let k = -shRad; k <= shRad; k++) {
+        const kv = Math.exp(-(k * k) / (2 * shSig * shSig));
+        shKer[k + shRad] = kv;
+        shNorm += kv;
+      }
+      const shRaw = shoreProf,
+        shSoft = new Float32Array(SHORE_N);
+      for (let b = 0; b < SHORE_N; b++) {
+        let acc = 0;
+        for (let k = -shRad; k <= shRad; k++) {
+          const bb = b + k;
+          if (bb >= 0 && bb < SHORE_N) acc += shRaw[bb] * shKer[k + shRad];
+        }
+        shSoft[b] = acc / shNorm;
+      }
+      shoreProf = shSoft;
     } catch (err) {
       shoreProf = null;
     }
@@ -1771,12 +1792,40 @@
           cb2 = 88 - 12 * t;
         for (let x = 0; x < sw; x++) {
           const i = (y * sw + x) * 4;
-          const al = Math.min(1, (sd[i + 3] / 255) * 3.2) * ga;
+          // 실루엣 알파를 완만한 곡선으로 끌어올려 좌우 끝이 계단처럼 서지 않게 한다
+          const sn = Math.min(1, sd[i + 3] / 86);
+          const al = sn * sn * (3 - 2 * sn) * ga;
           dd[i] = cr;
           dd[i + 1] = cg2;
           dd[i + 2] = cb2;
           dd[i + 3] = al * 255;
         }
+      }
+      // 알파를 가로 방향으로 한 번 더 부드럽게 페더링해 직선 절단면이 생기지 않게 한다
+      const feSig = Math.max(1.4, sw * 0.0028),
+        feRad = Math.ceil(feSig * 3);
+      const feKer = new Float32Array(feRad * 2 + 1);
+      let feSum = 0;
+      for (let k = -feRad; k <= feRad; k++) {
+        const kv = Math.exp(-(k * k) / (2 * feSig * feSig));
+        feKer[k + feRad] = kv;
+        feSum += kv;
+      }
+      for (let k = 0; k <= feRad * 2; k++) feKer[k] /= feSum;
+      const feA = new Float32Array(sw),
+        feB = new Float32Array(sw);
+      for (let y = 0; y < cbH; y++) {
+        const ro = y * sw * 4;
+        for (let x = 0; x < sw; x++) feA[x] = dd[ro + x * 4 + 3];
+        for (let x = 0; x < sw; x++) {
+          let acc = 0;
+          for (let k = -feRad; k <= feRad; k++) {
+            const xx = x + k;
+            if (xx >= 0 && xx < sw) acc += feA[xx] * feKer[k + feRad];
+          }
+          feB[x] = acc;
+        }
+        for (let x = 0; x < sw; x++) dd[ro + x * 4 + 3] = feB[x];
       }
       cbx.putImageData(im2, 0, 0);
       skyCtx.drawImage(contactCv, 0, cbTop);
