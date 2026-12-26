@@ -1293,7 +1293,7 @@ body[data-scene='gate'] .dock {
 }
 @media (min-width: 960px) {
   .palace-layout {
-    grid-template-columns: minmax(0, 1.62fr) minmax(280px, 0.95fr);
+    grid-template-columns: minmax(0, 1.9fr) minmax(260px, 0.82fr);
     gap: 24px;
     align-items: start;
   }
@@ -1318,7 +1318,7 @@ body[data-scene='gate'] .dock {
 
 .map-scroll {
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: auto;
   border-radius: 4px;
   border: 1px solid rgba(201, 161, 90, 0.5);
   background:
@@ -1334,6 +1334,7 @@ body[data-scene='gate'] .dock {
 }
 .map-scroll::-webkit-scrollbar {
   height: 7px;
+  width: 7px;
 }
 .map-scroll::-webkit-scrollbar-thumb {
   background: rgba(201, 161, 90, 0.4);
@@ -1343,8 +1344,8 @@ body[data-scene='gate'] .dock {
 .map {
   position: relative;
   width: 100%;
-  min-width: 720px;
-  aspect-ratio: 1000 / 980;
+  min-width: 840px;
+  aspect-ratio: 1000 / 1300;
   container-type: inline-size;
 }
 @media (min-width: 960px) {
@@ -3950,7 +3951,7 @@ body[data-scene='hub'] .scene-hub .hub-foot {
 }
 .map-scroll {
   position: relative;
-  max-height: min(84vh, 820px);
+  max-height: clamp(340px, calc(100dvh - 240px), 860px);
   cursor: grab;
   touch-action: pan-x pan-y;
   overscroll-behavior: contain;
@@ -4281,11 +4282,17 @@ body[data-scene='hub'] .scene-hub .hub-foot {
     height: 36px;
   }
   .map-scroll {
-    max-height: min(76svh, 640px);
+    max-height: clamp(320px, calc(100svh - 200px), 720px);
   }
   .letter-item:hover .letter-card,
   .letter-item:focus-within .letter-card {
     transform: translateY(-10px) rotate(var(--tilt, -1.1deg)) scale(1.015);
+  }
+}
+/* 높이가 낮은 가로 화면(휴대폰 가로 등): 지도가 하단 독에 가리지 않게 */
+@media (max-height: 560px) {
+  .map-scroll {
+    max-height: max(200px, calc(100dvh - 200px));
   }
 }
 @media (prefers-reduced-motion: reduce) {

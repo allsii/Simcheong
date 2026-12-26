@@ -8,6 +8,11 @@
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const SCENES = ['gate', 'hub', 'world', 'nations', 'characters', 'palace', 'fest', 'play'];
+  // 궁궐 지도 좌표계: 가로 1000 × 세로 1300. 궁궐 배치(y 0~980)는 세로 1.3배로 펼쳐
+  // 위아래로도 이동할 여유를 두고, 가로 좌표는 그대로 쓴다.
+  const MAP_W = 1000;
+  const MAP_H = 1300;
+  const MAP_SY = MAP_H / 1000; // 1.3
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -275,8 +280,8 @@
   function centerMapOnEnter() {
     const scroller = $('#mapScroll');
     const room = ROOM_MAP[activeRoom];
-    const fx = room ? room.x / 1000 : 0.5;
-    const fy = room ? room.y / 980 : 0.5;
+    const fx = room ? room.x / MAP_W : 0.5;
+    const fy = room ? (room.y * MAP_SY) / MAP_H : 0.5;
     scroller.scrollLeft = scroller.scrollWidth * fx - scroller.clientWidth / 2;
     scroller.scrollTop = scroller.scrollHeight * fy - scroller.clientHeight / 2;
   }
@@ -2590,8 +2595,8 @@
         ctx.strokeStyle = secret ? '#bda4e477' : '#c5eaff99';
         ctx.setLineDash(secret ? [2, 10] : [8, 5]);
         ctx.beginPath();
-        ctx.moveTo(r.x, r.y);
-        ctx.lineTo(t.x, t.y);
+        ctx.moveTo(r.x, r.y * MAP_SY);
+        ctx.lineTo(t.x, t.y * MAP_SY);
         ctx.stroke();
       });
     });
@@ -2617,8 +2622,8 @@
         ' zone-' +
         r.zone +
         (r.secret ? ' secret' : '');
-      btn.style.setProperty('--x', r.x / 10 + '%');
-      btn.style.setProperty('--y', r.y / 9.8 + '%');
+      btn.style.setProperty('--x', (r.x / MAP_W) * 100 + '%');
+      btn.style.setProperty('--y', ((r.y * MAP_SY) / MAP_H) * 100 + '%');
       btn.style.setProperty('--w', w);
       btn.style.setProperty('--h', h);
       btn.dataset.room = r.id;
