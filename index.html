@@ -4,14 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#2a4c6e" />
-    <title>심청 · 수중궁전 이야기</title>
+    <title data-i18n="doc.title">심청 · 수중궁전 이야기</title>
     <meta
       name="description"
+      data-i18n-content="doc.desc"
       content="전래동화 심청과 파도 왕국 수중궁전의 세계관, 국가, 인물, 궁궐 안내도, 축제·명소를 담은 홈페이지."
     />
-    <meta property="og:title" content="심청 · 수중궁전 이야기" />
+    <meta property="og:title" data-i18n-content="doc.ogTitle" content="심청 · 수중궁전 이야기" />
     <meta
       property="og:description"
+      data-i18n-content="doc.ogDesc"
       content="전래동화 심청과 파도 왕국 수중궁전. 세계관, 국가, 인물, 궁궐 안내도, 축제·명소."
     />
     <meta property="og:type" content="website" />
@@ -22,12 +24,21 @@
       href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@300;400;500;600;700&family=Song+Myung&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="css/style.css?v=20261226p" />
+    <link rel="stylesheet" href="css/style.css?v=20261226q" />
+    <!-- 다국어(ko·en·ja·zh-CN·zh-TW) + 접속 IP 국가 자동 감지: 먼저 해석해 화면이 깜빡이지 않게 한다 -->
+    <script src="js/i18n.js?v=20261226q"></script>
+    <script src="js/i18n-en.js?v=20261226q"></script>
+    <script src="js/i18n-ja.js?v=20261226q"></script>
+    <script src="js/i18n-zh-cn.js?v=20261226q"></script>
+    <script src="js/i18n-zh-tw.js?v=20261226q"></script>
 
     <noscript
       ><style>
         #scene-gate {
           display: none;
+        }
+        html[data-i18n-pending] body {
+          visibility: visible;
         }
       </style></noscript
     >
@@ -66,48 +77,78 @@
 
     <!-- 상단 브랜드 (현판) -->
     <header class="topbar" id="topbar" inert>
-      <button class="brand" type="button" data-go="hub" aria-label="아버지, 만수무강 하소서. 입구로 돌아가기">
+      <button
+        class="brand"
+        type="button"
+        data-go="hub"
+        aria-label="아버지, 만수무강 하소서. 입구로 돌아가기"
+        data-i18n-aria-label="topbar.brandAria"
+      >
         <span class="brand-mark" aria-hidden="true">心</span>
-        <span class="brand-text">아버지, 만수무강 하소서.</span>
+        <span class="brand-text" data-i18n="topbar.brand">아버지, 만수무강 하소서.</span>
       </button>
     </header>
 
-    <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께 — 월하심해">
-      <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea4"></audio>
-      <button
-        id="musicToggle"
-        type="button"
-        aria-label="배경음악 재생"
-        aria-pressed="false"
-        title="해문 너머, 아버지께 — 월하심해"
-      >
-        <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16" fill="currentColor">
-          <path class="start" d="M5 2L18 10L5 18Z" />
-          <path class="stop" d="M4 3H8V17H4ZM12 3H16V17H12Z" /></svg
-        >BGM
-      </button>
-      <input id="musicVolume" type="range" min="0" max="100" value="32" aria-label="배경음악과 효과음 음량" />
+    <!-- 상단 오른쪽 HUD: 언어 선택기 + 배경음악 -->
+    <div class="hud-right" id="hudRight">
+      <div class="lang-switch" id="langSwitch" role="group" aria-label="언어 선택" data-i18n-aria-label="lang.group">
+        <button type="button" data-lang="ko" lang="ko" aria-pressed="true">KO</button>
+        <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+        <button type="button" data-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+        <button type="button" data-lang="zh-CN" lang="zh-CN" aria-pressed="false">简中</button>
+        <button type="button" data-lang="zh-TW" lang="zh-TW" aria-pressed="false">繁中</button>
+      </div>
+      <div class="music" role="group" aria-label="배경음악 해문 너머, 아버지께 — 월하심해" data-i18n-aria-label="music.group">
+        <audio id="bgm" loop preload="metadata" src="assets/haemun.mp3?v=deepsea4"></audio>
+        <button
+          id="musicToggle"
+          type="button"
+          aria-label="배경음악 재생"
+          aria-pressed="false"
+          title="해문 너머, 아버지께 — 월하심해"
+          data-i18n-title="music.track"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true" width="16" height="16" fill="currentColor">
+            <path class="start" d="M5 2L18 10L5 18Z" />
+            <path class="stop" d="M4 3H8V17H4ZM12 3H16V17H12Z" /></svg
+          >BGM
+        </button>
+        <input
+          id="musicVolume"
+          type="range"
+          min="0"
+          max="100"
+          value="32"
+          aria-label="배경음악과 효과음 음량"
+          data-i18n-aria-label="music.volume"
+        />
+      </div>
     </div>
     <main id="main">
-      <noscript><a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet">플레이 ↗</a></noscript>
+      <noscript><a class="play-btn" href="https://share.crack.wrtn.ai/sxvdvet" data-i18n="js.playBtn">플레이 ↗</a></noscript>
 
       <!-- ───────────── 0. 해수면 입구 (터치하면 심해로 급강하 잠수) ───────────── -->
-      <section class="scene scene-gate active" id="scene-gate" aria-label="심청 수중궁전 입구 — 바다 수면 위">
-        <button type="button" id="gateBtn" aria-label="수면 아래로 잠수하기">
+      <section
+        class="scene scene-gate active"
+        id="scene-gate"
+        aria-label="심청 수중궁전 입구 — 바다 수면 위"
+        data-i18n-aria-label="gate.aria"
+      >
+        <button type="button" id="gateBtn" aria-label="수면 아래로 잠수하기" data-i18n-aria-label="gate.btnAria">
           <canvas id="surfaceCanvas" aria-hidden="true"></canvas>
         </button>
-        <p class="gate-hint" aria-hidden="true">수면을 누르면 물속으로</p>
+        <p class="gate-hint" aria-hidden="true" data-i18n="gate.hint">수면을 누르면 물속으로</p>
         <button type="button" id="gateSilent" class="gate-silent">
           <svg viewBox="0 0 20 20" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
             <path d="M3 7.6h3l4-3.3v11.4l-4-3.3H3z" fill="currentColor" stroke="none" />
             <path d="M13.2 7.4l4.4 5.2M17.6 7.4l-4.4 5.2" />
           </svg>
-          <span>소리없이 입장</span>
+          <span data-i18n="gate.silent">소리없이 입장</span>
         </button>
       </section>
 
       <!-- ───────────── 1. 입구 허브 (물방울) ───────────── -->
-      <section class="scene scene-hub" id="scene-hub" aria-label="파도 왕국 입구">
+      <section class="scene scene-hub" id="scene-hub" aria-label="파도 왕국 입구" data-i18n-aria-label="hub.aria">
         <div class="wrap hub-wrap">
           <div class="bubble-field" id="bubbleField">
             <button
@@ -117,7 +158,10 @@
               style="--bx: 10%; --by: 33%; --bs: 1; --d: -0s; --dur: 6s; --rise: 230px; --rise-delay: 0s"
             >
               <span class="bub-blob" aria-hidden="true"></span>
-              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">海</span><span class="bub-name">세계관</span></span></button
+              <span class="bub-text"
+                ><span class="bub-glyph" aria-hidden="true" data-i18n="bubble.world.glyph">海</span
+                ><span class="bub-name" data-i18n="bubble.world.name">세계관</span></span
+              ></button
             ><button
               class="big-bubble"
               type="button"
@@ -125,7 +169,10 @@
               style="--bx: 26%; --by: 72%; --bs: 1; --d: -0.8s; --dur: 6.25s; --rise: 150px; --rise-delay: 0.08s"
             >
               <span class="bub-blob" aria-hidden="true"></span>
-              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">國</span><span class="bub-name">국가</span></span></button
+              <span class="bub-text"
+                ><span class="bub-glyph" aria-hidden="true" data-i18n="bubble.nations.glyph">國</span
+                ><span class="bub-name" data-i18n="bubble.nations.name">국가</span></span
+              ></button
             ><button
               class="big-bubble"
               type="button"
@@ -133,7 +180,10 @@
               style="--bx: 39%; --by: 23%; --bs: 1; --d: -1.6s; --dur: 6.5s; --rise: 260px; --rise-delay: 0.16s"
             >
               <span class="bub-blob" aria-hidden="true"></span>
-              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">人</span><span class="bub-name">인물</span></span></button
+              <span class="bub-text"
+                ><span class="bub-glyph" aria-hidden="true" data-i18n="bubble.chars.glyph">人</span
+                ><span class="bub-name" data-i18n="bubble.chars.name">인물</span></span
+              ></button
             ><button
               class="big-bubble"
               type="button"
@@ -141,7 +191,10 @@
               style="--bx: 61%; --by: 23%; --bs: 1; --d: -2.4s; --dur: 6.75s; --rise: 260px; --rise-delay: 0.24s"
             >
               <span class="bub-blob" aria-hidden="true"></span>
-              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">宮</span><span class="bub-name">궁궐</span></span></button
+              <span class="bub-text"
+                ><span class="bub-glyph" aria-hidden="true" data-i18n="bubble.palace.glyph">宮</span
+                ><span class="bub-name" data-i18n="bubble.palace.name">궁궐</span></span
+              ></button
             ><button
               class="big-bubble"
               type="button"
@@ -150,8 +203,8 @@
             >
               <span class="bub-blob" aria-hidden="true"></span>
               <span class="bub-text"
-                ><span class="bub-glyph" aria-hidden="true">遊</span
-                ><span class="bub-name">축제·명소</span></span
+                ><span class="bub-glyph" aria-hidden="true" data-i18n="bubble.fest.glyph">遊</span
+                ><span class="bub-name" data-i18n="bubble.fest.name">축제·명소</span></span
               ></button
             ><button
               class="big-bubble"
@@ -160,64 +213,74 @@
               style="--bx: 90%; --by: 33%; --bs: 1; --d: -4s; --dur: 7.25s; --rise: 230px; --rise-delay: 0.4s"
             >
               <span class="bub-blob" aria-hidden="true"></span>
-              <span class="bub-text"><span class="bub-glyph" aria-hidden="true">門</span><span class="bub-name">플레이</span></span>
+              <span class="bub-text"
+                ><span class="bub-glyph" aria-hidden="true" data-i18n="bubble.play.glyph">門</span
+                ><span class="bub-name" data-i18n="bubble.play.name">플레이</span></span
+              >
             </button>
           </div>
           <p class="hub-foot">
-            <button class="text-btn" type="button" data-go="gate">← 수면 위로</button>
+            <button class="text-btn" type="button" data-go="gate" data-i18n="hub.toSurface">← 수면 위로</button>
           </p>
         </div>
       </section>
 
       <!-- ───────────── 2. 세계관 ───────────── -->
-      <section class="scene scene-world" id="scene-world" aria-label="세계관">
+      <section class="scene scene-world" id="scene-world" aria-label="세계관" data-i18n-aria-label="worlds.aria">
         <div class="wrap">
           <article class="lore">
             <div
               class="vista"
               role="img"
               aria-label="고래가 지나는 바다 아래 등불을 밝힌 파도 왕국의 수중궁전"
+              data-i18n-aria-label="worlds.vistaAria"
             ></div>
             <div class="lore-copy">
-              <h3>바다 아래에도 아침이 온다</h3>
-              <p>뭍에서 닭이 울 무렵, 파도 왕국에서는 고래의 노랫소리가 새벽을 알립니다.</p>
-              <p>
+              <h3 data-i18n="worlds.h1">바다 아래에도 아침이 온다</h3>
+              <p data-i18n="worlds.p1">
+                뭍에서 닭이 울 무렵, 파도 왕국에서는 고래의 노랫소리가 새벽을 알립니다.
+              </p>
+              <p data-i18n="worlds.p2">
                 깊은 바다에 잠긴 궁궐의 한지 문 너머로 푸른 물빛이 일렁이고, 처마 위로는 물고기 떼가 지나가지요.
               </p>
-              <p><strong>이 땅에서는 인간과 수인이 함께 살아갑니다.</strong></p>
-              <p>하늘길로는 깃털 왕국의 전령이, 바닷길로는 파도 왕국의 상선이 오갑니다.</p>
-              <p>
+              <p><strong data-i18n="worlds.p3">이 땅에서는 인간과 수인이 함께 살아갑니다.</strong></p>
+              <p data-i18n="worlds.p4">하늘길로는 깃털 왕국의 전령이, 바닷길로는 파도 왕국의 상선이 오갑니다.</p>
+              <p data-i18n="worlds.p5">
                 서쪽 송곳니 왕국과의 긴장이 깊어지는 동안, 두 나라 사이에서 곡식을 기르던 흰털 왕국은 전쟁으로
                 사라졌습니다.
               </p>
-              <h3>해문 안쪽의 세상</h3>
-              <p>
+              <h3 data-i18n="worlds.h2">해문 안쪽의 세상</h3>
+              <p data-i18n="worlds.p6">
                 파도 왕국의 장인과 술사들은 거대한 유리벽과 술법으로 물의 무게를 견디고 궁 안에 공기를
                 가두었습니다. 바깥 바다와 맞닿은 해문을 지나면 마른 돌길이 펼쳐집니다.
               </p>
-              <p>그 길 끝 정전에서 황제는 신하들의 상소를 받고 나라의 일을 결정합니다.</p>
-              <p>어느 가을 아침, 황제의 내전에 상자 하나가 도착합니다.</p>
-              <p>
+              <p data-i18n="worlds.p7">그 길 끝 정전에서 황제는 신하들의 상소를 받고 나라의 일을 결정합니다.</p>
+              <p data-i18n="worlds.p8">어느 가을 아침, 황제의 내전에 상자 하나가 도착합니다.</p>
+              <p data-i18n="worlds.p9">
                 그 안에서 눈을 뜬 건 흰털 왕국의 어린 왕자 심청입니다. 아버지가 데리러 오겠다는 약속을 믿는 아기
                 토끼에게, 이제 이 낯선 궁궐이 집이 됩니다.
               </p>
               <details class="lore-ending">
                 <summary>
-                  <span class="ending-prompt">당신은...</span>
-                  <span class="ending-line">당신은 강대국의 황제이자 이 작은 아해의 원수입니다.</span>
+                  <span class="ending-prompt" data-i18n="worlds.endingPrompt">당신은...</span>
+                  <span class="ending-line" data-i18n="worlds.endingLine">
+                    당신은 강대국의 황제이자 이 작은 아해의 원수입니다.
+                  </span>
                 </summary>
               </details>
             </div>
           </article>
           <nav class="scene-foot">
-            <button class="text-btn" type="button" data-go="hub">← 입구</button
-            ><button class="text-btn" type="button" data-go="nations">다음 · 국가 →</button>
+            <button class="text-btn" type="button" data-go="hub" data-i18n="worlds.prev">← 입구</button
+            ><button class="text-btn" type="button" data-go="nations" data-i18n="worlds.next">
+              다음 · 국가 →
+            </button>
           </nav>
         </div>
       </section>
-      <section class="scene scene-nations" id="scene-nations" aria-label="국가">
+      <section class="scene scene-nations" id="scene-nations" aria-label="국가" data-i18n-aria-label="nations.aria">
         <div class="wrap">
-          <div class="world-orbs" role="group" aria-label="나라 선택">
+          <div class="world-orbs" role="group" aria-label="나라 선택" data-i18n-aria-label="nations.group">
             <button
               class="world-orb"
               type="button"
@@ -227,8 +290,8 @@
               style="--oc: #7fe0c4"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>파도 왕국</strong>
-              <small>동쪽 바다 아래</small>
+              <strong data-i18n="nations.pado.name">파도 왕국</strong>
+              <small data-i18n="nations.pado.badge">동쪽 바다 아래</small>
             </button>
             <button
               class="world-orb"
@@ -239,8 +302,8 @@
               style="--oc: #a9d4ff"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>깃털 왕국</strong>
-              <small>동쪽의 하늘</small>
+              <strong data-i18n="nations.feather.name">깃털 왕국</strong>
+              <small data-i18n="nations.feather.badge">동쪽의 하늘</small>
             </button>
             <button
               class="world-orb"
@@ -251,8 +314,8 @@
               style="--oc: #f0a486"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>송곳니 왕국</strong>
-              <small>서쪽의 군사 강국</small>
+              <strong data-i18n="nations.fang.name">송곳니 왕국</strong>
+              <small data-i18n="nations.fang.badge">서쪽의 군사 강국</small>
             </button>
             <button
               class="world-orb"
@@ -263,68 +326,94 @@
               style="--oc: #f1ead9"
             >
               <span class="jewel" aria-hidden="true"></span>
-              <strong>흰털 왕국</strong>
-              <small>사라진 나라</small>
+              <strong data-i18n="nations.white.name">흰털 왕국</strong>
+              <small data-i18n="nations.white.badge">사라진 나라</small>
             </button>
           </div>
 
           <article class="world-detail" id="worldDetail" aria-live="polite"></article>
 
-          <nav class="scene-foot" aria-label="다음으로">
-            <button class="text-btn" type="button" data-go="world">← 세계관</button>
-            <button class="text-btn" type="button" data-go="characters">다음 · 인물 →</button>
+          <nav class="scene-foot" aria-label="다음으로" data-i18n-aria-label="common.nextNav">
+            <button class="text-btn" type="button" data-go="world" data-i18n="nations.prev">← 세계관</button>
+            <button class="text-btn" type="button" data-go="characters" data-i18n="nations.next">
+              다음 · 인물 →
+            </button>
           </nav>
         </div>
       </section>
 
       <!-- ───────────── 3. 인물 ───────────── -->
-      <section class="scene scene-characters" id="scene-characters" aria-label="인물">
+      <section class="scene scene-characters" id="scene-characters" aria-label="인물" data-i18n-aria-label="chars.aria">
         <div class="wrap">
-          <div class="char-tabs" role="tablist" aria-label="인물 선택">
+          <div class="char-tabs" role="tablist" aria-label="인물 선택" data-i18n-aria-label="chars.tabsAria">
             <button class="char-tab active" type="button" role="tab" aria-selected="true" data-char="sim">
-              심청<small>토끼 수인</small>
+              <span data-i18n="chars.tab.sim.name">심청</span><small data-i18n="chars.tab.sim.role">토끼 수인</small>
             </button>
             <button class="char-tab" type="button" role="tab" aria-selected="false" data-char="ju">
-              주자헌<small>해달 수인</small>
+              <span data-i18n="chars.tab.ju.name">주자헌</span><small data-i18n="chars.tab.ju.role">해달 수인</small>
             </button>
             <button class="char-tab" type="button" role="tab" aria-selected="false" data-char="bae">
-              배석교<small>거북이 수인</small>
+              <span data-i18n="chars.tab.bae.name">배석교</span><small data-i18n="chars.tab.bae.role">거북이 수인</small>
             </button>
           </div>
 
           <div class="char-layout" id="characterPanel">
             <div class="char-viewer" id="charViewer">
-              <button class="stage-arrow prev" id="stagePrev" type="button" aria-label="이전 시기">‹</button>
+              <button
+                class="stage-arrow prev"
+                id="stagePrev"
+                type="button"
+                aria-label="이전 시기"
+                data-i18n-aria-label="chars.prevStage"
+              >
+                ‹
+              </button>
               <img
                 id="charImg"
                 class="char-img"
                 src="assets/simcheong-infant.png?v=infant3"
                 alt="거북이 등껍질을 메고 노란 공갈젖꼭지를 물고 앉아 있는 아기 토끼 수인 심청"
+                data-i18n-alt="stages.0.alt"
                 draggable="false"
               />
-              <button class="stage-arrow next" id="stageNext" type="button" aria-label="다음 시기">›</button>
+              <button
+                class="stage-arrow next"
+                id="stageNext"
+                type="button"
+                aria-label="다음 시기"
+                data-i18n-aria-label="chars.nextStage"
+              >
+                ›
+              </button>
               <div class="char-plate" aria-live="polite">
-                <span id="charPlateName">심청</span><small id="charPlateSub">영아기</small>
+                <span id="charPlateName" data-i18n="chars.sim.name">심청</span
+                ><small id="charPlateSub" data-i18n="stages.0.label">영아기</small>
               </div>
             </div>
 
             <div class="char-info" id="charInfo">
               <div class="char-head">
-                <h3 id="charName">심청</h3>
-                <p class="char-role" id="charRole">토끼 수인</p>
+                <h3 id="charName" data-i18n="chars.sim.name">심청</h3>
+                <p class="char-role" id="charRole" data-i18n="chars.sim.roleShort">토끼 수인</p>
               </div>
 
-              <div class="stage-rail" id="stageRail" role="group" aria-label="심청의 시절"></div>
+              <div
+                class="stage-rail"
+                id="stageRail"
+                role="group"
+                aria-label="심청의 시절"
+                data-i18n-aria-label="chars.stageRailAria"
+              ></div>
 
               <div class="char-chips" id="charChips"></div>
 
               <dl class="char-facts">
                 <div>
-                  <dt>외형</dt>
+                  <dt data-i18n="chars.look">외형</dt>
                   <dd id="charLook"></dd>
                 </div>
                 <div>
-                  <dt>성격</dt>
+                  <dt data-i18n="chars.heart">성격</dt>
                   <dd id="charHeart"></dd>
                 </div>
               </dl>
@@ -336,25 +425,32 @@
           <!-- 심청 탭에서만 보이는 '젖은 편지' -->
           <section class="letter-hall" id="simLetters" aria-labelledby="simLettersTitle" hidden>
             <div class="letter-hall-head">
-              <h3 id="simLettersTitle">젖은 편지</h3>
-              <p>물속 깊은 궁궐까지 흘러든, 심청이 아버지께 띄운 편지들</p>
+              <h3 id="simLettersTitle" data-i18n="letters.title">젖은 편지</h3>
+              <p data-i18n="letters.subtitle">물속 깊은 궁궐까지 흘러든, 심청이 아버지께 띄운 편지들</p>
             </div>
             <ul class="letter-list" id="letterList"></ul>
           </section>
 
-          <nav class="scene-foot" aria-label="다음으로">
-            <button class="text-btn" type="button" data-go="nations">← 국가</button>
-            <button class="text-btn" type="button" data-go="palace">다음 · 수중궁전 →</button>
+          <nav class="scene-foot" aria-label="다음으로" data-i18n-aria-label="common.nextNav">
+            <button class="text-btn" type="button" data-go="nations" data-i18n="chars.prev">← 국가</button>
+            <button class="text-btn" type="button" data-go="palace" data-i18n="chars.next">
+              다음 · 수중궁전 →
+            </button>
           </nav>
         </div>
       </section>
 
       <!-- ───────────── 4. 수중궁전 안내도 ───────────── -->
-      <section class="scene scene-palace" id="scene-palace" aria-label="수중궁전 궁궐 안내도">
+      <section
+        class="scene scene-palace"
+        id="scene-palace"
+        aria-label="수중궁전 궁궐 안내도"
+        data-i18n-aria-label="palace.aria"
+      >
         <div class="wrap wrap-wide">
           <div class="palace-layout">
             <div class="map-col">
-              <p class="map-hint">끌어서 옮기고, ＋·−·휠·핀치로 확대·축소해 보세요</p>
+              <p class="map-hint" data-i18n="palace.hint">끌어서 옮기고, ＋·−·휠·핀치로 확대·축소해 보세요</p>
               <div class="map-view" id="mapView">
                 <div class="map-scroll" id="mapScroll">
                   <div class="map" id="palaceMap">
@@ -363,49 +459,90 @@
                     <!-- 방 버튼은 js/app.js에서 생성 -->
                   </div>
                 </div>
-                <div class="map-tools" id="mapTools" role="group" aria-label="지도 확대·축소">
-                  <button type="button" id="mapZoomOut" aria-label="지도 축소" title="축소">−</button>
+                <div
+                  class="map-tools"
+                  id="mapTools"
+                  role="group"
+                  aria-label="지도 확대·축소"
+                  data-i18n-aria-label="palace.toolsAria"
+                >
+                  <button
+                    type="button"
+                    id="mapZoomOut"
+                    aria-label="지도 축소"
+                    title="축소"
+                    data-i18n-aria-label="palace.zoomOut"
+                    data-i18n-title="palace.zoomOutShort"
+                  >
+                    −
+                  </button>
                   <span class="map-zoom-label" id="mapZoomLabel" aria-live="polite">100%</span>
-                  <button type="button" id="mapZoomIn" aria-label="지도 확대" title="확대">＋</button>
-                  <button type="button" id="mapZoomReset" aria-label="지도 크기 초기화" title="초기화">⟲</button>
+                  <button
+                    type="button"
+                    id="mapZoomIn"
+                    aria-label="지도 확대"
+                    title="확대"
+                    data-i18n-aria-label="palace.zoomIn"
+                    data-i18n-title="palace.zoomInShort"
+                  >
+                    ＋
+                  </button>
+                  <button
+                    type="button"
+                    id="mapZoomReset"
+                    aria-label="지도 크기 초기화"
+                    title="초기화"
+                    data-i18n-aria-label="palace.zoomReset"
+                    data-i18n-title="palace.zoomResetShort"
+                  >
+                    ⟲
+                  </button>
                 </div>
               </div>
             </div>
 
             <aside class="room-panel" id="roomPanel" aria-live="polite">
-              <p class="room-zone" style="--zc: #6fd6b8">궁궐 안내도</p>
-              <h3 class="room-name">방을 골라 보세요</h3>
+              <p class="room-zone" style="--zc: #6fd6b8" data-i18n="palace.panelZone">궁궐 안내도</p>
+              <h3 class="room-name" data-i18n="palace.panelTitle">방을 골라 보세요</h3>
               <ul class="room-legend">
-                <li><i style="--zc: #6fd6b8"></i>중앙 축</li>
-                <li><i style="--zc: #e8c77a"></i>내전</li>
-                <li><i style="--zc: #e07a5f"></i>외전</li>
-                <li><i style="--zc: #8fb8e8"></i>동서길</li>
-                <li><i style="--zc: #7fd9a4"></i>동쪽</li>
-                <li><i style="--zc: #c9a6e8"></i>서쪽</li>
+                <li><i style="--zc: #6fd6b8"></i><span data-i18n="zones.center">중앙 축</span></li>
+                <li><i style="--zc: #e8c77a"></i><span data-i18n="zones.inner">내전</span></li>
+                <li><i style="--zc: #e07a5f"></i><span data-i18n="zones.outer">외전</span></li>
+                <li><i style="--zc: #8fb8e8"></i><span data-i18n="zones.road">동서길</span></li>
+                <li><i style="--zc: #7fd9a4"></i><span data-i18n="zones.east">동쪽</span></li>
+                <li><i style="--zc: #c9a6e8"></i><span data-i18n="zones.west">서쪽</span></li>
               </ul>
             </aside>
           </div>
 
-          <nav class="scene-foot" aria-label="다음으로">
-            <button class="text-btn" type="button" data-go="characters">← 인물</button>
-            <button class="text-btn" type="button" data-go="fest">다음 · 축제·명소 →</button>
+          <nav class="scene-foot" aria-label="다음으로" data-i18n-aria-label="common.nextNav">
+            <button class="text-btn" type="button" data-go="characters" data-i18n="palace.prev">← 인물</button>
+            <button class="text-btn" type="button" data-go="fest" data-i18n="palace.next">
+              다음 · 축제·명소 →
+            </button>
           </nav>
         </div>
       </section>
 
       <!-- ───────────── 5. 축제 · 명소 ───────────── -->
-      <section class="scene scene-fest" id="scene-fest" aria-label="파도 왕국의 축제와 명소, 놀거리">
+      <section
+        class="scene scene-fest"
+        id="scene-fest"
+        aria-label="파도 왕국의 축제와 명소, 놀거리"
+        data-i18n-aria-label="fest.aria"
+      >
         <div class="wrap wrap-wide">
           <!-- 사계절 축제 -->
           <div class="fest-block">
-            <h3 class="fest-heading">사계절 축제</h3>
-            <div class="season-tabs" role="tablist" aria-label="계절 선택">
+            <h3 class="fest-heading" data-i18n="fest.seasons">사계절 축제</h3>
+            <div class="season-tabs" role="tablist" aria-label="계절 선택" data-i18n-aria-label="fest.seasonTabsAria">
               <button
                 class="season-tab active"
                 type="button"
                 role="tab"
                 aria-selected="true"
                 aria-label="봄"
+                data-i18n-aria-label="seasons.spring.label"
                 data-season="spring"
                 style="--sc: #8fe3a8"
               >
@@ -417,6 +554,7 @@
                 role="tab"
                 aria-selected="false"
                 aria-label="여름"
+                data-i18n-aria-label="seasons.summer.label"
                 data-season="summer"
                 style="--sc: #6fd6b8"
               >
@@ -428,6 +566,7 @@
                 role="tab"
                 aria-selected="false"
                 aria-label="가을"
+                data-i18n-aria-label="seasons.autumn.label"
                 data-season="autumn"
                 style="--sc: #e8c77a"
               >
@@ -439,6 +578,7 @@
                 role="tab"
                 aria-selected="false"
                 aria-label="겨울"
+                data-i18n-aria-label="seasons.winter.label"
                 data-season="winter"
                 style="--sc: #a9d4ff"
               >
@@ -450,29 +590,31 @@
 
           <!-- 명소 & 놀거리 -->
           <div class="spot-block">
-            <h3 class="fest-heading">명소와 놀거리</h3>
-            <div class="spot-tabs" role="tablist" aria-label="분류 선택">
+            <h3 class="fest-heading" data-i18n="fest.spots">명소와 놀거리</h3>
+            <div class="spot-tabs" role="tablist" aria-label="분류 선택" data-i18n-aria-label="fest.spotTabsAria">
               <button class="spot-tab active" type="button" role="tab" aria-selected="true" data-cat="sight">
-                명소 <small>3</small>
+                <span data-i18n="fest.tab.sight">명소</span> <small>3</small>
               </button>
               <button class="spot-tab" type="button" role="tab" aria-selected="false" data-cat="play">
-                놀거리 <small>6</small>
+                <span data-i18n="fest.tab.play">놀거리</span> <small>6</small>
               </button>
             </div>
             <div class="spot-grid" id="spotGrid"></div>
           </div>
 
-          <nav class="scene-foot" aria-label="다음으로">
-            <button class="text-btn" type="button" data-go="palace">← 수중궁전</button>
-            <button class="text-btn" type="button" data-go="play">다음 · 플레이 →</button>
+          <nav class="scene-foot" aria-label="다음으로" data-i18n-aria-label="common.nextNav">
+            <button class="text-btn" type="button" data-go="palace" data-i18n="fest.prev">← 수중궁전</button>
+            <button class="text-btn" type="button" data-go="play" data-i18n="fest.next">
+              다음 · 플레이 →
+            </button>
           </nav>
         </div>
       </section>
 
       <!-- ───────────── 6. 플레이 포털 ───────────── -->
-      <section class="scene scene-play" id="scene-play" aria-label="플레이">
+      <section class="scene scene-play" id="scene-play" aria-label="플레이" data-i18n-aria-label="play.aria">
         <div class="wrap play-wrap">
-          <p class="play-wish" aria-hidden="true">아버지, 만수무강 하소서.</p>
+          <p class="play-wish" aria-hidden="true" data-i18n="topbar.brand">아버지, 만수무강 하소서.</p>
           <div class="portal-wrap">
             <span class="portal-lobe lobe-a" aria-hidden="true"></span>
             <span class="portal-lobe lobe-b" aria-hidden="true"></span>
@@ -480,6 +622,7 @@
             <a
               class="portal"
               aria-label="아버지, 만수무강 하소서 — 크랙에서 플레이하기 (새 창에서 열기)"
+              data-i18n-aria-label="play.portalAria"
               href="https://share.crack.wrtn.ai/sxvdvet"
               target="_blank"
               rel="noopener"
@@ -496,9 +639,9 @@
             </a>
           </div>
 
-          <nav class="scene-foot scene-foot-center" aria-label="돌아가기">
-            <button class="text-btn" type="button" data-go="fest">← 축제·명소로</button>
-            <button class="text-btn" type="button" data-go="hub">입구로</button>
+          <nav class="scene-foot scene-foot-center" aria-label="돌아가기" data-i18n-aria-label="play.backNav">
+            <button class="text-btn" type="button" data-go="fest" data-i18n="play.prev">← 축제·명소로</button>
+            <button class="text-btn" type="button" data-go="hub" data-i18n="play.home">입구로</button>
           </nav>
         </div>
       </section>
@@ -515,7 +658,14 @@
     >
       <div class="letter-modal-backdrop" data-letter-close></div>
       <div class="letter-modal-panel" id="letterModalPanel" role="document" tabindex="-1">
-        <button class="letter-close" id="letterClose" type="button" data-letter-close aria-label="편지 닫기">
+        <button
+          class="letter-close"
+          id="letterClose"
+          type="button"
+          data-letter-close
+          aria-label="편지 닫기"
+          data-i18n-aria-label="letters.close"
+        >
           ×
         </button>
         <div
@@ -524,6 +674,7 @@
           role="button"
           tabindex="0"
           aria-label="편지 뒷장 보기"
+          data-i18n-aria-label="letters.flipShowBack"
           aria-pressed="false"
         >
           <div class="letter-flip-inner">
@@ -531,11 +682,11 @@
               <figure class="letter-paper">
                 <img id="letterModalImg" src="" alt="" draggable="false" />
               </figure>
-              <p class="letter-flip-hint">뒷장</p>
+              <p class="letter-flip-hint" data-i18n="letters.backHint">뒷장</p>
             </div>
             <div class="letter-face letter-back" aria-hidden="true">
               <div class="letter-reader" id="letterReader">
-                <p class="letter-reader-kicker">젖은 편지 · 아버지께</p>
+                <p class="letter-reader-kicker" data-i18n="letters.kickerModal">젖은 편지 · 아버지께</p>
                 <h2 id="letterModalTitle"></h2>
                 <div class="letter-body" id="letterModalBody"></div>
               </div>
@@ -546,28 +697,35 @@
     </div>
 
     <!-- 하단 물방울 메뉴 -->
-    <nav class="dock" id="dock" inert aria-label="주요 메뉴">
+    <nav class="dock" id="dock" inert aria-label="주요 메뉴" data-i18n-aria-label="dock.aria">
       <button type="button" data-go="world">
-        <span class="dock-ico" aria-hidden="true">海</span><span class="dock-label">세계관</span>
+        <span class="dock-ico" aria-hidden="true" data-i18n="bubble.world.glyph">海</span
+        ><span class="dock-label" data-i18n="dock.world">세계관</span>
       </button>
       <button type="button" data-go="nations">
-        <span class="dock-ico" aria-hidden="true">國</span><span class="dock-label">국가</span>
+        <span class="dock-ico" aria-hidden="true" data-i18n="bubble.nations.glyph">國</span
+        ><span class="dock-label" data-i18n="dock.nations">국가</span>
       </button>
       <button type="button" data-go="characters">
-        <span class="dock-ico" aria-hidden="true">人</span><span class="dock-label">인물</span>
+        <span class="dock-ico" aria-hidden="true" data-i18n="bubble.chars.glyph">人</span
+        ><span class="dock-label" data-i18n="dock.chars">인물</span>
       </button>
       <button type="button" data-go="palace">
-        <span class="dock-ico" aria-hidden="true">宮</span><span class="dock-label">궁궐</span>
+        <span class="dock-ico" aria-hidden="true" data-i18n="bubble.palace.glyph">宮</span
+        ><span class="dock-label" data-i18n="dock.palace">궁궐</span>
       </button>
-      <button type="button" data-go="fest" aria-label="축제·명소">
-        <span class="dock-ico" aria-hidden="true">遊</span
-        ><span class="dock-label">축제<span class="dock-label-long">·명소</span></span>
+      <button type="button" data-go="fest" aria-label="축제·명소" data-i18n-aria-label="bubble.fest.name">
+        <span class="dock-ico" aria-hidden="true" data-i18n="bubble.fest.glyph">遊</span
+        ><span class="dock-label"
+          ><span data-i18n="dock.festShort">축제</span><span class="dock-label-long" data-i18n="dock.festLong">·명소</span></span
+        >
       </button>
       <button type="button" data-go="play">
-        <span class="dock-ico" aria-hidden="true">門</span><span class="dock-label">플레이</span>
+        <span class="dock-ico" aria-hidden="true" data-i18n="bubble.play.glyph">門</span
+        ><span class="dock-label" data-i18n="dock.play">플레이</span>
       </button>
     </nav>
 
-    <script src="js/app.js?v=20261226p"></script>
+    <script src="js/app.js?v=20261226q"></script>
   </body>
 </html>

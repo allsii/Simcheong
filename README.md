@@ -10,6 +10,7 @@
   - `assets/*.png` — 투명 배경으로 누끼 처리한 캐릭터 이미지 (심청 5단계 · 주자헌 · 배석교)
   - `assets/depths-hub.webp` · `assets/whale-hub.webp` · `assets/whale-hub-body.webp` · `assets/whale-hub-fin.webp` · `assets/hub-sea-mask.png` — 허브 배경용 고래 없는 수중궁전 일러스트, 대왕고래 원본 스프라이트, 가슴지느러미를 분리해 몸통을 복원한 레이어와 지느러미 레이어(어깨 관절 회전 · 꼬리짓 애니메이션용), 바다 물결 마스크
   - `assets/simcheong-letter-1.webp` · `simcheong-letter-toddler.webp` · `simcheong-letter-382.webp` · `simcheong-letter-744.webp` · `simcheong-letter-747.webp` · `simcheong-letter-1000.webp` — 인물 > 심청 하단 ‘젖은 편지’의 편지 6통 (첫번째 소식(첫해) · 이백 서른 아홉 번째 소식(다섯해) · 삼백 여든 두 번째 소식(여덟해) · 칠백마흔 네번째 / 일흔번째 소식(열넷해) · 일천번째 소식(스무해))
+  - `js/i18n.js` · `js/i18n-en.js` · `js/i18n-ja.js` · `js/i18n-zh-cn.js` · `js/i18n-zh-tw.js` — 5개 언어(한국어·English·日本語·简体中文·繁體中文) 번역과 접속 IP 국가 자동 감지(ipwho.is → api.country.is, 각 1.8초 타임아웃 폴백 체인 · KR→ko, JP→ja, CN/SG→zh-CN, TW/HK/MO→zh-TW, 그 외→en). URL `?lang=` · localStorage · 브라우저 언어 초안 순으로 정하고, 상단 언어 선택기(KO·EN·日本語·简中·繁中)로 언제든 바꿀 수 있습니다(선택은 localStorage에 저장).
   - `assets/haemun.mp3` — 잔잔한 심해 궁궐 배경음악 (해문 너머, 아버지께 — 월하심해, 거문고·해금·단소·소금, 무박자 앰비언트 약 180초 루프 · 저역 둠칫 비트 제거를 위해 100Hz 하이패스와 100~200Hz -3.5dB 정리, 소금 멜로디가 초반 4~5초부터 들리도록 앞머리를 조정, 물속으로 잠수할 때 페이드 인, BGM 토글·음량 슬라이더)
 
 ## 둘러보기
@@ -20,6 +21,12 @@
 4. **수중궁전** — 픽셀 도트 궁궐 안내도에서 규모·성격이 다른 전각과 마당, 문, 회랑을 눌러 위치와 쓰임을 확인합니다. (이름 없는 작은 자리도 숨어 있어요.)
 5. **축제·명소** — 파도 왕국의 사계절 축제(계절 탭)와 명소·놀거리 현판(분류 탭, 클릭해 펼치기)을 둘러봅니다.
 6. **플레이** — https://share.crack.wrtn.ai/sxvdvet 에서 「심청」 이야기를 플레이합니다.
+
+## 다국어 (i18n)
+
+- 언어: `ko` · `en` · `ja` · `zh-CN` · `zh-TW`. `index.html`의 정적 텍스트는 `data-i18n` / `data-i18n-aria-label` · `-title` · `-alt` · `-content`로, `js/app.js`의 데이터(세계관·국가·인물·젖은 편지·궁궐 안내도·축제·명소)는 언어별 번역 묶음(`SIM_I18N.data(lang)`)으로 번역됩니다.
+- 접속 시 `?lang=...` → `localStorage('simcheong-lang')` → 브라우저 언어 초안이 없으면 GeoIP로 접속 국가를 확인해 자동 선택합니다(실패·타임아웃 시 브라우저 언어 유지).
+- 해수면 첫 화면의 힌트·버튼, 상단 브랜드, 하단 독, 편지 모달까지 모두 번역되며 `document.documentElement.lang`도 현재 언어에 맞춰 바뀝니다.
 
 ## 웹폰트 (모두 상업적 이용 가능한 무료 라이선스)
 

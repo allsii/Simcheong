@@ -18,6 +18,18 @@
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (x) => Math.max(0, Math.min(1, x));
   const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+
+  // ── 다국어(i18n) 도우미 ────────────────────────────────────────────────
+  // i18n.js가 먼저 언어를 정해 둔다(URL ?lang= → localStorage → 브라우저 언어 초안 → IP 국가 비동기 보정).
+  const I18N = window.SIM_I18N || null;
+  // 번역 문자열: 한국어(ko)거나 번역이 없으면 호출부의 한국어 원문을 그대로 쓴다
+  const tr = (key, ko) => {
+    const v = I18N && I18N.str(key);
+    return v == null ? ko : v;
+  };
+  // 현재 언어의 데이터 번역 묶음 (en·ja·zh-CN·zh-TW) — 한국어면 null
+  const tx = () => (I18N ? I18N.data() : null);
+  const koClone = (o) => JSON.parse(JSON.stringify(o));
   // 실사 수중 촬영 같은 기포 스프라이트를 한 번 그려 재사용한다.
   // (맑은 유리 같은 몸통 + 가장자리 프레넬 테두리 + 위-왼쪽 스페큘러 하이라이트 + 빛 반대편의 굴절 반사광)
   // (잠수 중에는 세로로 살짝 길쭉한 타원형으로 늘려 그린다)
@@ -357,7 +369,7 @@
 
   function syncMusic() {
     toggle.setAttribute('aria-pressed', String(!track.paused));
-    toggle.setAttribute('aria-label', track.paused ? '배경음악 재생' : '배경음악 일시정지');
+    toggle.setAttribute('aria-label', track.paused ? tr('js.musicPlay', '배경음악 재생') : tr('js.musicPause', '배경음악 일시정지'));
   }
   // '소리없이 입장': 지금 나고 있던 소리(배경음악·입수음·효과음)를 모두 완전히 멈춘다.
   // 허브에서 듣던 배경음악이 켜진 채 수면으로 돌아와 '소리없이 입장'을 눌러도 소리가 새지 않도록,
@@ -1492,6 +1504,12 @@
     sctx.restore();
   }
 
+  // 해가 지는 자리: 하늘 캔버스(skyCv) 안에서의 가로 비율 — 본섬 폐허의 중심(대전각과 성채 탑 사이 뒤편)
+  // (paintRuinedKingdom의 본섬 기준점 mx = sw * (sw < sh ? 0.6 : 0.66)와 같은 값)
+  const sunSkyU = (sw, sh) => (sw < sh ? 0.6 : 0.66);
+  const SUN_UP = 0.1; // 해 원반 중심의 높이 (실루엣 기준 크기 K 대비, 수평선 위)
+  const SUN_R = 0.036; // 해 원반 반지름 (K 대비)
+
   // 하늘: 어스름한 푸른 하늘 + 수평선의 따뜻한 빛무리 + 층층이 깔린 구름 + 멸망한 왕국 실루엣
   function paintSky() {
     // 해상도에 맞춰 촘촘하게 그려 두고, 천천히 흐르는 구름처럼 살짝씩 옮겨 보여 준다
@@ -1500,6 +1518,9 @@
     const sh = Math.max(2, Math.round(((sw / 1.18) * surfH) / surfW));
     skyCv.width = sw;
     skyCv.height = sh;
+    const hy = HY * sh;
+    const K0 = Math.min(sh, sw * 0.86);
+    const uSun = sunSkyU(sw, sh);
     const img = skyCtx.createImageData(sw, sh);
     const d = img.data;
     const skyStops = [
@@ -1541,9 +1562,9 @@
           g += (cg - g) * dd;
           b += (cb - b) * dd;
         }
-        // 수평선 근처 따뜻한 빛무리
-        const gx = (u - 0.47) * 1.6,
-          gy = (k - 1.0) * 2.4;
+        // 해가 앉은 수평선 너머 따뜻한 빛무리 — 폐허 뒤로 번지는 노을빛
+        const gx = (u - uSun) * 1.6,
+          gy = (k - 0.97) * 2.4;
         const glow = Math.exp(-(gx * gx + gy * gy) * 9.0) * 0.34;
         r += (255 - r) * glow;
         g += (206 - g) * glow * 0.78;
@@ -1558,8 +1579,33 @@
       }
     }
     skyCtx.putImageData(img, 0, 0);
+    // 폐허 뒤로 지는 해 — 은은한 햇살 원반과 번지는 노을빛 테두리.
+    // (아래에서 이 위에 폐허 실루엣을 덮으므로, 해는 실루엣 뒤에서 뚫린 창틈·무너진 틈으로만 비친다)
+    const sunX = uSun * sw, sunY = hy - SUN_UP * K0;
+    skyCtx.save();
+    skyCtx.globalCompositeOperation = 'lighter';
+    const haloR = 0.34 * K0;
+    const halo = skyCtx.createRadialGradient(sunX, sunY, 0, sunX, sunY, haloR);
+    halo.addColorStop(0, 'rgba(255, 230, 192, 0.42)');
+    halo.addColorStop(0.18, 'rgba(255, 216, 168, 0.3)');
+    halo.addColorStop(0.48, 'rgba(250, 202, 154, 0.14)');
+    halo.addColorStop(1, 'rgba(246, 198, 148, 0)');
+    skyCtx.fillStyle = halo;
+    skyCtx.beginPath();
+    skyCtx.arc(sunX, sunY, haloR, 0, Math.PI * 2);
+    skyCtx.fill();
+    const discR = SUN_R * K0;
+    const disc = skyCtx.createRadialGradient(sunX, sunY, 0, sunX, sunY, discR);
+    disc.addColorStop(0, 'rgba(255, 250, 234, 1)');
+    disc.addColorStop(0.58, 'rgba(255, 236, 198, 0.86)');
+    disc.addColorStop(0.86, 'rgba(255, 214, 160, 0.34)');
+    disc.addColorStop(1, 'rgba(255, 206, 148, 0)');
+    skyCtx.fillStyle = disc;
+    skyCtx.beginPath();
+    skyCtx.arc(sunX, sunY, discR, 0, Math.PI * 2);
+    skyCtx.fill();
+    skyCtx.restore();
     // 수평선 너머 멸망한 왕국 실루엣 — 실사 폐허(뜯긴 지붕·서까래·부서진 석재·기운 탑·기둥·잔해·바위 능선)
-    const hy = HY * sh;
     ruinCv.width = sw;
     ruinCv.height = sh;
     ruinCtx.clearRect(0, 0, sw, sh);
@@ -1592,7 +1638,6 @@
       /* 픽셀 접근이 막혀도 연기·천은 그대로 그려진다 */
     }
     // 왕국 실루엣 위로 은은한 해무 베일 — 폐허 전체가 옅은 안개 속 먼 수평선 너머로 바래 보이게
-    const K0 = Math.min(sh, sw * 0.86);
     const veilH = K0 * 0.3;
     const veil = skyCtx.createLinearGradient(0, hy - veilH, 0, hy + 3);
     veil.addColorStop(0, 'rgba(206, 210, 212, 0)');
@@ -1633,15 +1678,23 @@
     waveKz = new Float32Array(NW),
     wavePh0 = new Float32Array(NW),
     waveDp = new Float32Array(NW);
-  // 낮게 기운 해: 화면 중앙보다 살짝 왼쪽 수평선 너머
-  const SUN = (() => {
-    const x = -0.05,
-      y = 0.17,
-      z = 1,
-      l = Math.hypot(x, y, z);
-    return { x: x / l, y: y / l, z: z / l };
-  })();
+  // 낮게 기운 해: 하늘에 그린 해(폐허 뒤)의 현재 화면 x에 맞춰 매 프레임 방향을 맞춘다 —
+  // 바다 위 해 반사광이 해의 x 좌표와 정확히 수직으로 정렬된다 (하늘은 구름처럼 drift만큼 좌우로 흐른다)
+  const SUN = { x: 0, y: 0.17, z: 1 };
+  function updateSun(w, h, t) {
+    const drift = 0.5 + 0.5 * Math.sin(t * 0.05); // drawSky의 구름 흐름과 같은 식
+    const uSun = sunSkyU(w * 1.18, h); // skyCv의 가로:세로 비 = (w*1.18) : h
+    const xs = (w * (uSun - 0.16 * drift)) / 0.84; // 하늘 캔버스 안 해의 위치가 화면에 비치는 x
+    const F = h * 1.15;
+    const dx = (xs - w * 0.5) / F;
+    const dy = 0.17;
+    const l = Math.hypot(dx, dy, 1);
+    SUN.x = dx / l;
+    SUN.y = dy / l;
+    SUN.z = 1 / l;
+  }
   function renderSea(t, hy, w, h) {
+    updateSun(w, h, t);
     const data = seaImg.data;
     const F = h * 1.15;
     const cx = w * 0.5;
@@ -2535,7 +2588,7 @@
     el.type = 'button';
     el.className = 'mini-bubble';
     el.tabIndex = -1;
-    el.setAttribute('aria-label', '작은 물방울 터뜨리기');
+    el.setAttribute('aria-label', tr('js.miniBubble', '작은 물방울 터뜨리기'));
     el.style.setProperty('--s', size + 'px');
     // 아기 기포도 손가락으로 누르기 편하도록 투명한 누름 영역을 넓힌다
     el.style.setProperty('--hit', Math.max(5, Math.round((36 - size) / 2)) + 'px');
@@ -2624,6 +2677,8 @@
       ],
     },
   };
+
+  const WORLDS_KO = koClone(WORLDS);
 
   const worldDetail = $('#worldDetail');
   const worldOrbs = $$('.world-orb');
@@ -2754,6 +2809,9 @@
     },
   };
 
+  const SIM_STAGES_KO = koClone(SIM_STAGES);
+  const CHARS_KO = koClone(CHARS);
+
   const charImg = $('#charImg');
   const charPlate = $('.char-plate');
   const charPlateName = $('#charPlateName');
@@ -2807,14 +2865,14 @@
     if (isSim) {
       const st = SIM_STAGES[curStage];
       data = st;
-      plateName = '심청';
+      plateName = tr('chars.sim.name', '심청');
       plateSub = st.label;
     } else {
       data = c;
     }
 
-    charName.textContent = isSim ? '심청' : c.name;
-    charRole.textContent = isSim ? '토끼 수인 · 다섯 시절의 얼굴' : c.role;
+    charName.textContent = isSim ? tr('chars.sim.name', '심청') : c.name;
+    charRole.textContent = isSim ? tr('chars.sim.roleLong', '토끼 수인 · 다섯 시절의 얼굴') : c.role;
     // 프사 캡션(이름·종족)은 본문 제목·역할과 겹치므로 심청의 시절 표시일 때만 보여 준다.
     charPlate.hidden = !isSim;
     charPlateName.textContent = plateName;
@@ -2994,6 +3052,8 @@
     },
   ];
 
+  const SIM_LETTERS_KO = koClone(SIM_LETTERS);
+
   const simLetters = $('#simLetters');
   const letterList = $('#letterList');
   const letterModal = $('#letterModal');
@@ -3016,34 +3076,43 @@
       .join(' ');
   }
 
-  SIM_LETTERS.forEach((letter, index) => {
-    const li = document.createElement('li');
-    li.className = 'letter-item';
-    li.style.setProperty('--i', index);
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'letter-card';
-    card.dataset.letter = letter.id;
-    card.setAttribute('aria-haspopup', 'dialog');
-    card.setAttribute('aria-label', letter.title + ' 편지 펼쳐 보기');
-    const thumb = document.createElement('span');
-    thumb.className = 'letter-thumb';
-    if (letter.thumbPos) thumb.style.setProperty('--thumb-pos', letter.thumbPos);
-    thumb.innerHTML = '<img src="' + letter.img + '" alt="" loading="lazy" decoding="async" />';
-    const meta = document.createElement('span');
-    meta.className = 'letter-meta';
-    meta.innerHTML =
-      '<span class="letter-kicker">심청이 아버지께</span>' +
-      '<strong class="letter-title"></strong>' +
-      '<span class="letter-preview"></span>' +
-      '<span class="letter-open">편지 펼쳐 보기 <i aria-hidden="true">↗</i></span>';
-    meta.querySelector('.letter-title').textContent = letter.title;
-    meta.querySelector('.letter-preview').textContent = letter.lead || letterLead(letter.body);
-    card.append(thumb, meta);
-    card.addEventListener('click', () => openLetter(letter, card));
-    li.appendChild(card);
-    letterList.appendChild(li);
-  });
+  // 편지 목록(6통)을 현재 언어로 다시 그린다 — 언어가 바뀌면 applyLanguage()가 다시 부른다
+  function buildLetterList() {
+    letterList.innerHTML = '';
+    SIM_LETTERS.forEach((letter, index) => {
+      const li = document.createElement('li');
+      li.className = 'letter-item';
+      li.style.setProperty('--i', index);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'letter-card';
+      card.dataset.letter = letter.id;
+      card.setAttribute('aria-haspopup', 'dialog');
+      card.setAttribute('aria-label', letter.title + ' — ' + tr('js.letterOpen', '편지 펼쳐 보기'));
+      const thumb = document.createElement('span');
+      thumb.className = 'letter-thumb';
+      if (letter.thumbPos) thumb.style.setProperty('--thumb-pos', letter.thumbPos);
+      thumb.innerHTML = '<img src="' + letter.img + '" alt="" loading="lazy" decoding="async" />';
+      const meta = document.createElement('span');
+      meta.className = 'letter-meta';
+      meta.innerHTML =
+        '<span class="letter-kicker">' +
+        tr('letters.cardKicker', '심청이 아버지께') +
+        '</span>' +
+        '<strong class="letter-title"></strong>' +
+        '<span class="letter-preview"></span>' +
+        '<span class="letter-open">' +
+        tr('letters.open', '편지 펼쳐 보기') +
+        ' <i aria-hidden="true">↗</i></span>';
+      meta.querySelector('.letter-title').textContent = letter.title;
+      meta.querySelector('.letter-preview').textContent = letter.lead || letterLead(letter.body);
+      card.append(thumb, meta);
+      card.addEventListener('click', () => openLetter(letter, card));
+      li.appendChild(card);
+      letterList.appendChild(li);
+    });
+  }
+  buildLetterList();
 
   // 스크롤이 닿으면 책장을 넘기듯 편지들이 차례로 펼쳐진다.
   // (장면에 들어온 순간 화면에 걸쳐 있어도, 실제로 아래로 스크롤을 내리기 전까지는 접힌 채로 둔다)
@@ -3074,7 +3143,7 @@
   function setLetterFlip(flipped) {
     letterFlip.classList.toggle('is-flipped', flipped);
     letterFlip.setAttribute('aria-pressed', flipped ? 'true' : 'false');
-    letterFlip.setAttribute('aria-label', flipped ? '편지 앞장 보기' : '편지 뒷장 보기');
+    letterFlip.setAttribute('aria-label', flipped ? tr('letters.flipShowFront', '편지 앞장 보기') : tr('letters.flipShowBack', '편지 뒷장 보기'));
     letterFlipFront.setAttribute('aria-hidden', flipped ? 'true' : 'false');
     letterFlipBack.setAttribute('aria-hidden', flipped ? 'false' : 'true');
   }
@@ -3451,6 +3520,8 @@
     },
   ];
 
+  const ZONE_KO = koClone(ZONE);
+  const ROOMS_KO = koClone(ROOMS);
   const ROOM_MAP = Object.fromEntries(ROOMS.map((r) => [r.id, r]));
   const mapEl = $('#palaceMap');
   const mapEdges = $('#mapEdges');
@@ -3587,10 +3658,42 @@
     });
   }
 
+  // 방을 고르기 전 기본 안내 패널 — 현재 언어로 다시 그린다
+  function renderRoomPanelDefault() {
+    roomPanel.style.removeProperty('--zc');
+    roomPanel.innerHTML =
+      '<p class="room-zone" style="--zc: #6fd6b8">' +
+      tr('palace.panelZone', '궁궐 안내도') +
+      '</p><h3 class="room-name">' +
+      tr('palace.panelTitle', '방을 골라 보세요') +
+      '</h3><ul class="room-legend">' +
+      [
+        ['center', '#6fd6b8'],
+        ['inner', '#e8c77a'],
+        ['outer', '#e07a5f'],
+        ['road', '#8fb8e8'],
+        ['east', '#7fd9a4'],
+        ['west', '#c9a6e8'],
+      ]
+        .map(([z, c]) => '<li><i style="--zc: ' + c + '"></i>' + ZONE[z].label + '</li>')
+        .join('') +
+      '</ul>';
+  }
+
+  // 지도 위 방 이름표·접근성 이름을 현재 언어로 맞춘다
+  function refreshMapLabels() {
+    $$('.room', mapEl).forEach((btn) => {
+      const r = ROOM_MAP[btn.dataset.room];
+      if (!r) return;
+      const label = btn.querySelector('.room-label');
+      if (label) label.textContent = r.name;
+      btn.setAttribute('aria-label', r.name + ' — ' + ZONE[r.zone].label);
+    });
+  }
+
   function renderRoomPanel(id) {
     if (!id || !ROOM_MAP[id]) {
-      roomPanel.style.removeProperty('--zc');
-      roomPanel.innerHTML = roomPanelDefault;
+      renderRoomPanelDefault();
       return;
     }
     const r = ROOM_MAP[id];
@@ -3617,7 +3720,7 @@
       '<p class="room-desc">' +
       r.desc +
       '</p>' +
-      (links ? '<div class="room-links"><span>이어짐</span>' + links + '</div>' : '');
+      (links ? '<div class="room-links"><span>' + tr('palace.links', '이어짐') + '</span>' + links + '</div>' : '');
 
     roomPanel.style.animation = 'none';
     void roomPanel.offsetWidth;
@@ -3934,14 +4037,20 @@
     },
   ];
 
+  const SEASONS_KO = koClone(SEASONS);
+  const SPOTS_KO = Object.fromEntries(koClone(SPOTS).map((s) => [s.id, s]));
+
   const seasonTabs = $$('.season-tab');
   const seasonStage = $('#seasonStage');
   const spotTabs = $$('.spot-tab');
   const spotGrid = $('#spotGrid');
+  let activeSeason = 'spring';
+  let activeCat = 'sight';
 
   function renderSeason(key) {
     const s = SEASONS[key];
     if (!s || !seasonStage) return;
+    activeSeason = key;
     seasonTabs.forEach((t) => {
       const on = t.dataset.season === key;
       t.classList.toggle('active', on);
@@ -3976,6 +4085,7 @@
 
   function renderSpots(cat) {
     if (!spotGrid) return;
+    activeCat = cat;
     spotTabs.forEach((t) => {
       const on = t.dataset.cat === cat;
       t.classList.toggle('active', on);
@@ -4055,6 +4165,107 @@
   bindTabs(charTabs, 'characterPanel');
   bindTabs(seasonTabs, 'seasonStage');
   bindTabs(spotTabs, 'spotGrid');
+
+  /* ───────────────────────── 다국어 적용 ───────────────────────── */
+
+  // 현재 언어(ko·en·ja·zh-CN·zh-TW)로 데이터와 화면을 다시 칠한다 — 시작 시 한 번, 언어를 바꿀 때마다.
+  function applyLanguage() {
+    const D = tx(); // en·ja·zh-CN·zh-TW 번역 묶음 · 한국어(ko)면 null → 한국어 원본 유지
+    // 1) 세계관
+    Object.keys(WORLDS).forEach((id) => {
+      const base = WORLDS_KO[id];
+      const t = D && D.worlds && D.worlds[id];
+      WORLDS[id] = t
+        ? { ...base, name: t.name, badge: t.badge, paras: t.paras.slice() }
+        : { ...base, paras: base.paras.slice() };
+    });
+    // 2) 심청 다섯 시절
+    SIM_STAGES.forEach((st, i) => {
+      const base = SIM_STAGES_KO[i];
+      const t = D && D.stages && D.stages[i];
+      st.label = t ? t.label : base.label;
+      st.sub = t ? t.sub : base.sub;
+      st.alt = t ? t.alt : base.alt;
+      st.chips = (t ? t.chips : base.chips).slice();
+      st.look = t ? t.look : base.look;
+      st.heart = t ? t.heart : base.heart;
+    });
+    // 3) 인물
+    Object.keys(CHARS).forEach((id) => {
+      const base = CHARS_KO[id];
+      const t = D && D.chars && D.chars[id];
+      const c = CHARS[id];
+      c.name = t && t.name ? t.name : base.name;
+      c.role = t && t.role ? t.role : base.role;
+      if (base.alt != null) c.alt = t && t.alt ? t.alt : base.alt;
+      if (base.chips != null) c.chips = t && t.chips ? t.chips.slice() : base.chips.slice();
+      if (base.look != null) c.look = t && t.look ? t.look : base.look;
+      if (base.heart != null) c.heart = t && t.heart ? t.heart : base.heart;
+      if (base.quote != null) c.quote = t && t.quote ? t.quote : base.quote;
+      if (base.quoteCite != null) c.quoteCite = t && t.quoteCite ? t.quoteCite : base.quoteCite;
+    });
+    // 4) 젖은 편지 6통
+    SIM_LETTERS.forEach((letter, i) => {
+      const base = SIM_LETTERS_KO[i];
+      const t = D && D.letters && D.letters[i];
+      letter.title = t && t.title ? t.title : base.title;
+      letter.alt = t && t.alt ? t.alt : base.alt;
+      letter.body = t && t.body ? t.body : base.body;
+      if (t && t.lead != null) letter.lead = t.lead;
+      else if (base.lead != null) letter.lead = base.lead;
+      else delete letter.lead;
+    });
+    // 5) 궁궐 안내도 — 구역 이름·방 이름·설명
+    Object.keys(ZONE).forEach((z) => {
+      ZONE[z].label = D && D.zones && D.zones[z] ? D.zones[z] : ZONE_KO[z].label;
+    });
+    ROOMS.forEach((r) => {
+      const base = ROOMS_KO.find((x) => x.id === r.id) || r;
+      const t = D && D.rooms && D.rooms[r.id];
+      r.name = t ? t.name : base.name;
+      r.pos = t ? t.pos : base.pos;
+      r.desc = t ? t.desc : base.desc;
+    });
+    // 6) 축제·명소
+    Object.keys(SEASONS).forEach((k) => {
+      const base = SEASONS_KO[k];
+      const t = D && D.seasons && D.seasons[k];
+      SEASONS[k].label = t ? t.label : base.label;
+      SEASONS[k].items = (t ? t.items : base.items).map((it) => ({ ...it }));
+    });
+    SPOTS.forEach((sp) => {
+      const base = SPOTS_KO[sp.id] || sp;
+      const t = D && D.spots && D.spots[sp.id];
+      sp.name = t ? t.name : base.name;
+      sp.short = t ? t.short : base.short;
+      sp.desc = t ? t.desc : base.desc;
+    });
+    // 7) 지금 그려진 화면을 현재 언어로 다시 그린다
+    renderWorld(openWorld);
+    stagePills.forEach((p, i) => {
+      p.textContent = SIM_STAGES[i].label;
+    });
+    renderChar();
+    buildLetterList();
+    refreshMapLabels();
+    if (activeRoom) renderRoomPanel(activeRoom);
+    else renderRoomPanelDefault();
+    renderSeason(activeSeason);
+    renderSpots(activeCat);
+    setLetterFlip(letterFlip.classList.contains('is-flipped'));
+    syncMusic();
+    // 8) 정적 HTML(data-i18n) · <html lang> · 언어 선택기 상태
+    if (I18N) {
+      I18N.applyStatic();
+      I18N.syncSwitch();
+    }
+    // 하단 독 버튼의 접근성 이름(좁은 화면에서 글자를 숨겨도 이름이 남도록 — 번역이 끝난 뒤 읽는다)
+    $$('#dock button').forEach((btn) => {
+      const lab = btn.querySelector('.dock-label');
+      if (lab) btn.setAttribute('aria-label', lab.textContent.trim());
+    });
+  }
+  if (I18N) I18N.onChange(applyLanguage);
 
   /* ───────────────────────── 허브 연출: 고래 유영 · 전등 불빛 · 아래 바다 일렁임 ───────────────────────── */
 
@@ -4395,6 +4606,10 @@
   /* ───────────────────────── 시작 ───────────────────────── */
 
   const initial = (location.hash || '').replace('#', '');
+  // 첫 화면을 그리기 전에 현재 언어로 정적 HTML과 데이터를 모두 번역해 둔다(깜빡임 없음)
+  if (I18N) I18N.bindSwitch();
+  applyLanguage();
+  if (I18N) I18N.attach();
   setScene(SCENES.includes(initial) ? initial : 'gate', { push: false });
   fitSurface();
   renderChar();
