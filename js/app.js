@@ -631,21 +631,22 @@
   function paintRuinedKingdom(c, sw, sh, hy) {
     const K = Math.min(sh, sw * 0.86);
     const mx = sw * (sw < sh ? 0.6 : 0.66);
-    // 위(꼭대기)는 짙은 남청 그림자, 아래로 갈수록 수평선 물안개에 녹아드는 빛깔
+    // 위(꼭대기)는 옅은 청회색 안개 그림자, 아래로 갈수록 수평선 물안개에 녹아드는 빛깔
+    // (아득한 원경처럼 대비와 불투명도를 낮춰 하늘의 옅은 청회·노을 안개톤 속으로 스며든다)
     const gradMain = (() => {
       const g = c.createLinearGradient(0, hy - K * 0.24, 0, hy + 2);
-      g.addColorStop(0, 'rgba(16, 28, 47, 0.97)');
-      g.addColorStop(0.28, 'rgba(30, 49, 74, 0.94)');
-      g.addColorStop(0.58, 'rgba(63, 87, 113, 0.86)');
-      g.addColorStop(0.84, 'rgba(111, 130, 148, 0.68)');
-      g.addColorStop(1, 'rgba(154, 162, 170, 0.48)');
+      g.addColorStop(0, 'rgba(54, 76, 104, 0.72)');
+      g.addColorStop(0.28, 'rgba(74, 98, 124, 0.66)');
+      g.addColorStop(0.58, 'rgba(106, 126, 148, 0.56)');
+      g.addColorStop(0.84, 'rgba(152, 163, 176, 0.42)');
+      g.addColorStop(1, 'rgba(202, 196, 186, 0.28)');
       return g;
     })();
     const gradFar = (() => {
       const g = c.createLinearGradient(0, hy - K * 0.16, 0, hy + 2);
-      g.addColorStop(0, 'rgba(48, 70, 98, 0.5)');
-      g.addColorStop(0.5, 'rgba(84, 106, 130, 0.42)');
-      g.addColorStop(1, 'rgba(150, 160, 170, 0.3)');
+      g.addColorStop(0, 'rgba(84, 104, 128, 0.36)');
+      g.addColorStop(0.5, 'rgba(120, 136, 154, 0.3)');
+      g.addColorStop(1, 'rgba(182, 182, 180, 0.2)');
       return g;
     })();
 
@@ -914,7 +915,7 @@
       const X = (x) => mx + K * 0.05 + x * K;
       const Y = (y) => hy - y * K;
       c.save();
-      c.globalAlpha = 0.9;
+      c.globalAlpha = 0.82;
       c.fillStyle = gradFar;
       c.beginPath();
       addPoly(
@@ -941,7 +942,7 @@
       const X = (x) => sw * 0.945 + x * K;
       const Y = (y) => hy - y * K;
       c.save();
-      c.globalAlpha = 0.9;
+      c.globalAlpha = 0.76;
       c.fillStyle = gradMain;
       c.beginPath();
       addPoly(
@@ -975,7 +976,7 @@
       const X = (x) => sw * 0.445 + x * K;
       const Y = (y) => hy - y * K;
       c.save();
-      c.globalAlpha = 0.82;
+      c.globalAlpha = 0.66;
       c.fillStyle = gradMain;
       c.beginPath();
       addPoly(
@@ -1004,7 +1005,7 @@
       const X = (x) => sw * 0.155 + x * K;
       const Y = (y) => hy - y * K;
       c.save();
-      c.globalAlpha = 0.95;
+      c.globalAlpha = 0.8;
       c.fillStyle = gradMain;
       c.beginPath();
       addPoly(
@@ -1231,13 +1232,13 @@
         addPoly(pts);
         c.fill();
       };
-      warmFill(twWin, 0.26, 0.56);
-      warmFill(twLow, 0.18, 0.42);
-      warmFill(gateArch, 0.34, 0.86);
-      warmFill(gateWin, 0.28, 0.5);
-      warmFill(hallSlit, 0.44, 0.6);
-      warmFill(hallA1, 0.18, 0.5);
-      warmFill(hallA2, 0.14, 0.44);
+      warmFill(twWin, 0.14, 0.32);
+      warmFill(twLow, 0.09, 0.24);
+      warmFill(gateArch, 0.18, 0.5);
+      warmFill(gateWin, 0.15, 0.3);
+      warmFill(hallSlit, 0.24, 0.36);
+      warmFill(hallA1, 0.1, 0.28);
+      warmFill(hallA2, 0.08, 0.24);
       c.restore();
     }
   }
@@ -1258,15 +1259,17 @@
         const r = Math.sqrt(nx * nx + ny * ny);
         const n = fbm(nx * 2.2 + seed * 2.7, ny * 2.2 + seed * 1.3, 4);
         const n2 = fbm(nx * 5.5 + seed * 4.1 + 3.3, ny * 5.5 + seed, 3);
-        const fall = Math.max(0, 1 - r * (0.9 + 0.25 * (n2 - 0.5)));
+        const fall = Math.max(0, 1 - r * (0.86 + 0.3 * (n2 - 0.5)));
         let a = fall * fall * (0.3 + 1.05 * n) + n2 * 0.22 * fall * fall;
-        a = clamp((a - 0.055) * 1.62);
-        // 잿빛 연기 — 아래(노을 쪽)는 살짝 따뜻하게 물들고 위는 푸른 그늘
+        // 가장자리를 부드럽게 풀어 공기 중에 옅게 번지는 연기처럼
+        a = clamp((a - 0.045) * 1.42);
+        a = a * a * (3 - 2 * a) * 0.86;
+        // 옅은 안갯빛 연기 — 아래(노을 쪽)는 살짝 따뜻하게 물들고 위는 푸른 그늘
         const lit = clamp(0.2 + 0.55 * (ny * 0.6 + 0.5) * (0.35 + 0.95 * n2) + (n - 0.5) * 0.55);
         const o = (y * S + x) * 4;
-        d[o] = 30 + (128 - 30) * lit;
-        d[o + 1] = 40 + (121 - 40) * lit;
-        d[o + 2] = 56 + (127 - 56) * lit;
+        d[o] = 104 + (174 - 104) * lit;
+        d[o + 1] = 118 + (172 - 118) * lit;
+        d[o + 2] = 136 + (178 - 136) * lit;
         d[o + 3] = a * 255;
       }
     }
@@ -1278,10 +1281,10 @@
   // 연기 기둥 — f: 0 본섬(mx 기준) · 1 왼편 섬(sw*0.155 기준) · 2 가운데 섬 · 3 오른쪽 끝 섬
   //   x·y: 발생 지점(K 배율) · rise: 솟는 높이 · drift: 바람에 실려 오른쪽으로 흩어지는 거리 · r: 덩어리 기본 반지름 · T: 한 덩어리가 솟아 흩어지는 주기(초)
   const SMOKE_COLS = [
-    { f: 0, x: -0.04, y: 0.1, rise: 0.19, drift: 0.085, w: 0.026, r: 0.02, n: 30, a: 0.6, T: 15, ph: 0.0, seed: 1.3 },
-    { f: 0, x: 0.05, y: 0.09, rise: 0.25, drift: 0.12, w: 0.022, r: 0.016, n: 24, a: 0.48, T: 19, ph: 0.38, seed: 4.2 },
-    { f: 0, x: 0.146, y: 0.085, rise: 0.17, drift: 0.05, w: 0.017, r: 0.012, n: 18, a: 0.42, T: 17, ph: 0.64, seed: 9.8 },
-    { f: 1, x: -0.05, y: 0.08, rise: 0.1, drift: 0.03, w: 0.013, r: 0.01, n: 12, a: 0.4, T: 14, ph: 0.2, seed: 2.9 },
+    { f: 0, x: -0.04, y: 0.1, rise: 0.19, drift: 0.085, w: 0.026, r: 0.02, n: 30, a: 0.34, T: 15, ph: 0.0, seed: 1.3 },
+    { f: 0, x: 0.05, y: 0.09, rise: 0.25, drift: 0.12, w: 0.022, r: 0.016, n: 24, a: 0.28, T: 19, ph: 0.38, seed: 4.2 },
+    { f: 0, x: 0.146, y: 0.085, rise: 0.17, drift: 0.05, w: 0.017, r: 0.012, n: 18, a: 0.24, T: 17, ph: 0.64, seed: 9.8 },
+    { f: 1, x: -0.05, y: 0.08, rise: 0.1, drift: 0.03, w: 0.013, r: 0.01, n: 12, a: 0.24, T: 14, ph: 0.2, seed: 2.9 },
   ];
 
   // 연기가 그려지는(그리고 합성되는) 반해상도 사각형들 — 하늘 전체를 매 프레임 훑지 않고 연기 기둥 주변만 다룬다
@@ -1348,28 +1351,31 @@
   //   droop: 아래로 처지는 정도 · amp: 펄럭임 진폭 · waves: 자락을 가로지르는 물결 수 · freq: 초당 펄럭임 주기
   const TATTERS = [
     // 대전각 용마루에 꽂힌 기운 깃대의 큰 깃발 — 가장자리가 너덜너덜 찢어져 여러 자락으로 날린다
-    { f: 0, ax: -0.1215, ay: 0.204, rot: 0.15, L: 0.064, W: 0.038, slices: [[0.03, 0.3, 1], [0.34, 0.5, 0.86], [0.54, 0.72, 0.72], [0.76, 0.97, 0.56]], droop: 0.2, amp: 0.14, waves: 0.95, freq: 0.55, lean: 0.07, lf: 0.42, col: [20, 33, 53, 0.95, 0.7], seed: 1.7 },
+    { f: 0, ax: -0.1215, ay: 0.204, rot: 0.15, L: 0.064, W: 0.038, slices: [[0.03, 0.3, 1], [0.34, 0.5, 0.86], [0.54, 0.72, 0.72], [0.76, 0.97, 0.56]], droop: 0.2, amp: 0.14, waves: 0.95, freq: 0.55, lean: 0.07, lf: 0.42, col: [76, 100, 126, 0.6, 0.36], seed: 1.7 },
     // 대전각 왼쪽 처마 끝에 걸린 너덜한 자락
-    { f: 0, ax: -0.166, ay: 0.124, rot: 1.02, L: 0.032, W: 0.017, slices: [[0.05, 0.45, 1], [0.55, 0.95, 0.78]], droop: 0.02, amp: 0.13, waves: 0.8, freq: 0.62, lean: 0.1, lf: 0.5, col: [22, 35, 55, 0.95, 0.72], seed: 2.4 },
+    { f: 0, ax: -0.166, ay: 0.124, rot: 1.02, L: 0.032, W: 0.017, slices: [[0.05, 0.45, 1], [0.55, 0.95, 0.78]], droop: 0.02, amp: 0.13, waves: 0.8, freq: 0.62, lean: 0.1, lf: 0.5, col: [78, 102, 128, 0.6, 0.37], seed: 2.4 },
     // 기운 성채 탑 꼭대기에 걸려 바람에 날리는 천
-    { f: 0, ax: 0.0385, ay: 0.196, rot: 0.17, L: 0.04, W: 0.022, slices: [[0.04, 0.44, 1], [0.5, 0.96, 0.74]], droop: 0.24, amp: 0.15, waves: 0.9, freq: 0.58, lean: 0.09, lf: 0.48, col: [20, 33, 53, 0.95, 0.7], seed: 3.1 },
+    { f: 0, ax: 0.0385, ay: 0.196, rot: 0.17, L: 0.04, W: 0.022, slices: [[0.04, 0.44, 1], [0.5, 0.96, 0.74]], droop: 0.24, amp: 0.15, waves: 0.9, freq: 0.58, lean: 0.09, lf: 0.48, col: [74, 98, 124, 0.6, 0.36], seed: 3.1 },
     // 문루 왼쪽 처마 끝에서 길게 늘어진 찢어진 천
-    { f: 0, ax: 0.099, ay: 0.106, rot: 1.12, L: 0.038, W: 0.02, slices: [[0.04, 0.36, 1], [0.42, 0.62, 0.82], [0.68, 0.97, 0.6]], droop: 0.04, amp: 0.14, waves: 0.85, freq: 0.66, lean: 0.11, lf: 0.54, col: [22, 35, 55, 0.95, 0.72], seed: 4.4 },
+    { f: 0, ax: 0.099, ay: 0.106, rot: 1.12, L: 0.038, W: 0.02, slices: [[0.04, 0.36, 1], [0.42, 0.62, 0.82], [0.68, 0.97, 0.6]], droop: 0.04, amp: 0.14, waves: 0.85, freq: 0.66, lean: 0.11, lf: 0.54, col: [78, 102, 128, 0.6, 0.37], seed: 4.4 },
     // 오른쪽 모퉁이 망루 위 부러진 깃대에 걸린 깃발
-    { f: 0, ax: 0.2115, ay: 0.163, rot: 0.19, L: 0.046, W: 0.028, slices: [[0.03, 0.4, 1], [0.45, 0.62, 0.85], [0.67, 0.97, 0.62]], droop: 0.22, amp: 0.14, waves: 0.95, freq: 0.54, lean: 0.08, lf: 0.44, col: [20, 33, 53, 0.95, 0.7], seed: 5.6 },
+    { f: 0, ax: 0.2115, ay: 0.163, rot: 0.19, L: 0.046, W: 0.028, slices: [[0.03, 0.4, 1], [0.45, 0.62, 0.85], [0.67, 0.97, 0.62]], droop: 0.22, amp: 0.14, waves: 0.95, freq: 0.54, lean: 0.08, lf: 0.44, col: [76, 100, 126, 0.6, 0.36], seed: 5.6 },
     // 왼편 섬 망루 위 기운 깃대의 작은 깃발
-    { f: 1, ax: -0.062, ay: 0.127, rot: 0.21, L: 0.036, W: 0.02, slices: [[0.05, 0.44, 1], [0.52, 0.96, 0.76]], droop: 0.22, amp: 0.14, waves: 0.9, freq: 0.56, lean: 0.09, lf: 0.46, col: [40, 54, 74, 0.88, 0.62], seed: 6.3 },
+    { f: 1, ax: -0.062, ay: 0.127, rot: 0.21, L: 0.036, W: 0.02, slices: [[0.05, 0.44, 1], [0.52, 0.96, 0.76]], droop: 0.22, amp: 0.14, waves: 0.9, freq: 0.56, lean: 0.09, lf: 0.46, col: [94, 112, 134, 0.56, 0.34], seed: 6.3 },
     // 오른쪽 끝 섬 기운 탑 위의 작은 찢어진 천
-    { f: 3, ax: 0.031, ay: 0.133, rot: 0.25, L: 0.027, W: 0.014, slices: [[0.06, 0.46, 1], [0.54, 0.96, 0.72]], droop: 0.2, amp: 0.14, waves: 0.85, freq: 0.6, lean: 0.08, lf: 0.5, col: [44, 58, 78, 0.84, 0.58], seed: 7.2 },
+    { f: 3, ax: 0.031, ay: 0.133, rot: 0.25, L: 0.027, W: 0.014, slices: [[0.06, 0.46, 1], [0.54, 0.96, 0.72]], droop: 0.2, amp: 0.14, waves: 0.85, freq: 0.6, lean: 0.08, lf: 0.5, col: [100, 118, 138, 0.52, 0.32], seed: 7.2 },
   ];
 
   function drawTatters(t, sw, sh, hy) {
     const K = Math.min(sh, sw * 0.86), mx = sw * (sw < sh ? 0.6 : 0.66);
+    // 폐허와 같은 원경 부드러움 — 어렴풋이 바래 보이게 약하게만 흐린다
+    const soft = `blur(${Math.max(0.55, K * 0.0011).toFixed(2)}px)`;
     for (const cf of TATTERS) {
       const ox = cf.f === 0 ? mx : cf.f === 1 ? sw * 0.155 : cf.f === 2 ? sw * 0.445 : sw * 0.945;
       const ax = ox + cf.ax * K, ay = hy - cf.ay * K;
       const W = cf.W * K, L = cf.L * K;
       sctx.save();
+      sctx.filter = soft;
       sctx.translate(ax, ay);
       sctx.rotate(cf.rot + (cf.lean || 0) * Math.sin(t * (cf.lf || 0.5) + cf.seed) + 0.03 * Math.sin(t * 1.7 + cf.seed * 2.1));
       const g = sctx.createLinearGradient(0, 0, L, 0);
@@ -1411,6 +1417,34 @@
     }
   }
 
+  // 은은한 해무(물안개) 베일 — 폐허 앞을 아주 옅은 안갯빛 띠 몇 겹이 천천히 흐르며 멀리 아득하게 바래 보이게 한다
+  function drawMistVeil(t, sw, sh, hy) {
+    const K = Math.min(sh, sw * 0.86), mx = sw * (sw < sh ? 0.6 : 0.66);
+    const bands = [
+      { cx: mx - 0.03 * K, cy: hy - 0.058 * K, rx: 0.36 * K, ry: 0.088 * K, a: 0.12, sp: 0.021, ph: 0.3 },
+      { cx: sw * 0.155 + 0.012 * K, cy: hy - 0.05 * K, rx: 0.18 * K, ry: 0.064 * K, a: 0.1, sp: 0.017, ph: 2.1 },
+      { cx: mx + 0.22 * K, cy: hy - 0.052 * K, rx: 0.24 * K, ry: 0.07 * K, a: 0.09, sp: 0.024, ph: 4.0 },
+    ];
+    sctx.save();
+    sctx.globalCompositeOperation = 'source-over';
+    for (const b of bands) {
+      const x = b.cx + Math.sin(t * b.sp + b.ph) * 0.03 * K;
+      sctx.save();
+      sctx.translate(x, b.cy);
+      sctx.scale(b.rx, b.ry);
+      const g = sctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, `rgba(232, 222, 210, ${b.a})`);
+      g.addColorStop(0.55, `rgba(230, 220, 208, ${b.a * 0.5})`);
+      g.addColorStop(1, 'rgba(228, 218, 206, 0)');
+      sctx.fillStyle = g;
+      sctx.beginPath();
+      sctx.arc(0, 0, 1, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.restore();
+    }
+    sctx.restore();
+  }
+
   // 매 프레임 — 하늘 skyCv 위에 연기(성벽 뒤)와 찢어진 천(앞)을 skyCv와 같은 변환으로 겹쳐 그린다
   function drawRuinsFX(t, sx, srcW, w, h) {
     if (!ruinMaskCv.width || !fxBackCv.width) return;
@@ -1429,6 +1463,7 @@
     // 반해상도 연기 캔버스의 해당 사각형만 2배로 늘려 하늘 좌표계에 합성
     for (const r of rects) if (r.rw > 0 && r.rh > 0) sctx.drawImage(fxBackCv, r.rx, r.ry, r.rw, r.rh, r.rx * 2, r.ry * 2, r.rw * 2, r.rh * 2);
     drawTatters(t, sw, sh, hy);
+    drawMistVeil(t, sw, sh, hy);
     sctx.restore();
   }
 
@@ -1503,7 +1538,12 @@
     ruinCv.width = sw;
     ruinCv.height = sh;
     ruinCtx.clearRect(0, 0, sw, sh);
+    // 아득한 원경처럼 약하게만 흐릿하게 — 경계가 칼같이 또렷하지 않게 (미지원 브라우저는 그대로 선명하게 그려진다)
+    const ruinSoft = Math.max(0.6, Math.min(sh, sw * 0.86) * 0.0013);
+    ruinCtx.save();
+    ruinCtx.filter = `blur(${ruinSoft.toFixed(2)}px)`;
     paintRuinedKingdom(ruinCtx, sw, sh, hy);
+    ruinCtx.restore();
     skyCtx.drawImage(ruinCv, 0, 0);
     // 반해상도 실루엣 알파 마스크 — 피어오르는 연기가 성벽·탑 뒤로 지나가게 가린다
     const mw = Math.max(2, sw >> 1), mh = Math.max(2, sh >> 1);
@@ -1526,13 +1566,23 @@
     } catch (err) {
       /* 픽셀 접근이 막혀도 연기·천은 그대로 그려진다 */
     }
+    // 왕국 실루엣 위로 은은한 해무 베일 — 폐허 전체가 옅은 안개 속 먼 수평선 너머로 바래 보이게
+    const K0 = Math.min(sh, sw * 0.86);
+    const veilH = K0 * 0.3;
+    const veil = skyCtx.createLinearGradient(0, hy - veilH, 0, hy + 3);
+    veil.addColorStop(0, 'rgba(206, 210, 212, 0)');
+    veil.addColorStop(0.42, 'rgba(212, 212, 210, 0.1)');
+    veil.addColorStop(0.75, 'rgba(226, 214, 204, 0.22)');
+    veil.addColorStop(1, 'rgba(238, 218, 194, 0.42)');
+    skyCtx.fillStyle = veil;
+    skyCtx.fillRect(0, hy - veilH, sw, veilH + 3);
     // 왕국 실루엣 발치 위로 수평선 물안개를 한 겹 덮어 멀리 아득하게
     // (실루엣 기준 크기 K에 맞춘 두께라 세로로 긴 모바일 화면에서도 윗부분이 또렷하게 남는다)
-    const hazeH = Math.min(sh, sw * 0.86) * 0.118;
+    const hazeH = K0 * 0.118;
     const haze = skyCtx.createLinearGradient(0, hy - hazeH, 0, hy + 3);
     haze.addColorStop(0, 'rgba(232, 212, 190, 0)');
-    haze.addColorStop(0.72, 'rgba(232, 212, 190, 0.4)');
-    haze.addColorStop(1, 'rgba(240, 218, 192, 0.68)');
+    haze.addColorStop(0.72, 'rgba(232, 212, 190, 0.36)');
+    haze.addColorStop(1, 'rgba(240, 218, 192, 0.64)');
     skyCtx.fillStyle = haze;
     skyCtx.fillRect(0, hy - hazeH, sw, hazeH + 3);
   }
