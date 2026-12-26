@@ -17,6 +17,8 @@
 
   var LANGS = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW'];
   var HTML_LANG = { ko: 'ko', en: 'en', ja: 'ja', 'zh-CN': 'zh-CN', 'zh-TW': 'zh-TW' };
+  // 상단 동그란 언어 버튼에 들어가는 두 글자 코드 (KO·EN·JA·CH·TW)
+  var LANG_CODE = { ko: 'KO', en: 'EN', ja: 'JA', 'zh-CN': 'CH', 'zh-TW': 'TW' };
   var STORE_KEY = 'simcheong-lang';
   var GEO_TIMEOUT = 1800; // GeoIP 한 곳당 기다리는 시간(ms)
   var ATTRS = ['aria-label', 'title', 'alt', 'content'];
@@ -223,6 +225,12 @@
   }
 
   function syncSwitch() {
+    // 동그란 언어 버튼의 글자: 현재 언어의 두 글자 코드
+    var code = document.getElementById('langCode');
+    if (code) {
+      code.textContent = LANG_CODE[current] || String(current).toUpperCase();
+      code.setAttribute('lang', HTML_LANG[current] || current);
+    }
     var box = document.getElementById('langSwitch');
     if (!box) return;
     var btns = box.querySelectorAll('button[data-lang]');

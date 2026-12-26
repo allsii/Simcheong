@@ -333,7 +333,9 @@
   // 배경음과 효과음은 음량 슬라이더를 공유하되, 음악만 별도로 서서히 올린다.
   const track = $('#bgm'),
     toggle = $('#musicToggle'),
-    volume = $('#musicVolume');
+    power = $('#musicPower'),
+    volume = $('#musicVolume'),
+    volVal = $('#musicVolVal');
   const level = () => Number(volume.value) / 100;
   const entranceSeconds = 3.2;
   let musicChosen = false,
@@ -368,9 +370,19 @@
   }
 
   function syncMusic() {
-    toggle.setAttribute('aria-pressed', String(!track.paused));
-    toggle.setAttribute('aria-label', track.paused ? tr('js.musicPlay', '배경음악 재생') : tr('js.musicPause', '배경음악 일시정지'));
+    const playing = !track.paused;
+    // 동그란 BGM 버튼: 재생 중이면 밝은 테두리·음파 아이콘·파동, 멈추면 차분한 음소거 아이콘
+    toggle.classList.toggle('is-playing', playing);
+    toggle.dataset.playing = String(playing);
+    // 팝오버 안 ON/OFF 토글의 상태와 번역된 접근성 이름
+    power.setAttribute('aria-pressed', String(playing));
+    power.setAttribute('aria-label', playing ? tr('js.musicPause', '배경음악 일시정지') : tr('js.musicPlay', '배경음악 재생'));
   }
+  function syncVolume() {
+    volume.style.setProperty('--fill', volume.value + '%');
+    if (volVal) volVal.textContent = volume.value;
+  }
+  syncVolume();
   // '소리없이 입장': 지금 나고 있던 소리(배경음악·입수음·효과음)를 모두 완전히 멈춘다.
   // 허브에서 듣던 배경음악이 켜진 채 수면으로 돌아와 '소리없이 입장'을 눌러도 소리가 새지 않도록,
   // 미디어 요소는 일시정지하고 Web Audio는 남은 음원을 끊은 뒤 컨텍스트 자체를 멈춰 둔다.
@@ -423,7 +435,7 @@
   }
   track.addEventListener('play', syncMusic);
   track.addEventListener('pause', syncMusic);
-  toggle.addEventListener('click', () => {
+  power.addEventListener('click', () => {
     musicChosen = true;
     silentEntry = false;
     if (!track.paused) {
@@ -432,6 +444,7 @@
     }
     if (!level()) {
       volume.value = '32';
+      syncVolume();
       setLevel();
     }
     playMusic();
@@ -439,9 +452,50 @@
   volume.addEventListener('input', () => {
     musicChosen = true;
     silentEntry = false;
+    syncVolume();
     setLevel();
     if (!level()) track.pause();
     else if (track.paused) playMusic();
+  });
+
+  // 상단 오른쪽 HUD 팝오버 — 동그란 BGM·언어 버튼을 누르면 바로 아래 유리 패널이 열리고,
+  // 바깥을 누르거나 Esc로 닫힌다. 한쪽을 열면 다른 쪽은 저절로 닫힌다.
+  const hud = $('#hudRight'),
+    musicPop = $('#musicPop'),
+    langBtn = $('#langBtn'),
+    langPop = $('#langSwitch');
+  function setPop(pop, btn, open) {
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+  }
+  function closeHudPops() {
+    setPop(musicPop, toggle, false);
+    setPop(langPop, langBtn, false);
+  }
+  toggle.addEventListener('click', () => {
+    const open = musicPop.hidden;
+    closeHudPops();
+    setPop(musicPop, toggle, open);
+  });
+  langBtn.addEventListener('click', () => {
+    const open = langPop.hidden;
+    closeHudPops();
+    setPop(langPop, langBtn, open);
+  });
+  // 언어를 고르면 즉시 팝오버를 닫는다 (같은 클릭에서 i18n.js가 언어를 바꾼다)
+  langPop.addEventListener('click', (e) => {
+    if (e.target.closest('button[data-lang]')) closeHudPops();
+  });
+  // 바깥 영역 클릭·터치 또는 Esc로 닫기
+  document.addEventListener('pointerdown', (e) => {
+    if (hud.contains(e.target)) return;
+    closeHudPops();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || (musicPop.hidden && langPop.hidden)) return;
+    const fromLang = !langPop.hidden;
+    closeHudPops();
+    (fromLang ? langBtn : toggle).focus();
   });
 
   // 짧은 합성 음원을 메모리에 만들고, 재진입이나 장면 전환 시 남은 소리를 정리한다.
@@ -2417,7 +2471,7 @@
     if (gateBusy) return;
     if (silent) {
       // '소리없이 입장': 입수 효과음도 배경음악도 내지 않는다. 허브에서 듣던 배경음악이 켜져 있거나
-      // 남아 있는 효과음이 있어도 전부 즉시 멈춰 무음으로 잠수하고, 우상단 BGM 버튼은 일시정지(▶) 상태로 맞춘다.
+      // 남아 있는 효과음이 있어도 전부 즉시 멈춰 무음으로 잠수하고, 우상단 동그란 BGM 버튼과 팝오버의 ON/OFF 토글은 꺼진(음소거 아이콘) 상태로 맞춘다.
       silenceAll();
       gateSound = null;
       silentEntry = true;

@@ -340,7 +340,7 @@ a {
   .brand {
     padding: 4px 7px 4px 4px;
     gap: 5px;
-    max-width: calc(100vw - 169px);
+    max-width: calc(100vw - 140px);
     min-height: 43px;
   }
   .brand-mark {
@@ -2415,8 +2415,7 @@ body[data-scene='gate'] :is(.topbar, .dock) {
     letter-spacing: 0;
   }
   .scene.active:not(.scene-gate) {
-    /* 둘째 줄의 언어 선택기(고정 HUD)까지 비켜나도록 위 여백을 넓힌다 */
-    padding-block: calc(106px + var(--safe-t)) calc(86px + var(--safe-b));
+    padding-bottom: calc(86px + var(--safe-b));
   }
   .hub-foot {
     margin-top: 14px;
@@ -2975,7 +2974,7 @@ body.gate-opening .hub-fx {
 .scene:focus {
   outline: none;
 }
-/* 상단 오른쪽 HUD: 언어 선택기 + 배경음악 */
+/* 상단 오른쪽 HUD: 동그란 배경음악 버튼 + 언어 코드 버튼 (누르면 유리질 팝오버) */
 .hud-right {
   position: fixed;
   z-index: 90;
@@ -2983,109 +2982,378 @@ body.gate-opening .hub-fx {
   right: clamp(12px, 3vw, 28px);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
   pointer-events: none;
 }
 .hud-right > * {
   pointer-events: auto;
 }
-.lang-switch {
+.hud-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 1px;
-  padding: 3px;
-  height: 42px;
-  color: #def6ff;
-  background: #041424a8;
-  border: 1px solid #bce9ff40;
-  border-radius: 24px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
-.lang-switch button {
-  border: 0;
+.hud-circle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 999px;
   cursor: pointer;
+  color: rgba(222, 246, 255, 0.86);
+  background: rgba(4, 20, 36, 0.66);
+  border: 1px solid rgba(188, 233, 255, 0.34);
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.22s ease,
+    background 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.18s ease;
+}
+.hud-circle:hover,
+.hud-circle:focus-visible {
+  color: #f6fdff;
+  background: rgba(10, 38, 58, 0.84);
+  border-color: rgba(188, 233, 255, 0.62);
+}
+.hud-circle:active {
+  transform: scale(0.94);
+}
+.hud-circle:focus-visible {
+  outline: 2px solid #a7def7;
+  outline-offset: 2px;
+}
+.hud-circle[aria-expanded='true'] {
+  color: #f6fdff;
+  background: rgba(12, 44, 66, 0.88);
+  border-color: #bceafe;
+  box-shadow:
+    0 0 0 3px rgba(84, 187, 255, 0.14),
+    0 0 18px rgba(84, 187, 255, 0.32);
+}
+
+/* BGM 동그란 버튼: 재생 중이면 밝은 테두리와 은은한 파동, 멈춤이면 차분한 음소거 아이콘 */
+.hud-circle--bgm .bgm-ico {
+  display: block;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+.hud-circle--bgm .bgm-ico--on {
+  display: none;
+}
+.hud-circle--bgm.is-playing {
+  color: #f2fcff;
+  border-color: rgba(188, 234, 254, 0.74);
+  box-shadow:
+    0 0 16px rgba(84, 187, 255, 0.36),
+    0 5px 16px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.hud-circle--bgm.is-playing .bgm-ico--on {
+  display: block;
+}
+.hud-circle--bgm.is-playing .bgm-ico--off {
+  display: none;
+}
+.hud-circle--bgm.is-playing::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 222, 247, 0.55);
+  pointer-events: none;
+  animation: bgmPulse 2.8s ease-out infinite;
+}
+@keyframes bgmPulse {
+  0% {
+    transform: scale(0.94);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(1.24);
+    opacity: 0;
+  }
+}
+
+/* 언어 동그란 버튼: 현재 언어 두 글자 코드 (KO·EN·JA·CH·TW) */
+.hud-circle--lang {
+  font-family: var(--font-title);
+}
+#langCode {
+  display: block;
+  font: 700 13px/1 var(--font-title);
+  letter-spacing: 0.04em;
+  transform: translateY(0.5px);
+}
+
+/* 팝오버 — 버튼 바로 아래 오른쪽 정렬, 반투명 유리 질감 */
+.hud-pop {
+  position: absolute;
+  top: calc(100% + 11px);
+  right: 0;
+  z-index: 95;
+  color: #def6ff;
+  background: linear-gradient(180deg, rgba(10, 40, 60, 0.66), rgba(3, 16, 28, 0.8));
+  border: 1px solid rgba(188, 233, 255, 0.36);
+  border-radius: 16px;
+  box-shadow:
+    0 16px 38px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  transform-origin: top right;
+  animation: hudPopIn 0.18s ease-out both;
+}
+.hud-pop::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 16px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  background: rgba(9, 34, 52, 0.84);
+  border-left: 1px solid rgba(188, 233, 255, 0.36);
+  border-top: 1px solid rgba(188, 233, 255, 0.36);
+  border-radius: 2px 0 0 0;
+  pointer-events: none;
+}
+@keyframes hudPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hud-pop[hidden] {
+  display: none;
+}
+
+/* 배경음악 팝오버: ON/OFF 토글 + 음량 슬라이더 */
+.hud-pop--bgm {
+  width: 218px;
+  padding: 12px 13px 13px;
+  box-sizing: border-box;
+}
+.hud-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hud-pop-title {
+  font: 600 11.5px/1 var(--font-title);
+  letter-spacing: 0.1em;
+  color: rgba(214, 240, 252, 0.68);
+  white-space: nowrap;
+}
+.hud-power {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 32px;
-  padding: 0 8px;
-  border-radius: 16px;
-  background: none;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(188, 233, 255, 0.28);
+  background: rgba(188, 233, 255, 0.06);
   color: rgba(214, 240, 252, 0.72);
-  font: 500 11.5px/1 var(--font-title);
-  letter-spacing: 0.03em;
-  white-space: nowrap;
+  cursor: pointer;
+  font: 700 11px/1 var(--font-title);
+  letter-spacing: 0.04em;
   transition:
     background 0.2s ease,
     color 0.2s ease,
+    border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
-.lang-switch button:hover,
-.lang-switch button:focus-visible {
+.hud-power:hover,
+.hud-power:focus-visible {
+  border-color: rgba(188, 233, 255, 0.62);
+  color: #f4fcff;
+}
+.hud-power:focus-visible {
+  outline: 2px solid #a7def7;
+  outline-offset: 2px;
+}
+.hud-power-knob {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(214, 240, 252, 0.52);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: background 0.2s ease;
+}
+.hud-power[aria-pressed='true'] {
+  color: #04202a;
+  background: linear-gradient(#d7f6ff, #86c1da);
+  border-color: #bceafe;
+  box-shadow: 0 0 14px rgba(84, 187, 255, 0.35);
+}
+.hud-power[aria-pressed='true'] .hud-power-knob {
+  background: #0c354a;
+}
+.hud-power[aria-pressed='true'] .hud-power-off,
+.hud-power[aria-pressed='false'] .hud-power-on {
+  display: none;
+}
+.hud-vol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+}
+.hud-vol-ico {
+  flex: none;
+  color: rgba(214, 240, 252, 0.7);
+}
+.hud-vol-row input[type='range'] {
+  --fill: 32%;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #a7def7;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.hud-vol-row input[type='range']:focus-visible {
+  outline: 2px solid #a7def7;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.hud-vol-row input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a7def7 var(--fill), rgba(188, 233, 255, 0.22) var(--fill));
+}
+.hud-vol-row input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #eafaff;
+  border: 1px solid #86c1da;
+  box-shadow: 0 0 8px rgba(84, 187, 255, 0.5);
+}
+.hud-vol-row input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(188, 233, 255, 0.22);
+}
+.hud-vol-row input[type='range']::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: #a7def7;
+}
+.hud-vol-row input[type='range']::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #eafaff;
+  border: 1px solid #86c1da;
+  box-shadow: 0 0 8px rgba(84, 187, 255, 0.5);
+}
+.hud-vol-val {
+  flex: none;
+  width: 2.1em;
+  text-align: right;
+  font: 600 11px/1 var(--font-title);
+  font-variant-numeric: tabular-nums;
+  color: rgba(214, 240, 252, 0.72);
+}
+
+/* 언어 팝오버: 5개 언어 선택 버튼 (KO·EN·JA·CH·TW) */
+.hud-pop--lang {
+  display: grid;
+  gap: 2px;
+  min-width: 152px;
+  padding: 6px;
+}
+.hud-pop--lang button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 11px 0 7px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: rgba(214, 240, 252, 0.82);
+  cursor: pointer;
+  font: 500 12.5px/1 var(--font-title);
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+}
+.hud-pop--lang button b {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 25px;
+  border-radius: 8px;
+  border: 1px solid rgba(188, 233, 255, 0.18);
+  background: rgba(188, 233, 255, 0.1);
+  font: 700 10.5px/1 var(--font-title);
+  letter-spacing: 0.05em;
+}
+.hud-pop--lang button:hover,
+.hud-pop--lang button:focus-visible {
   color: #f4fcff;
   background: rgba(167, 222, 247, 0.14);
 }
-.lang-switch button.active,
-.lang-switch button[aria-pressed='true'] {
+.hud-pop--lang button:focus-visible {
+  outline: 2px solid #a7def7;
+  outline-offset: -2px;
+}
+.hud-pop--lang button.active,
+.hud-pop--lang button[aria-pressed='true'] {
   color: #04202a;
   background: linear-gradient(#d7f6ff, #86c1da);
   font-weight: 700;
-  box-shadow: 0 0 14px #54bbff40;
+  box-shadow: 0 0 14px rgba(84, 187, 255, 0.3);
 }
-.music {
-  position: fixed;
-  z-index: 90;
-  top: calc(13px + var(--safe-t));
-  right: clamp(12px, 3vw, 28px);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px 0 2px;
-  color: #def6ff;
-  background: #041424a8;
-  border: 1px solid #bce9ff40;
-  border-radius: 24px;
-  backdrop-filter: blur(10px);
+.hud-pop--lang button.active b,
+.hud-pop--lang button[aria-pressed='true'] b {
+  border-color: rgba(4, 32, 42, 0.22);
+  background: rgba(4, 32, 42, 0.12);
+  color: #04202a;
 }
-.hud-right .music {
-  position: static;
-  z-index: auto;
-  top: auto;
-  right: auto;
-  min-height: 42px;
-  box-sizing: border-box;
-}
+
 @media (max-width: 860px) {
-  /* 좁은 화면: 첫 줄은 브랜드(왼쪽)·배경음악(오른쪽), 그 아래 오른쪽에 언어 선택기 */
   .hud-right {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 5px;
+    gap: 7px;
   }
-  /* 두 줄 HUD에 가리지 않게 장면의 위 여백을 넓힌다 */
-  .scene.active:not(.scene-gate) {
-    padding-top: calc(104px + var(--safe-t));
+  .hud-circle {
+    width: 40px;
+    height: 40px;
   }
-  .hud-right .music {
-    order: 1;
-    min-height: 40px;
-  }
-  .hud-right .lang-switch {
-    order: 2;
-  }
-  .lang-switch {
-    height: 36px;
-    padding: 2px;
-  }
-  .lang-switch button {
-    min-height: 30px;
-    padding: 0 7px;
-    font-size: 11px;
-  }
-  /* 한국어가 아닌 언어는 브랜드 문장이 길어 언어 선택기와 겹치지 않게 폭을 줄인다 */
+  /* 한국어가 아닌 언어는 브랜드 문장이 길어 동그란 HUD 버튼과 겹치지 않게 폭을 줄인다 */
   html:not([lang='ko']) .brand {
-    max-width: calc(100vw - 196px);
+    max-width: calc(100vw - 140px);
   }
   html:not([lang='ko']) .brand-text {
     font-size: 12px;
@@ -3099,32 +3367,10 @@ body.gate-opening .hub-fx {
     gap: 0;
   }
 }
-.music button {
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  letter-spacing: 0.08em;
-  font: 500 12px var(--font-title);
-  padding: 0 6px 0 10px;
-  min-height: 40px;
-}
-.music input {
-  width: clamp(54px, 8vw, 96px);
-  height: 34px;
-  margin: 0;
-  accent-color: #a7def7;
-  cursor: pointer;
-}
-.music [aria-pressed='true'] .start,
-.music [aria-pressed='false'] .stop {
-  display: none;
-}
-@media (max-width: 390px) {
-  .music {
-    gap: 1px;
+@media (prefers-reduced-motion: reduce) {
+  .hud-circle--bgm.is-playing::after,
+  .hud-pop {
+    animation: none;
   }
 }
 .play-btn {

@@ -10,8 +10,8 @@
   - `assets/*.png` — 투명 배경으로 누끼 처리한 캐릭터 이미지 (심청 5단계 · 주자헌 · 배석교)
   - `assets/depths-hub.webp` · `assets/whale-hub.webp` · `assets/whale-hub-body.webp` · `assets/whale-hub-fin.webp` · `assets/hub-sea-mask.png` — 허브 배경용 고래 없는 수중궁전 일러스트, 대왕고래 원본 스프라이트, 가슴지느러미를 분리해 몸통을 복원한 레이어와 지느러미 레이어(어깨 관절 회전 · 꼬리짓 애니메이션용), 바다 물결 마스크
   - `assets/simcheong-letter-1.webp` · `simcheong-letter-toddler.webp` · `simcheong-letter-382.webp` · `simcheong-letter-744.webp` · `simcheong-letter-747.webp` · `simcheong-letter-1000.webp` — 인물 > 심청 하단 ‘젖은 편지’의 편지 6통 (첫번째 소식(첫해) · 이백 서른 아홉 번째 소식(다섯해) · 삼백 여든 두 번째 소식(여덟해) · 칠백마흔 네번째 / 일흔번째 소식(열넷해) · 일천번째 소식(스무해))
-  - `js/i18n.js` · `js/i18n-en.js` · `js/i18n-ja.js` · `js/i18n-zh-cn.js` · `js/i18n-zh-tw.js` — 5개 언어(한국어·English·日本語·简体中文·繁體中文) 번역과 접속 IP 국가 자동 감지(ipwho.is → api.country.is, 각 1.8초 타임아웃 폴백 체인 · KR→ko, JP→ja, CN/SG→zh-CN, TW/HK/MO→zh-TW, 그 외→en). URL `?lang=` · localStorage · 브라우저 언어 초안 순으로 정하고, 상단 언어 선택기(KO·EN·日本語·简中·繁中)로 언제든 바꿀 수 있습니다(선택은 localStorage에 저장).
-  - `assets/haemun.mp3` — 잔잔한 심해 궁궐 배경음악 (해문 너머, 아버지께 — 월하심해, 거문고·해금·단소·소금, 무박자 앰비언트 약 180초 루프 · 저역 둠칫 비트 제거를 위해 100Hz 하이패스와 100~200Hz -3.5dB 정리, 소금 멜로디가 초반 4~5초부터 들리도록 앞머리를 조정, 물속으로 잠수할 때 페이드 인, BGM 토글·음량 슬라이더)
+  - `js/i18n.js` · `js/i18n-en.js` · `js/i18n-ja.js` · `js/i18n-zh-cn.js` · `js/i18n-zh-tw.js` — 5개 언어(한국어·English·日本語·简体中文·繁體中文) 번역과 접속 IP 국가 자동 감지(ipwho.is → api.country.is, 각 1.8초 타임아웃 폴백 체인 · KR→ko, JP→ja, CN/SG→zh-CN, TW/HK/MO→zh-TW, 그 외→en). URL `?lang=` · localStorage · 브라우저 언어 초안 순으로 정하고, 우측 상단 동그란 언어 코드 버튼(KO·EN·JA·CH·TW)을 누르면 열리는 팝오버에서 5개 언어(KO 한국어·EN English·JA 日本語·CH 简体中文·TW 繁體中文)를 골라 언제든 바꿀 수 있습니다(선택은 localStorage에 저장).
+  - `assets/haemun.mp3` — 잔잔한 심해 궁궐 배경음악 (해문 너머, 아버지께 — 월하심해, 거문고·해금·단소·소금, 무박자 앰비언트 약 180초 루프 · 저역 둠칫 비트 제거를 위해 100Hz 하이패스와 100~200Hz -3.5dB 정리, 소금 멜로디가 초반 4~5초부터 들리도록 앞머리를 조정, 물속으로 잠수할 때 페이드 인, 우측 상단 동그란 BGM 버튼을 누르면 열리는 팝오버의 ON/OFF 토글·음량 슬라이더)
 
 ## 둘러보기
 
