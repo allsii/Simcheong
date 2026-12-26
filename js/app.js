@@ -500,7 +500,8 @@
 
   // 짧은 합성 음원을 메모리에 만들고, 재진입이나 장면 전환 시 남은 소리를 정리한다.
   const tau = 2 * Math.PI;
-  function effect(duration, paint) {
+  // attack: 소리가 0에서 1로 올라오는 어택 램프 길이(초). 기본은 아주 짧고(6ms) 잠수 입수음만 길게(0.14s) 준다
+  function effect(duration, paint, attack = 0.006) {
     if (!audio || !master || !level()) return null;
     const hz = 24000;
     const buffer = audio.createBuffer(1, Math.ceil(duration * hz), hz);
@@ -542,6 +543,12 @@
       src.disconnect();
       gain.disconnect();
     };
+    // 첫 순간 "확" 튀지 않도록 0.0001에서 부드럽게 올라오는 어택 램프
+    const now0 = audio.currentTime;
+    if (attack > 0.001) {
+      gain.gain.setValueAtTime(0.0001, now0);
+      gain.gain.linearRampToValueAtTime(1, now0 + attack);
+    }
     src.start();
     return stop;
   }
@@ -560,46 +567,47 @@
     });
   }
   // ── 급강하 잠수: 풍덩 입수음 → 쏴아아 물살 → 보글보글 기포 → 심해 울림 ──
+  //   터치 순간 "첨벙!" 하고 갑자기 크게 터지지 않도록 — 전체 어택 0.14초 + 성분별 완만한 어택과
+  //   낮은 피크, 로우패스로 고역 노이즈 스파이크를 눌러 부드럽게 잠긴다.
   function playDive() {
-    return effect(DIVE_TOTAL + 0.3, (mix) => {
-      // 풍덩 — 수면을 뚫는 낮고 묵직한 충격
-      mix(0, 0.6, (t) => {
-        const f = 112 * Math.exp(-9.5 * t) + 36;
-        return (
-          0.19 *
-          Math.sin(tau * (f * t + 0.6 * (1 - Math.exp(-32 * t)))) *
-          Math.exp(-7.2 * t) *
-          (1 - Math.exp(-140 * t))
-        );
-      });
-      // 쏴아아 — 거센 물살의 노이즈가 아래로 내려갈수록 먹먹해진다
-      let n1 = 0,
-        lp1 = 0,
-        lp2 = 0;
-      mix(0, 1.4, (t) => {
-        n1 = Math.random() * 2 - 1;
-        const cut = 0.42 * Math.exp(-3.1 * t) + 0.018;
-        lp1 += cut * (n1 - lp1);
-        lp2 += 0.055 * (lp1 - lp2);
-        const env = (1 - Math.exp(-90 * t)) * Math.exp(-2.4 * t);
-        return 0.4 * env * (lp1 * 0.65 + lp2 * 1.35);
-      });
-      // 화면을 감싸는 포말처럼 부글부글 터지는 기포
-      bubble(mix, 0.02, 210, 0.05, 0.22);
-      bubble(mix, 0.06, 320, 0.04, 0.18);
-      for (let i = 0; i < 46; i++) {
-        const at = rand(0.03, 1.42);
-        bubble(mix, at, rand(270, 1500), rand(0.012, 0.046), rand(0.05, 0.19));
-      }
-      // 깊어질수록 묵직해지는 물결 울림
-      mix(0.18, 1.75, (t) => {
-        const env = Math.min(1, t / 0.35) * Math.min(1, Math.max(0, (1.75 - t) / 0.6));
-        return (
-          0.082 * env * Math.sin(tau * 52 * t + 0.7 * Math.sin(tau * 1.3 * t)) +
-          0.042 * env * Math.sin(tau * 38 * t)
-        );
-      });
-    });
+    return effect(
+      DIVE_TOTAL + 0.3,
+      (mix) => {
+        // 풍덩 — 수면을 뚫는 낮고 묵직한 충격 (완만히 부풀었다가 잦아든다)
+        mix(0, 0.6, (t) => {
+          const f = 112 * Math.exp(-9.5 * t) + 36;
+          const atk = Math.pow(1 - Math.exp(-t * 24), 1.7); // 약 60ms에 걸쳐 천천히 차오른다
+          return 0.14 * Math.sin(tau * (f * t + 0.6 * (1 - Math.exp(-32 * t)))) * Math.exp(-5.2 * t) * atk;
+        });
+        // 쏴아아 — 거센 물살의 노이즈가 아래로 내려갈수록 먹먹해진다
+        // (시작 컷오프를 0.42→0.16으로 낮춰 "촤!" 하는 고역 스파이크를 줄이고 0.15초에 걸쳐 부드럽게 차오른다)
+        let n1 = 0,
+          lp1 = 0,
+          lp2 = 0;
+        mix(0, 1.4, (t) => {
+          n1 = Math.random() * 2 - 1;
+          const cut = 0.16 * Math.exp(-2.6 * t) + 0.018;
+          lp1 += cut * (n1 - lp1);
+          lp2 += 0.055 * (lp1 - lp2);
+          const a = Math.min(1, t / 0.15);
+          const env = a * a * (3 - 2 * a) * Math.exp(-2.1 * t);
+          return 0.22 * env * (lp1 * 0.65 + lp2 * 1.35);
+        });
+        // 화면을 감싸는 포말처럼 부글부글 터지는 기포 (작게, 조금 늦게 시작)
+        bubble(mix, 0.05, 210, 0.03, 0.24);
+        bubble(mix, 0.1, 320, 0.024, 0.2);
+        for (let i = 0; i < 46; i++) {
+          const at = rand(0.08, 1.42);
+          bubble(mix, at, rand(270, 1400), rand(0.008, 0.03), rand(0.06, 0.19));
+        }
+        // 깊어질수록 묵직해지는 물결 울림
+        mix(0.18, 1.75, (t) => {
+          const env = Math.min(1, t / 0.35) * Math.min(1, Math.max(0, (1.75 - t) / 0.6));
+          return 0.055 * env * Math.sin(tau * 52 * t + 0.7 * Math.sin(tau * 1.3 * t)) + 0.03 * env * Math.sin(tau * 38 * t);
+        });
+      },
+      0.14
+    );
   }
 
   const gateBtn = $('#gateBtn'),
@@ -622,6 +630,10 @@
     ruinMaskCtx = ruinMaskCv.getContext('2d');
   const fxBackCv = document.createElement('canvas'),
     fxBackCtx = fxBackCv.getContext('2d');
+  // 수면선 접촉 띠(섬 밑동이 물에 잠긴 자리)를 그릴 임시 캔버스와 해안선 밀집도(섬 그림자 반사용)
+  const contactCv = document.createElement('canvas');
+  const SHORE_N = 512;
+  let shoreProf = null;
   const seaBuf = document.createElement('canvas'),
     seaCtx = seaBuf.getContext('2d');
   let seaImg = null,
@@ -704,8 +716,8 @@
       g.addColorStop(0, 'rgba(54, 76, 104, 0.72)');
       g.addColorStop(0.28, 'rgba(74, 98, 124, 0.66)');
       g.addColorStop(0.58, 'rgba(106, 126, 148, 0.56)');
-      g.addColorStop(0.84, 'rgba(152, 163, 176, 0.42)');
-      g.addColorStop(1, 'rgba(202, 196, 186, 0.28)');
+      g.addColorStop(0.84, 'rgba(128, 143, 160, 0.5)');
+      g.addColorStop(1, 'rgba(158, 164, 172, 0.4)');
       return g;
     })();
     const gradFar = (() => {
@@ -997,9 +1009,9 @@
           0.012
         )
       );
-      // 먼 능선 위 아득한 망루 하나 — 아주 옅게
-      stick(X, Y, -0.064, 0.082, -0.062, 0.112, 0.007, 0);
-      stick(X, Y, 0.222, 0.06, 0.225, 0.086, 0.006, 0);
+      // 먼 능선 위 아득한 망루 단 둘 — 아주 옅지만 밑동은 능선 몸체 속에 깊이 박아 허공에 뜨지 않게
+      stick(X, Y, -0.064, 0.02, -0.062, 0.112, 0.007, 0);
+      stick(X, Y, 0.222, 0.02, 0.225, 0.086, 0.006, 0);
       c.fill();
       c.restore();
     }
@@ -1062,7 +1074,8 @@
       column(X, Y, 0.0, 0.017, 0.005, 0.026, 0, { seed: 1.9, cutL: 1, cutR: 0.94, plinth: 0 });
       column(X, Y, 0.02, 0.017, 0.005, 0.022, 0.03, { seed: 2.4, cutL: 1, cutR: 0.9, plinth: 0 });
       stick(X, Y, -0.003, 0.038, 0.022, 0.038, 0.0044, 1);
-      column(X, Y, -0.026, 0.019, 0.0048, 0.02, 0.08, { seed: 3.1, cutL: 0.7, cutR: 0.95, plinth: 0 });
+      // 밑동을 능선 속에 깊이 박아 뜨지 않게 (능선 요철이 움푹해도 기둥 밑이 떠 보이지 않는다)
+      column(X, Y, -0.026, 0.01, 0.0048, 0.029, 0.08, { seed: 3.1, cutL: 0.7, cutR: 0.95, plinth: 0 });
       addPoly(debrisPts(X, Y, 0.012, 0.017, 0.03, 0.007, 4.1));
       c.fill();
       c.restore();
@@ -1512,9 +1525,13 @@
   function drawMistVeil(t, sw, sh, hy) {
     const K = Math.min(sh, sw * 0.86), mx = sw * (sw < sh ? 0.6 : 0.66);
     const bands = [
-      { cx: mx - 0.03 * K, cy: hy - 0.058 * K, rx: 0.36 * K, ry: 0.088 * K, a: 0.12, sp: 0.021, ph: 0.3 },
-      { cx: sw * 0.155 + 0.012 * K, cy: hy - 0.05 * K, rx: 0.18 * K, ry: 0.064 * K, a: 0.1, sp: 0.017, ph: 2.1 },
-      { cx: mx + 0.22 * K, cy: hy - 0.052 * K, rx: 0.24 * K, ry: 0.07 * K, a: 0.09, sp: 0.024, ph: 4.0 },
+      { cx: mx - 0.03 * K, cy: hy - 0.052 * K, rx: 0.36 * K, ry: 0.08 * K, a: 0.1, sp: 0.021, ph: 0.3 },
+      { cx: sw * 0.155 + 0.012 * K, cy: hy - 0.046 * K, rx: 0.18 * K, ry: 0.058 * K, a: 0.09, sp: 0.017, ph: 2.1 },
+      { cx: mx + 0.22 * K, cy: hy - 0.048 * K, rx: 0.24 * K, ry: 0.064 * K, a: 0.08, sp: 0.024, ph: 4.0 },
+      // 수면선에 바짝 엎드려 섬 밑동을 감싸는 접지 물안개 — 밑동이 물에 잠긴 자리와 끊김 없이 이어진다
+      { cx: mx - 0.02 * K, cy: hy - 0.014 * K, rx: 0.38 * K, ry: 0.026 * K, a: 0.16, sp: 0.03, ph: 1.2 },
+      { cx: sw * 0.155 + 0.005 * K, cy: hy - 0.013 * K, rx: 0.2 * K, ry: 0.022 * K, a: 0.14, sp: 0.026, ph: 3.3 },
+      { cx: sw * 0.445, cy: hy - 0.012 * K, rx: 0.1 * K, ry: 0.02 * K, a: 0.12, sp: 0.028, ph: 5.1 },
     ];
     sctx.save();
     sctx.globalCompositeOperation = 'source-over';
@@ -1670,6 +1687,27 @@
     paintRuinedKingdom(ruinCtx, sw, sh, hy);
     ruinCtx.restore();
     skyCtx.drawImage(ruinCv, 0, 0);
+    // 해안선 밀집도 — 수평선에 닿은 실루엣의 가로 방향 분포를 1차원 배열로 뽑는다(수면의 섬 그림자 반사에 쓴다)
+    shoreProf = new Float32Array(SHORE_N);
+    try {
+      const sy0 = Math.max(0, Math.floor(hy - K0 * 0.012)),
+        shh = Math.max(1, Math.round(K0 * 0.014));
+      const sd = ruinCtx.getImageData(0, sy0, sw, shh).data;
+      for (let b = 0; b < SHORE_N; b++) {
+        const xa = Math.floor((b / SHORE_N) * sw),
+          xb = Math.max(xa + 1, Math.floor(((b + 1) / SHORE_N) * sw));
+        let mm = 0;
+        for (let y = 0; y < shh; y++) {
+          for (let x = xa; x < xb && x < sw; x++) {
+            const a = sd[(y * sw + x) * 4 + 3];
+            if (a > mm) mm = a;
+          }
+        }
+        shoreProf[b] = mm / 255;
+      }
+    } catch (err) {
+      shoreProf = null;
+    }
     // 반해상도 실루엣 알파 마스크 — 피어오르는 연기가 성벽·탑 뒤로 지나가게 가린다
     const mw = Math.max(2, sw >> 1), mh = Math.max(2, sh >> 1);
     ruinMaskCv.width = mw;
@@ -1695,9 +1733,9 @@
     const veilH = K0 * 0.3;
     const veil = skyCtx.createLinearGradient(0, hy - veilH, 0, hy + 3);
     veil.addColorStop(0, 'rgba(206, 210, 212, 0)');
-    veil.addColorStop(0.42, 'rgba(212, 212, 210, 0.1)');
-    veil.addColorStop(0.75, 'rgba(226, 214, 204, 0.22)');
-    veil.addColorStop(1, 'rgba(238, 218, 194, 0.42)');
+    veil.addColorStop(0.42, 'rgba(212, 212, 210, 0.08)');
+    veil.addColorStop(0.75, 'rgba(226, 214, 204, 0.17)');
+    veil.addColorStop(1, 'rgba(238, 218, 194, 0.3)');
     skyCtx.fillStyle = veil;
     skyCtx.fillRect(0, hy - veilH, sw, veilH + 3);
     // 왕국 실루엣 발치 위로 수평선 물안개를 한 겹 덮어 멀리 아득하게
@@ -1705,10 +1743,46 @@
     const hazeH = K0 * 0.118;
     const haze = skyCtx.createLinearGradient(0, hy - hazeH, 0, hy + 3);
     haze.addColorStop(0, 'rgba(232, 212, 190, 0)');
-    haze.addColorStop(0.72, 'rgba(232, 212, 190, 0.36)');
-    haze.addColorStop(1, 'rgba(240, 218, 192, 0.64)');
+    haze.addColorStop(0.72, 'rgba(232, 212, 190, 0.27)');
+    haze.addColorStop(1, 'rgba(240, 218, 192, 0.38)');
     skyCtx.fillStyle = haze;
     skyCtx.fillRect(0, hy - hazeH, sw, hazeH + 3);
+    // ── 수면선 접촉 띠: 섬 밑동이 물에 잠긴 자리 ──
+    //   해무에 녹아 사라지지 않도록 실루엣의 맨 아래 0.03K 구간을 남청으로 다시 잡아 해수면과 뚝 맞닿게 한다.
+    //   (실루엣의 옅은 그라데이션 알파를 끌어올려 또렷하게 — 위로 갈수록 해무 속으로 스며든다)
+    const cbTop = Math.max(0, Math.floor(hy - K0 * 0.03));
+    const cbH = Math.min(sh - cbTop, Math.ceil(K0 * 0.04) + 2);
+    try {
+      const srcC = ruinCtx.getImageData(0, cbTop, sw, cbH),
+        sd = srcC.data;
+      contactCv.width = sw;
+      contactCv.height = cbH;
+      const cbx = contactCv.getContext('2d');
+      const im2 = cbx.createImageData(sw, cbH),
+        dd = im2.data;
+      const yA = hy - K0 * 0.03,
+        yB = hy + K0 * 0.008;
+      for (let y = 0; y < cbH; y++) {
+        const yy = cbTop + y;
+        const t = clamp((yy - yA) / (yB - yA));
+        const ga = t <= 0 ? 0 : Math.pow(t, 1.1) * 0.96;
+        const cr = 42 - 12 * t,
+          cg2 = 62 - 12 * t,
+          cb2 = 88 - 12 * t;
+        for (let x = 0; x < sw; x++) {
+          const i = (y * sw + x) * 4;
+          const al = Math.min(1, (sd[i + 3] / 255) * 3.2) * ga;
+          dd[i] = cr;
+          dd[i + 1] = cg2;
+          dd[i + 2] = cb2;
+          dd[i + 3] = al * 255;
+        }
+      }
+      cbx.putImageData(im2, 0, 0);
+      skyCtx.drawImage(contactCv, 0, cbTop);
+    } catch (err) {
+      /* 픽셀 접근이 막혀도 나머지 그리기는 그대로 */
+    }
   }
 
   // 파도: 해수면 격자마다 기울기·프레넬 반사·해 반짝임을 계산해 매끄럽게 확대해 그린다
@@ -1734,18 +1808,26 @@
     waveDp = new Float32Array(NW);
   // 낮게 기운 해: 하늘에 그린 해(폐허 뒤)의 현재 화면 x에 맞춰 매 프레임 방향을 맞춘다 —
   // 바다 위 해 반사광이 해의 x 좌표와 정확히 수직으로 정렬된다 (하늘은 구름처럼 drift만큼 좌우로 흐른다)
-  const SUN = { x: 0, y: 0.17, z: 1 };
+  const SUN = { x: 0, y: 0.087, z: 1, sx: 0, ks: 0, r: 1 };
   function updateSun(w, h, t) {
     const drift = 0.5 + 0.5 * Math.sin(t * 0.05); // drawSky의 구름 흐름과 같은 식
-    const uSun = sunSkyU(w * 1.18, h); // skyCv의 가로:세로 비 = (w*1.18) : h
+    // 하늘 캔버스(skyCv)의 실제 크기로 해의 화면 x와 기준 크기 K(화면 px)를 구한다 — paintSky와 같은 식
+    const sw = skyCv.width || Math.round(w * 1.18),
+      sh = skyCv.height || h;
+    const uSun = sunSkyU(sw, sh);
     const xs = (w * (uSun - 0.16 * drift)) / 0.84; // 하늘 캔버스 안 해의 위치가 화면에 비치는 x
+    const ks = Math.min(sh, sw * 0.86) * (h / sh); // 하늘 좌표계 K → 화면 px
     const F = h * 1.15;
     const dx = (xs - w * 0.5) / F;
-    const dy = 0.17;
+    // 해 고도: 하늘에 그린 해(수평선 위 SUN_UP*K)와 같은 각도 — 수면 반사가 수평선 기준으로 정확히 대칭이 된다
+    const dy = (SUN_UP * ks) / F;
     const l = Math.hypot(dx, dy, 1);
     SUN.x = dx / l;
     SUN.y = dy / l;
     SUN.z = 1 / l;
+    SUN.sx = xs;
+    SUN.ks = ks;
+    SUN.r = SUN_R * ks;
   }
   function renderSea(t, hy, w, h) {
     updateSun(w, h, t);
@@ -1757,7 +1839,8 @@
     const XN0 = 0.5 * sc - cx; // 첫 칸(i=0)의 X 분자
     const SUNx = SUN.x,
       SUNy = SUN.y,
-      SUNz = SUN.z;
+      SUNz = SUN.z,
+      sunSx = SUN.sx;
     const kx0 = waveKx,
       kz0 = waveKz;
     let o = 0;
@@ -1771,6 +1854,23 @@
       const Z = F / dy;
       const invDy = 1 / dy;
       const dX = sc * invDy;
+      // ── 해 반사·섬 반사 행 상수 ──
+      // 해: 하늘의 해(SUN.sx)와 같은 화면 x. 기둥·글로우 폭은 수평선에서 아래로 갈수록 넓어지고 세기는 잦아든다
+      const sunKs = SUN.ks || h;
+      const colW = 8 + dy * 0.26;
+      const invCol2 = 1.2 / (colW * colW);
+      const topT = Math.min(1, dy / (sunKs * 0.06));
+      const topCut = 0.3 + 0.7 * topT * topT * (3 - 2 * topT); // 수평선 바로 밑에 뭉치던 둥근 덩어리를 덜어 낸다
+      const sunBoost = Math.min(5, 1 + dy / 70); // 멀어질수록 파도가 죽어 약해지는 반짝임을 보정
+      const sunFade = 0.6 + 0.4 * Math.exp(-dy / (sunKs * 0.55));
+      const glowW = 12 + dy * 0.36;
+      const invGlow2 = 1.1 / (glowW * glowW);
+      const glowRow = 0.27 * Math.exp(-dy / (sunKs * 0.3));
+      // 섬 그림자 반사: 해안선 프로파일(shoreProf)을 하늘 캔버스의 구름 흐름(drift)과 같은 변환으로 읽는다
+      const shoreOn = !!shoreProf;
+      const shBase = (0.5 + 0.5 * Math.sin(t * 0.05)) * 0.16 * SHORE_N;
+      const shStep = (0.84 * SHORE_N) / w;
+      const rdN = 1 / sunKs;
       for (let k = 0; k < NW; k++) {
         const wv = WAVES[k];
         // 멀수록 고주파 파도는 격자보다 작아지므로 미리 죽인다(에일리어싱 방지)
@@ -1785,7 +1885,7 @@
       const kz_0 = kz0[0], kz_1 = kz0[1], kz_2 = kz0[2], kz_3 = kz0[3], kz_4 = kz0[4], kz_5 = kz0[5], kz_6 = kz0[6];
       let p0 = wavePh0[0], p1 = wavePh0[1], p2 = wavePh0[2], p3 = wavePh0[3], p4 = wavePh0[4], p5 = wavePh0[5], p6 = wavePh0[6];
       const d0 = waveDp[0], d1 = waveDp[1], d2 = waveDp[2], d3 = waveDp[3], d4 = waveDp[4], d5 = waveDp[5], d6 = waveDp[6];
-      const hazeK = Math.exp(-dy / (h * 0.042));
+      const hazeK = Math.exp(-Math.max(0, dy - h * 0.006) / (h * 0.03)); // 수평선 바로 밑은 물안개로 평평하게 — 먼 파도의 점박이 깨짐 없이 잔잔히 스며든다
       const hazeOn = hazeK > 0.002;
       // 멀리서는 파도 결이 잔잔히 가라앉도록 기울기 표현을 조금 눌러 준다
       const sk = slopeK / (1 + Z * 0.012);
@@ -1795,6 +1895,7 @@
         wg = 30 + 62 * near,
         wb = 52 + 78 * near;
       let xn = XN0;
+      let xp = 0.5 * sc; // 이 열의 화면 x(px) — 해·섬 반사의 가로 위치에 쓴다
       for (let i = 0; i < seaBW; i++, o += 4) {
         const c0 = COS_TAB[(p0 | 0) & COS_MASK];
         p0 += d0;
@@ -1814,6 +1915,7 @@
         const dhz = kz_0 * c0 + kz_1 * c1 + kz_2 * c2 + kz_3 * c3 + kz_4 * c4 + kz_5 * c5 + kz_6 * c6;
         const X = xn * invDy;
         xn += sc;
+        xp += sc;
         let nx = -dhx * sk,
           nz = -dhz * sk;
         const nl = 1 / Math.sqrt(nx * nx + 1 + nz * nz);
@@ -1843,7 +1945,29 @@
         let r = wr * inv + sco * 60 + hr * fres;
         let g = wg * inv + sco * 86 + hg * fres;
         let b = wb * inv + sco * 96 + hb * fres;
-        // 해 반짝임
+        // 수평선 물안개로 스며들기 (먼저 바탕 물빛을 안개색에 녹인 뒤, 그 위에 반사들을 얹는다)
+        if (hazeOn) {
+          r += (236 - r) * hazeK;
+          g += (214 - g) * hazeK;
+          b += (192 - b) * hazeK;
+        }
+        // ── 섬 그림자가 수면에 비치는 어두운 반사 — 물가에 닿은 섬 밑동에서 아래로 잔물결에 흔들리며 이어진다 ──
+        if (shoreOn) {
+          let sI = (shBase + xp * shStep + dhx * dy * 1.4 * shStep) | 0;
+          if (sI < 0) sI = 0;
+          else if (sI >= SHORE_N) sI = SHORE_N - 1;
+          const shv = shoreProf[sI];
+          if (shv > 0.01) {
+            const rd = dy * rdN;
+            // 수면선 바로 밑은 잔물결 무늬 없이 매끄럽게, 아래로 갈수록 파도 마루에 따라 끊긴다
+            const ra = shv * (0.46 * Math.exp(-rd / 0.03) + 0.16 * Math.exp(-rd / 0.13) * (0.62 + 0.38 * c1));
+            r += (28 - r) * ra;
+            g += (48 - g) * ra;
+            b += (72 - b) * ra;
+          }
+        }
+        // ── 해 반사: 하늘에 뜬 해(폐허 뒤)와 같은 x·색온도 — 또 하나의 동그란 해가 아니라
+        //    파도에 부서져 내려오는 수직 윤슬 기둥 + 부드러운 반사 글로우로 통일한다 ──
         const hx = SUNx + vx,
           hhy = SUNy + vy,
           hz = SUNz + vz;
@@ -1857,15 +1981,21 @@
           g32 = g16 * g16,
           g64 = g32 * g32,
           g128 = g64 * g64;
-        const glit = g128 * g64 * g16 * g8 * g4 * 1.9 + g16 * g8 * g4 * 0.16;
-        r += 255 * glit * 0.98;
-        g += 232 * glit * 0.9;
-        b += 196 * glit * 0.78;
-        // 수평선 물안개로 스며들기
-        if (hazeOn) {
-          r += (236 - r) * hazeK;
-          g += (214 - g) * hazeK;
-          b += (192 - b) * hazeK;
+        const glitRaw = g128 * g64 * g16 * g8 * g4 * 1.9 + g16 * g8 * g4 * 0.16;
+        const dpx = xp - sunSx;
+        const col = Math.exp(-(dpx * dpx) * invCol2);
+        const spk = glitRaw * sunBoost * (0.2 + 0.8 * col) * topCut;
+        if (spk > 0.003) {
+          const a1 = (1 - Math.exp(-spk * 1.5)) * sunFade;
+          r += (255 - r) * a1;
+          g += (247 - g) * a1;
+          b += (228 - b) * a1;
+        }
+        const glow = glowRow * Math.exp(-(dpx * dpx) * invGlow2);
+        if (glow > 0.004) {
+          r += (255 - r) * glow;
+          g += (214 - g) * glow;
+          b += (164 - b) * glow;
         }
         data[o] = r > 255 ? 255 : r < 0 ? 0 : r;
         data[o + 1] = g > 255 ? 255 : g < 0 ? 0 : g;
@@ -2121,12 +2251,12 @@
     sctx.imageSmoothingQuality = 'medium';
     sctx.drawImage(seaBuf, 0, 0, seaBW, seaBH, 0, 0, seaBW * seaScale, seaBH * seaScale);
     // 수평선 위 은은한 물안개 가로띠
-    const mg = sctx.createLinearGradient(0, hy - h * 0.05, 0, hy + h * 0.04);
+    const mg = sctx.createLinearGradient(0, hy - h * 0.04, 0, hy + h * 0.032);
     mg.addColorStop(0, 'rgba(244, 224, 204, 0)');
-    mg.addColorStop(0.5, 'rgba(246, 228, 208, 0.26)');
+    mg.addColorStop(0.5, 'rgba(246, 228, 208, 0.13)');
     mg.addColorStop(1, 'rgba(244, 224, 204, 0)');
     sctx.fillStyle = mg;
-    sctx.fillRect(-w * 0.12, hy - h * 0.05, w * 1.24, h * 0.09);
+    sctx.fillRect(-w * 0.12, hy - h * 0.04, w * 1.24, h * 0.072);
     sctx.restore();
   }
 
