@@ -567,7 +567,7 @@
     gateStart = 0;
   let gateSound = null;
 
-  // 값 노이즈 — 구름·먼 섬 실루엣에 쓴다 (정수 해시로 빠르게)
+  // 값 노이즈 — 구름·폐허 왕국 능선·암석 결에 쓴다 (정수 해시로 빠르게)
   function ihash(x, y) {
     let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -616,7 +616,454 @@
     return stops[stops.length - 1][1].slice();
   }
 
-  // 하늘: 어스름한 푸른 하늘 + 수평선의 따뜻한 빛무리 + 층층이 깔린 구름 + 먼 섬 실루엣
+  // 멸망한 왕국 실루엣 — 수평선 너머 옅은 물안개 속, 아득히 잠긴 폐허 왕국의 그림자
+  //   부서진 성벽과 무너진 성채·전각, 반쯤 꺾이거나 기울어진 탑·기둥,
+  //   뾰족하거나 깎여 나간 폐허 능선이 어두운 그림자로 드러난다.
+  //   (skyCtx 캔버스 좌표계 · 구조물 크기는 K = min(sh, sw*1.1) 기준, 높이는 수평선 위로 올라가는 값)
+  function paintRuinedKingdom(sw, sh, hy) {
+    const c = skyCtx;
+    // 세로로 아주 긴 화면(모바일)에서는 가로 폭에 맞춰 함께 줄여 비율을 지킨다
+    const K = Math.min(sh, sw * 0.86);
+    // 세로 화면에서는 하늘 좌우 흐름(가로 이동)에도 성채가 잘리지 않게 조금 왼쪽에 둔다
+    const mx = sw * (sw < sh ? 0.6 : 0.66);
+    // 위(능선·탑 꼭대기)는 짙은 남청 그림자, 아래로 갈수록 수평선 물안개에 녹아드는 빛깔
+    const grad = c.createLinearGradient(0, hy - K * 0.17, 0, hy + 2);
+    grad.addColorStop(0, 'rgba(22, 36, 58, 0.96)');
+    grad.addColorStop(0.34, 'rgba(36, 56, 82, 0.93)');
+    grad.addColorStop(0.66, 'rgba(66, 90, 116, 0.82)');
+    grad.addColorStop(0.88, 'rgba(114, 131, 150, 0.62)');
+    grad.addColorStop(1, 'rgba(156, 164, 172, 0.44)');
+    c.fillStyle = grad;
+    // 모든 도형은 위쪽을 왼→오른쪽, 아래쪽을 오른→왼쪽으로 그어 감김 방향을 맞춘다
+    // (겹쳐도 한 번에 채워져 이음매나 진한 겹침 없이 하나의 실루엣으로 붙는다)
+
+    // 암석 결이 살아 있는 능선 — 꺾인 꼭짓점(anchors) 사이를 잇고 작은 요철을 더한다
+    const ridge = (X, Y, anchors, seed, rough) => {
+      c.moveTo(X(anchors[0][0]), Y(0) + 3);
+      let first = true;
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const a = anchors[i],
+          b = anchors[i + 1];
+        const n = Math.max(1, Math.round(Math.abs(b[0] - a[0]) * 1400));
+        for (let k = first ? 0 : 1; k <= n; k++) {
+          first = false;
+          const p = k / n;
+          const x = a[0] + (b[0] - a[0]) * p;
+          const y = a[1] + (b[1] - a[1]) * p;
+          const nz = (fbm(x * 46 + seed * 4.7, seed * 2.3, 2) - 0.5) * rough * Math.min(1, y * 55 + 0.15);
+          c.lineTo(X(x), Y(Math.max(0, y + nz)));
+        }
+      }
+      const e = anchors[anchors.length - 1];
+      c.lineTo(X(e[0]), Y(0) + 3);
+      c.closePath();
+    };
+
+    // 성가퀴(총안)가 있는 성벽 — 무너진 틈(gaps)에는 낮게 부서져 내린 흉벽만 남는다
+    const wall = (X, Y, x0, x1, yTop, bottom, merW, merH, gaps) => {
+      const top = [];
+      const push = (x, y) => {
+        const p = top[top.length - 1];
+        if (!p || p[0] !== x || p[1] !== y) top.push([x, y]);
+      };
+      let x = x0;
+      while (x < x1 - 1e-6) {
+        const xe = Math.min(x1, x + 2 * merW);
+        const mid = (x + xe) / 2;
+        const gap = gaps && gaps.some((g) => mid > g[0] && mid < g[1]);
+        if (gap) {
+          // 무너진 자리: 낮게 부서진 흉벽 위로 들쭉날쭉한 잔해
+          const n = 5;
+          for (let i = 0; i <= n; i++) {
+            const xx = x + ((xe - x) * i) / n;
+            const jt = (fbm(xx * 95 + 3.3, 7.9, 2) - 0.5) * 0.009;
+            push(xx, Math.max(bottom + 0.002, yTop - 0.012 + jt));
+          }
+        } else {
+          // 솟은 총안(x→x+merW)과 낮아진 총안 사이(x+merW→xe)
+          const mEnd = Math.min(xe, x + merW);
+          push(x, yTop + merH);
+          push(mEnd, yTop + merH);
+          push(mEnd, yTop);
+          push(xe, yTop);
+        }
+        x = xe;
+      }
+      c.moveTo(X(x0), Y(bottom));
+      c.lineTo(X(top[0][0]), Y(top[0][1]));
+      for (let i = 1; i < top.length; i++) c.lineTo(X(top[i][0]), Y(top[i][1]));
+      c.lineTo(X(top[top.length - 1][0]), Y(bottom));
+      c.lineTo(X(x0), Y(bottom));
+      c.closePath();
+    };
+
+    // 팔작지붕 실루엣 — 용마루에서 처마로 흐르는 곡선과 위로 젖힌 처마 끝
+    //   tear: 오른쪽이 무너져 뜯겨 나간 지붕 { xr: 용마루가 끊긴 x, xe: 처마가 뜯긴 x }
+    const roof = (X, Y, x, eave, W, rise, up, rh, tear) => {
+      c.moveTo(X(x - rh), Y(eave + rise));
+      if (tear) {
+        c.lineTo(X(tear.xr), Y(eave + rise));
+        // 부러져 내려앉은 지붕: 용마루 끝에서 톱니처럼 계단져 내려가는 부서진 단면
+        const span = tear.xe - tear.xr;
+        const teeth = 4;
+        for (let i = 0; i < teeth; i++) {
+          const yT = 1 - i / teeth,
+            f0 = i / teeth;
+          c.lineTo(X(tear.xr + span * (f0 + (0.5 / teeth))), Y(eave + rise * (yT - 0.02)));
+          c.lineTo(X(tear.xr + span * (f0 + 0.64 / teeth)), Y(eave + rise * (yT - 0.27)));
+          c.lineTo(X(tear.xr + span * ((i + 1) / teeth)), Y(eave + rise * (yT - 0.24)));
+        }
+        c.lineTo(X(tear.xe), Y(eave - rise * 0.1));
+        c.quadraticCurveTo(X((tear.xe + (x - W)) / 2), Y(eave - rise * 0.17), X(x - W), Y(eave + up));
+      } else {
+        c.lineTo(X(x + rh), Y(eave + rise));
+        c.bezierCurveTo(X(x + W * 0.62), Y(eave + rise * 0.5), X(x + W * 0.86), Y(eave + rise * 0.02), X(x + W), Y(eave + up));
+        c.quadraticCurveTo(X(x), Y(eave - rise * 0.11), X(x - W), Y(eave + up));
+      }
+      c.bezierCurveTo(X(x - W * 0.86), Y(eave + rise * 0.02), X(x - W * 0.62), Y(eave + rise * 0.5), X(x - rh), Y(eave + rise));
+      c.closePath();
+    };
+
+    // 돌기둥 — lean(라디안, +면 오른쪽으로 기움), hL·hR은 꺾이거나 부러진 윗면의 좌·우 높이
+    const post = (X, Y, x, y0, w, hL, hR, lean, cap) => {
+      c.save();
+      c.translate(X(x), Y(y0));
+      if (lean) c.rotate(lean);
+      c.moveTo(-w * K * 0.5, 0);
+      c.lineTo(-w * K * 0.5, -hL * K);
+      if (cap) {
+        c.lineTo(-w * K * 0.82, -hL * K);
+        c.lineTo(-w * K * 0.82, -(hL + cap) * K);
+        c.lineTo(w * K * 0.82, -(hR + cap) * K);
+        c.lineTo(w * K * 0.82, -hR * K);
+      }
+      c.lineTo(w * K * 0.5, -hR * K);
+      c.lineTo(w * K * 0.5, 0);
+      c.closePath();
+      c.restore();
+    };
+
+    // 기운 탑 — 꼭대기가 톱니처럼 꺾여 나가고 위쪽이 한쪽으로 기울어 있다
+    const tower = (X, Y, x, y0, w, h, lean, seed) => {
+      c.save();
+      c.translate(X(x), Y(y0));
+      c.rotate(lean);
+      const wp = w * K,
+        hp = h * K;
+      // 주춧돌(조금 넓은 하부) — 왼쪽 벽 → 꺾인 꼭대기 → 오른쪽 벽
+      c.moveTo(-wp * 0.62, 0);
+      c.lineTo(-wp * 0.62, -hp * 0.12);
+      c.lineTo(-wp * 0.5, -hp * 0.12);
+      c.lineTo(-wp * 0.5, -hp * 0.7);
+      const jag = [
+        [-0.44, 0.715],
+        [-0.4, 0.79],
+        [-0.3, 0.77],
+        [-0.24, 0.86],
+        [-0.12, 0.84],
+        [-0.05, 0.955],
+        [0.02, 0.87],
+        [0.16, 0.885],
+        [0.22, 0.74],
+        [0.36, 0.7],
+        [0.42, 0.63],
+        [0.5, 0.61],
+      ];
+      for (const p of jag) c.lineTo(p[0] * wp, -p[1] * hp);
+      c.lineTo(wp * 0.5, -hp * 0.12);
+      c.lineTo(wp * 0.62, -hp * 0.12);
+      c.lineTo(wp * 0.62, 0);
+      c.closePath();
+      c.restore();
+    };
+
+    // 잔해 더미 — 무너진 벽·탑 아래 흩어진 돌무더기
+    const heap = (X, Y, x, y0, w, h, seed) => {
+      const n = 10;
+      c.moveTo(X(x - w / 2), Y(y0 - 0.004));
+      for (let i = 0; i <= n; i++) {
+        const p = i / n;
+        const env = Math.pow(Math.sin(Math.PI * p), 0.8);
+        const y = h * env * (0.55 + 0.5 * fbm(p * 5 + seed, seed, 2));
+        c.lineTo(X(x - w / 2 + p * w), Y(y0 + y));
+      }
+      c.lineTo(X(x + w / 2), Y(y0 - 0.004));
+      c.closePath();
+    };
+
+    // ── 0. 본섬 뒤로 아득히 겹친 먼 능선 (옅은 물안개 겹) ──
+    {
+      const X = (x) => mx + K * 0.06 + x * K;
+      const Y = (y) => hy - y * K;
+      c.save();
+      c.globalAlpha = 0.5;
+      c.beginPath();
+      ridge(
+        X,
+        Y,
+        [
+          [-0.33, 0],
+          [-0.3, 0.02],
+          [-0.27, 0.04],
+          [-0.24, 0.036],
+          [-0.21, 0.056],
+          [-0.18, 0.05],
+          [-0.15, 0.066],
+          [-0.12, 0.058],
+          [-0.08, 0.072],
+          [-0.04, 0.062],
+          [0.0, 0.076],
+          [0.05, 0.06],
+          [0.09, 0.07],
+          [0.13, 0.052],
+          [0.17, 0.062],
+          [0.21, 0.044],
+          [0.25, 0.05],
+          [0.29, 0.026],
+          [0.33, 0],
+        ],
+        3.9,
+        0.008
+      );
+      c.fill();
+      c.restore();
+    }
+
+    // ── 1. 본섬: 폐허가 된 왕국의 중심 성채 ──
+    {
+      const X = (x) => mx + x * K;
+      const Y = (y) => hy - y * K;
+      c.beginPath();
+      // 뾰족하게 솟은 바위와 깎여 나간 절벽이 이어지는 폐허 능선
+      ridge(
+        X,
+        Y,
+        [
+          [-0.34, 0],
+          [-0.328, 0.008],
+          [-0.318, 0.006],
+          [-0.308, 0.016],
+          [-0.302, 0.014],
+          [-0.292, 0.03],
+          [-0.288, 0.03],
+          [-0.286, 0.018],
+          [-0.276, 0.022],
+          [-0.268, 0.034],
+          [-0.262, 0.036],
+          [-0.255, 0.038],
+          [-0.248, 0.046],
+          [-0.242, 0.044],
+          [-0.236, 0.048],
+          [-0.228, 0.043],
+          [-0.222, 0.05],
+          [-0.215, 0.048],
+          [-0.208, 0.052],
+          [-0.2, 0.052],
+          [-0.14, 0.051],
+          [-0.07, 0.05],
+          [0.0, 0.052],
+          [0.07, 0.05],
+          [0.14, 0.052],
+          [0.19, 0.051],
+          [0.202, 0.055],
+          [0.21, 0.05],
+          [0.214, 0.038],
+          [0.224, 0.041],
+          [0.23, 0.048],
+          [0.236, 0.046],
+          [0.243, 0.03],
+          [0.248, 0.031],
+          [0.252, 0.02],
+          [0.262, 0.022],
+          [0.27, 0.014],
+          [0.28, 0.018],
+          [0.288, 0.008],
+          [0.3, 0.009],
+          [0.315, 0],
+        ],
+        2.3,
+        0.005
+      );
+      const G = 0.049; // 성채가 앉은 고원 높이
+
+      // 왼편 회랑 터: 꺾이고 기울어진 돌기둥들, 그리고 쓰러진 기둥 조각
+      post(X, Y, -0.199, G, 0.0055, 0.034, 0.033, -0.015, 0);
+      post(X, Y, -0.185, G, 0.0055, 0.03, 0.024, 0.17, 0);
+      post(X, Y, -0.171, G, 0.0055, 0.031, 0.031, 0, 0.004);
+      post(X, Y, -0.158, G, 0.0055, 0.014, 0.019, 0.05, 0);
+      post(X, Y, -0.146, G + 0.003, 0.005, 0.02, 0.02, Math.PI / 2 - 0.06, 0);
+
+      // 무너진 대전각 — 기단 위로 몸체와 처마가 반쯤 뜯겨 나간 팔작지붕
+      const hx = -0.07;
+      c.moveTo(X(hx - 0.07), Y(G - 0.004));
+      c.lineTo(X(hx - 0.07), Y(G + 0.015));
+      c.lineTo(X(hx + 0.068), Y(G + 0.015));
+      c.lineTo(X(hx + 0.068), Y(G - 0.004));
+      c.closePath();
+      c.moveTo(X(hx - 0.058), Y(G + 0.012));
+      c.lineTo(X(hx - 0.058), Y(G + 0.046));
+      c.lineTo(X(hx + 0.024), Y(G + 0.046));
+      c.lineTo(X(hx + 0.024), Y(G + 0.012));
+      c.closePath();
+      roof(X, Y, hx, G + 0.045, 0.086, 0.04, 0.008, 0.03, { xr: hx + 0.006, xe: hx + 0.056 });
+      // 뜯겨 나간 지붕 아래 드러난 기둥들
+      post(X, Y, hx + 0.036, G + 0.012, 0.006, 0.03, 0.028, 0, 0);
+      post(X, Y, hx + 0.051, G + 0.012, 0.006, 0.013, 0.019, 0.04, 0);
+
+      // 기울어진 성채 탑
+      tower(X, Y, 0.036, G - 0.003, 0.052, 0.102, 0.065, 5.1);
+
+      // 부서진 성벽과 성가퀴 — 탑과 문루를 잇고, 한 곳은 무너져 틈이 났다
+      wall(X, Y, 0.062, 0.112, G + 0.019, G - 0.004, 0.0065, 0.0055, [[0.082, 0.1]]);
+      wall(X, Y, 0.188, 0.206, G + 0.014, G - 0.004, 0.006, 0.005, [[0.198, 0.206]]);
+      wall(X, Y, -0.23, -0.202, G + 0.011, G - 0.004, 0.006, 0.005, [[-0.222, -0.206]]);
+      heap(X, Y, 0.091, G, 0.03, 0.01, 3.3);
+      heap(X, Y, -0.213, G, 0.02, 0.008, 8.1);
+
+      // 문루 — 두 겹 지붕을 얹은 누각, 아래 기둥 사이로 해무가 비친다
+      const gx = 0.15;
+      post(X, Y, gx - 0.024, G, 0.005, 0.028, 0.028, 0, 0);
+      post(X, Y, gx - 0.009, G, 0.005, 0.026, 0.026, 0, 0);
+      post(X, Y, gx + 0.009, G, 0.005, 0.026, 0.026, 0, 0);
+      post(X, Y, gx + 0.024, G, 0.005, 0.028, 0.027, 0.02, 0);
+      const eave1 = G + 0.026;
+      roof(X, Y, gx, eave1, 0.042, 0.015, 0.0035, 0.019);
+      const ub0 = eave1 + 0.01,
+        ub1 = eave1 + 0.03;
+      c.rect(X(gx - 0.015), Y(ub1), 0.03 * K, (ub1 - ub0) * K);
+      roof(X, Y, gx, ub1 - 0.002, 0.03, 0.018, 0.0035, 0.012);
+      c.fill();
+
+      // 폐허 틈으로 스며드는 노을빛 — 탑의 창틈·전각의 창·문루 아래
+      c.save();
+      c.fillStyle = 'rgba(247, 214, 176, 0.5)';
+      c.translate(X(0.036), Y(G - 0.003));
+      c.rotate(0.065);
+      c.fillRect(-0.0035 * K, -0.068 * K, 0.007 * K, 0.022 * K);
+      c.restore();
+      c.save();
+      c.fillStyle = 'rgba(247, 214, 176, 0.44)';
+      c.fillRect(X(hx - 0.042), Y(G + 0.036), 0.007 * K, 0.014 * K);
+      c.fillRect(X(hx - 0.024), Y(G + 0.036), 0.007 * K, 0.014 * K);
+      c.fillRect(X(gx - 0.0045), Y(G + 0.024), 0.009 * K, 0.02 * K);
+      c.restore();
+      c.fillStyle = grad;
+    }
+
+    // ── 2. 왼편 섬: 잔벽만 남은 망루와 기운 기둥들 ──
+    {
+      const X = (x) => sw * 0.155 + x * K;
+      const Y = (y) => hy - y * K;
+      c.save();
+      c.globalAlpha = 0.95;
+      c.beginPath();
+      ridge(
+        X,
+        Y,
+        [
+          [-0.165, 0],
+          [-0.152, 0.013],
+          [-0.14, 0.009],
+          [-0.126, 0.027],
+          [-0.113, 0.02],
+          [-0.098, 0.036],
+          [-0.086, 0.031],
+          [-0.072, 0.042],
+          [-0.055, 0.04],
+          [-0.02, 0.044],
+          [0.02, 0.042],
+          [0.045, 0.044],
+          [0.066, 0.04],
+          [0.08, 0.045],
+          [0.094, 0.027],
+          [0.108, 0.031],
+          [0.122, 0.012],
+          [0.136, 0.015],
+          [0.15, 0],
+        ],
+        7.4,
+        0.0045
+      );
+      const G = 0.041;
+      tower(X, Y, -0.045, G, 0.03, 0.054, -0.12, 9.2);
+      post(X, Y, 0.012, G, 0.0052, 0.025, 0.025, 0, 0);
+      post(X, Y, 0.028, G, 0.0052, 0.022, 0.015, 0.14, 0);
+      post(X, Y, 0.043, G, 0.0052, 0.017, 0.019, 0.03, 0);
+      wall(X, Y, 0.052, 0.1, G + 0.012, G - 0.004, 0.006, 0.005, [[0.068, 0.086]]);
+      c.fill();
+      c.restore();
+    }
+
+    // ── 3. 가운데 먼 섬: 물안개에 거의 잠긴 낮은 폐허 능선과 외기둥 하나 ──
+    {
+      const X = (x) => sw * 0.445 + x * K;
+      const Y = (y) => hy - y * K;
+      c.save();
+      c.globalAlpha = 0.8;
+      c.beginPath();
+      ridge(
+        X,
+        Y,
+        [
+          [-0.065, 0],
+          [-0.052, 0.01],
+          [-0.04, 0.006],
+          [-0.026, 0.019],
+          [-0.012, 0.013],
+          [0.004, 0.021],
+          [0.016, 0.016],
+          [0.03, 0.022],
+          [0.042, 0.012],
+          [0.056, 0.009],
+          [0.065, 0],
+        ],
+        5.2,
+        0.003
+      );
+      post(X, Y, 0.006, 0.016, 0.0045, 0.023, 0.018, 0.08, 0);
+      c.fill();
+      c.restore();
+    }
+
+    // ── 4. 오른쪽 끝 섬: 기운 탑 하나만 남은 폐허 ──
+    {
+      const X = (x) => sw * 0.945 + x * K;
+      const Y = (y) => hy - y * K;
+      c.save();
+      c.globalAlpha = 0.9;
+      c.beginPath();
+      ridge(
+        X,
+        Y,
+        [
+          [-0.115, 0],
+          [-0.1, 0.016],
+          [-0.086, 0.01],
+          [-0.07, 0.028],
+          [-0.058, 0.022],
+          [-0.044, 0.037],
+          [-0.03, 0.032],
+          [-0.012, 0.04],
+          [0.01, 0.038],
+          [0.03, 0.043],
+          [0.048, 0.036],
+          [0.06, 0.04],
+          [0.074, 0.022],
+          [0.088, 0.026],
+          [0.1, 0.008],
+          [0.115, 0],
+        ],
+        12.3,
+        0.004
+      );
+      tower(X, Y, 0.028, 0.037, 0.03, 0.042, -0.085, 4.4);
+      post(X, Y, -0.03, 0.029, 0.0045, 0.02, 0.014, 0.12, 0);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // 하늘: 어스름한 푸른 하늘 + 수평선의 따뜻한 빛무리 + 층층이 깔린 구름 + 멸망한 왕국 실루엣
   function paintSky() {
     // 해상도에 맞춰 촘촘하게 그려 두고, 천천히 흐르는 구름처럼 살짝씩 옮겨 보여 준다
     const q = Math.min(1.6, Math.max(1, surfDpr));
@@ -682,39 +1129,18 @@
       }
     }
     skyCtx.putImageData(img, 0, 0);
-    // 먼 섬 실루엣 — 수평선 위로 낮게 누운 조선의 산등성이
+    // 수평선 너머 멸망한 왕국 실루엣 — 부서진 성벽·무너진 전각·기운 탑·꺾인 기둥·폐허 능선
     const hy = HY * sh;
-    const drawIsland = (cx, half, hgt, seed) => {
-      const grd = skyCtx.createLinearGradient(0, hy - hgt * 1.15, 0, hy + 2);
-      grd.addColorStop(0, 'rgba(58, 84, 110, 0.8)');
-      grd.addColorStop(0.7, 'rgba(92, 118, 140, 0.64)');
-      grd.addColorStop(1, 'rgba(150, 160, 168, 0.5)');
-      skyCtx.fillStyle = grd;
-      skyCtx.beginPath();
-      skyCtx.moveTo(cx - half, hy + 2);
-      const N = 160;
-      for (let i = 0; i <= N; i++) {
-        const p = i / N;
-        const xx = cx - half + p * half * 2;
-        const bump = Math.pow(Math.sin(Math.PI * p), 0.7);
-        const ridge = bump * (0.55 + 0.45 * fbm(p * 4.5 + seed, seed * 1.7, 3)) + 0.14 * bump * Math.sin(p * 19 + seed);
-        skyCtx.lineTo(xx, hy + 2 - ridge * hgt * 0.56);
-      }
-      skyCtx.lineTo(cx + half, hy + 2);
-      skyCtx.closePath();
-      skyCtx.fill();
-    };
-    drawIsland(sw * 0.17, sw * 0.115, sh * 0.075, 1.7);
-    drawIsland(sw * 0.43, sw * 0.06, sh * 0.028, 5.2);
-    drawIsland(sw * 0.76, sw * 0.16, sh * 0.105, 9.4);
-    drawIsland(sw * 0.93, sw * 0.07, sh * 0.05, 12.3);
-    // 섬 위로 수평선 물안개를 한 겹 덮어 멀리 아득하게
-    const haze = skyCtx.createLinearGradient(0, hy - sh * 0.11, 0, hy + 3);
+    paintRuinedKingdom(sw, sh, hy);
+    // 왕국 실루엣 발치 위로 수평선 물안개를 한 겹 덮어 멀리 아득하게
+    // (실루엣 기준 크기 K에 맞춘 두께라 세로로 긴 모바일 화면에서도 윗부분이 또렷하게 남는다)
+    const hazeH = Math.min(sh, sw * 0.86) * 0.13;
+    const haze = skyCtx.createLinearGradient(0, hy - hazeH, 0, hy + 3);
     haze.addColorStop(0, 'rgba(232, 212, 190, 0)');
     haze.addColorStop(0.72, 'rgba(232, 212, 190, 0.5)');
     haze.addColorStop(1, 'rgba(240, 218, 192, 0.74)');
     skyCtx.fillStyle = haze;
-    skyCtx.fillRect(0, hy - sh * 0.11, sw, sh * 0.11 + 3);
+    skyCtx.fillRect(0, hy - hazeH, sw, hazeH + 3);
   }
 
   // 파도: 해수면 격자마다 기울기·프레넬 반사·해 반짝임을 계산해 매끄럽게 확대해 그린다
