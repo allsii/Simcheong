@@ -325,10 +325,12 @@
   const level = () => Number(volume.value) / 100;
   const entranceSeconds = 3.2;
   let musicChosen = false,
+    silentEntry = false,
     audio = null,
     master = null,
     song = null,
     fadeFrame = 0;
+  const activeFx = new Set();
   track.volume = level();
 
   function enableAudio() {
@@ -356,6 +358,22 @@
   function syncMusic() {
     toggle.setAttribute('aria-pressed', String(!track.paused));
     toggle.setAttribute('aria-label', track.paused ? '배경음악 재생' : '배경음악 일시정지');
+  }
+  // '소리없이 입장': 지금 나고 있던 소리(배경음악·입수음·효과음)를 모두 완전히 멈춘다.
+  // 허브에서 듣던 배경음악이 켜진 채 수면으로 돌아와 '소리없이 입장'을 눌러도 소리가 새지 않도록,
+  // 미디어 요소는 일시정지하고 Web Audio는 남은 음원을 끊은 뒤 컨텍스트 자체를 멈춰 둔다.
+  function silenceAll() {
+    cancelAnimationFrame(fadeFrame);
+    fadeFrame = 0;
+    if (audio && song) {
+      song.gain.cancelScheduledValues(audio.currentTime);
+      song.gain.setValueAtTime(0, audio.currentTime);
+    }
+    for (const stop of [...activeFx]) stop(true);
+    activeFx.clear();
+    if (!track.paused) track.pause();
+    if (audio && audio.state === 'running') audio.suspend().catch(() => {});
+    syncMusic();
   }
   function setLevel() {
     if (master) master.gain.setTargetAtTime(level(), audio.currentTime, 0.035);
@@ -395,6 +413,7 @@
   track.addEventListener('pause', syncMusic);
   toggle.addEventListener('click', () => {
     musicChosen = true;
+    silentEntry = false;
     if (!track.paused) {
       track.pause();
       return;
@@ -407,6 +426,7 @@
   });
   volume.addEventListener('input', () => {
     musicChosen = true;
+    silentEntry = false;
     setLevel();
     if (!level()) track.pause();
     else if (track.paused) playMusic();
@@ -432,15 +452,32 @@
       gain = audio.createGain();
     src.buffer = buffer;
     src.connect(gain).connect(master);
+    let stopped = false;
+    const stop = (hard) => {
+      if (stopped) return;
+      stopped = true;
+      activeFx.delete(stop);
+      try {
+        gain.gain.cancelScheduledValues(audio.currentTime);
+        if (hard) {
+          // '소리없이 입장'처럼 즉시 끊어야 할 때는 페이드 없이 바로 0으로
+          gain.gain.setValueAtTime(0, audio.currentTime);
+          src.stop(audio.currentTime + 0.02);
+        } else {
+          gain.gain.setTargetAtTime(0, audio.currentTime, 0.012);
+          src.stop(audio.currentTime + 0.065);
+        }
+      } catch {}
+    };
+    activeFx.add(stop);
     src.onended = () => {
+      stopped = true;
+      activeFx.delete(stop);
       src.disconnect();
       gain.disconnect();
     };
     src.start();
-    return () => {
-      gain.gain.setTargetAtTime(0, audio.currentTime, 0.012);
-      src.stop(audio.currentTime + 0.065);
-    };
+    return stop;
   }
   function bubble(mix, at, hz, amp, length) {
     mix(at, length, (t) => {
@@ -953,7 +990,7 @@
   // 잠수 연출용 입자들 (한 번 만들어 두고 매 프레임 위치만 바꾼다)
   const FEW_FX = innerWidth < 640; // 작은 화면은 입자 수를 줄여 부드럽게 유지
   // 입수 순간 화면을 감싸는 거품 — 크고 작은 포말 무리와 실사 물방울이 바글바글
-  const SURGE_FOAM = Array.from({ length: FEW_FX ? 190 : 234 }, (_, i) => {
+  const SURGE_FOAM = Array.from({ length: FEW_FX ? 280 : 390 }, (_, i) => {
     const bub = i % 4 === 0;
     return {
       x: Math.random(),
@@ -976,10 +1013,10 @@
       return { x0: Math.random(), off: Math.random() * 1.3, r: rand(3.6, 7.5), speed: rand(1.1, 2.7), wob: rand(0, 6.28), f: rand(1.5, 3.6), a: rand(0.52, 0.88), ratio: rand(1.16, 1.3), tail: Math.random() < 0.32 };
     return { x0: Math.random(), off: Math.random() * 1.3, r: rand(7.5, 14), speed: rand(1.6, 3.1), wob: rand(0, 6.28), f: rand(1.3, 3.0), a: rand(0.6, 0.92), ratio: rand(1.18, 1.34), tail: Math.random() < 0.4 };
   };
-  const BUB_SMALL = Array.from({ length: FEW_FX ? 180 : 230 }, () => mkBub(0));
-  const BUB_MID = Array.from({ length: FEW_FX ? 108 : 132 }, () => mkBub(1));
-  const BUB_NEAR = Array.from({ length: FEW_FX ? 36 : 42 }, () => mkBub(2));
-  const DIVE_BIG = Array.from({ length: 14 }, () => ({
+  const BUB_SMALL = Array.from({ length: FEW_FX ? 270 : 410 }, () => mkBub(0));
+  const BUB_MID = Array.from({ length: FEW_FX ? 165 : 240 }, () => mkBub(1));
+  const BUB_NEAR = Array.from({ length: FEW_FX ? 54 : 76 }, () => mkBub(2));
+  const DIVE_BIG = Array.from({ length: FEW_FX ? 16 : 26 }, () => ({
     x0: Math.random() < 0.5 ? rand(0.02, 0.26) : rand(0.74, 0.98),
     off: Math.random(),
     r: rand(26, 68),
@@ -989,7 +1026,7 @@
     ratio: rand(1.1, 1.22),
   }));
   // 보글보글 연달아 솟는 기포 줄 (작은 기포 무리)
-  const BUB_STREAMS = Array.from({ length: FEW_FX ? 26 : 34 }, () => ({
+  const BUB_STREAMS = Array.from({ length: FEW_FX ? 42 : 60 }, () => ({
     x0: rand(0.03, 0.97),
     off: Math.random() * 1.3,
     n: Math.floor(rand(4, 8)),
@@ -1001,7 +1038,7 @@
     ratio: rand(1.14, 1.24),
   }));
   // 미세 거품 입자 — 아주 작은 반짝임들이 빠르게 위로 스친다
-  const FIZZ = Array.from({ length: FEW_FX ? 70 : 110 }, () => ({
+  const FIZZ = Array.from({ length: FEW_FX ? 105 : 200 }, () => ({
     x0: Math.random(),
     off: Math.random() * 1.3,
     r: rand(0.8, 2.2),
@@ -1011,7 +1048,7 @@
     a: rand(0.32, 0.72),
   }));
   // 입수 직후 수면 가까이에서 솟는 물거품
-  const DIVE_FOAM = Array.from({ length: FEW_FX ? 58 : 74 }, () => ({
+  const DIVE_FOAM = Array.from({ length: FEW_FX ? 100 : 160 }, () => ({
     x0: Math.random(),
     off: Math.random() * 1.3,
     r: rand(10, 38),
@@ -1429,16 +1466,19 @@
   function openGate(silent) {
     if (gateBusy) return;
     if (silent) {
-      // '소리없이 입장': 입수 효과음도 배경음악도 내지 않고, 우상단 BGM 버튼은 일시정지(▶) 상태로 둔다.
-      musicChosen = true;
+      // '소리없이 입장': 입수 효과음도 배경음악도 내지 않는다. 허브에서 듣던 배경음악이 켜져 있거나
+      // 남아 있는 효과음이 있어도 전부 즉시 멈춰 무음으로 잠수하고, 우상단 BGM 버튼은 일시정지(▶) 상태로 맞춘다.
+      silenceAll();
       gateSound = null;
-      syncMusic();
+      silentEntry = true;
     } else {
+      // 수면을 직접 눌러 들어오면 들으며 입장 — '소리없이 입장'으로 멈춰 두었던 배경음악도 다시 서서히 올린다.
       enableAudio();
-      if (!musicChosen) {
+      if ((!musicChosen || silentEntry) && track.paused) {
         musicChosen = true;
         playMusic(entranceSeconds);
       }
+      silentEntry = false;
       gateSound = playDive();
     }
     if (reduceMotion) return setScene('hub', { push: true });
