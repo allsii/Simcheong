@@ -3278,7 +3278,7 @@
     {
       id: '1000',
       title: '일천번째 소식(스무해의 편지)',
-      img: 'assets/simcheong-letter-1000.webp?v=2',
+      img: 'assets/simcheong-letter-1000.webp?v=3',
       alt: '대부분이 불에 타 버려 「아버지」만 간신히 남아 있는 한지 편지',
       lead: '「아버지」라는 말만 남기고 대부분이 불에 타 버린 편지',
       body: '아버지\n\n(대부분이 불에 타 알아볼 수 없다.)',
