@@ -3,25 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>등장인물 — 심청 · 수중궁전 이야기</title>
-  <meta name="description" content="심청 · 수중궁전 이야기 등장인물 소개. 심청의 다섯 시절, 주자헌, 배석교.">
-  <meta name="theme-color" content="#060d18">
+  <title data-i18n="ch.docTitle">등장인물 — 심청 · 수중궁전 이야기</title>
+  <meta name="description" content="심청 · 수중궁전 이야기 등장인물 소개. 심청의 다섯 시절, 주자헌, 배석교." data-i18n-content="ch.docDesc">
+  <meta name="theme-color" content="#0f2231">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;500;600;700&family=Song+Myung&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;500;600;700&family=Noto+Sans+KR:wght@500;600;700&family=Song+Myung&display=swap" rel="stylesheet">
+  <!-- 다국어(ko·en·ja·zh-CN·zh-TW) + IP 국가 자동 감지: 본편 js/i18n.js와 같은 체계 -->
+  <script src="../js/i18n.js?v=20261228a"></script>
+  <script src="./intro-i18n.js?v=20261228a"></script>
   <style>
     :root {
-      --bg: #060d18;
-      --sea: #0a2b3d;
+      --bg: #0f2231;
       --ink: #e9e2d0;
       --mist: #9db7bd;
       --jade: #6fd6b8;
-      --jade-2: #3aa88f;
       --gold: #c9a15a;
       --gold-b: #f0d794;
+      --cream: #f2e7cf;
+      --name: #f2ddaa;
+      --role: #a3c9dd;
+      --desc-ink: #1e2c37;
       --font-title: 'Song Myung', 'Hahmlet', 'Gowun Batang', serif;
       --font-ui: 'Hahmlet', 'Gowun Batang', serif;
       --font-body: 'Gowun Batang', 'Hahmlet', serif;
+      --font-dial: 'Noto Sans KR', 'Hahmlet', sans-serif;
+    }
+
+    /* 언어별 글꼴 — 한국어 글꼴에 없는 가나·한자를 시스템 명조체로 잇는다 */
+    html[lang='ja'] {
+      --font-title: 'Hahmlet', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+      --font-ui: 'Hahmlet', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+      --font-body: 'Gowun Batang', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif;
+      --font-dial: 'Noto Sans KR', 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif;
+    }
+    html[lang='zh-CN'] {
+      --font-title: 'Hahmlet', 'Songti SC', 'Noto Serif SC', 'Noto Serif CJK SC', 'SimSun', serif;
+      --font-ui: 'Hahmlet', 'Songti SC', 'Noto Serif SC', 'SimSun', serif;
+      --font-body: 'Gowun Batang', 'Songti SC', 'Noto Serif SC', 'Noto Serif CJK SC', 'SimSun', serif;
+      --font-dial: 'Noto Sans KR', 'PingFang SC', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif;
+    }
+    html[lang='zh-TW'] {
+      --font-title: 'Hahmlet', 'Songti TC', 'Noto Serif TC', 'Noto Serif CJK TC', 'PMingLiU', serif;
+      --font-ui: 'Hahmlet', 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
+      --font-body: 'Gowun Batang', 'Songti TC', 'Noto Serif TC', 'Noto Serif CJK TC', 'PMingLiU', serif;
+      --font-dial: 'Noto Sans KR', 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', sans-serif;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -34,6 +60,9 @@
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
     }
+
+    /* 번역 적용 전 화면 깜빡임 방지 (i18n.js가 곧바로 해제) */
+    html[data-i18n-pending] body { visibility: hidden; }
 
     body {
       margin: 0;
@@ -49,8 +78,8 @@
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(6, 13, 24, .88);
+      z-index: 40;
+      background: rgba(15, 34, 49, .9);
       -webkit-backdrop-filter: blur(10px);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid rgba(201, 161, 90, .22);
@@ -59,7 +88,7 @@
     .topbar-inner {
       max-width: 900px;
       margin: 0 auto;
-      padding: 10px 16px;
+      padding: 9px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -72,9 +101,18 @@
       color: var(--gold-b);
       text-decoration: none;
       white-space: nowrap;
+      flex: none;
     }
     .brand:hover, .brand:focus-visible { color: #fff3cf; }
 
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      min-width: 0;
+      margin-left: auto;
+    }
     .nav {
       display: flex;
       flex-wrap: wrap;
@@ -115,16 +153,143 @@
     }
     .nav a:focus-visible,
     .brand:focus-visible,
-    .to-top:focus-visible {
+    .to-top:focus-visible,
+    .lang-circle:focus-visible,
+    .credit a:focus-visible {
       outline: 2px solid var(--jade);
       outline-offset: 2px;
+    }
+
+    /* ── 동그란 언어 선택 버튼 (본편과 같은 모양) ────────────── */
+    .lang-item { position: relative; flex: none; display: flex; }
+    .lang-circle {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      color: rgba(222, 246, 255, .9);
+      background: rgba(4, 20, 36, .72);
+      border: 1px solid rgba(188, 233, 255, .34);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .08);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      -webkit-tap-highlight-color: transparent;
+      font-family: var(--font-title);
+      transition: color .22s ease, background .22s ease, border-color .22s ease, box-shadow .22s ease;
+    }
+    .lang-circle:hover {
+      color: #f4fcff;
+      border-color: rgba(188, 233, 255, .74);
+      background: rgba(10, 44, 70, .82);
+    }
+    .lang-circle[aria-expanded='true'] {
+      color: #f4fcff;
+      border-color: rgba(188, 233, 255, .8);
+      background: rgba(10, 44, 70, .9);
+      box-shadow: 0 0 16px rgba(84, 187, 255, .32), 0 5px 16px rgba(0, 0, 0, .3);
+    }
+    #langCode {
+      display: block;
+      font: 700 13px/1 var(--font-title);
+      letter-spacing: .04em;
+      transform: translateY(.5px);
+    }
+    .lang-pop {
+      position: absolute;
+      top: calc(100% + 11px);
+      right: 0;
+      z-index: 80;
+      display: grid;
+      gap: 2px;
+      min-width: 152px;
+      padding: 6px;
+      color: #def6ff;
+      background: linear-gradient(180deg, rgba(10, 40, 60, .88), rgba(3, 16, 28, .94));
+      border: 1px solid rgba(188, 233, 255, .36);
+      border-radius: 16px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .08);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2);
+      backdrop-filter: blur(18px) saturate(1.2);
+      transform-origin: top right;
+      animation: hudPopIn .18s ease-out both;
+    }
+    .lang-pop::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      right: 16px;
+      width: 10px;
+      height: 10px;
+      transform: rotate(45deg);
+      background: rgba(9, 34, 52, .92);
+      border-left: 1px solid rgba(188, 233, 255, .36);
+      border-top: 1px solid rgba(188, 233, 255, .36);
+      border-radius: 2px 0 0 0;
+      pointer-events: none;
+    }
+    @keyframes hudPopIn {
+      from { opacity: 0; transform: translateY(-6px) scale(.96); }
+      to { opacity: 1; transform: none; }
+    }
+    .lang-pop[hidden] { display: none; }
+    .lang-pop button {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 36px;
+      padding: 0 11px 0 7px;
+      border: 0;
+      border-radius: 10px;
+      background: none;
+      color: rgba(214, 240, 252, .85);
+      cursor: pointer;
+      font: 500 12.5px/1 var(--font-title);
+      text-align: left;
+      white-space: nowrap;
+      transition: background .18s ease, color .18s ease;
+    }
+    .lang-pop button b {
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 25px;
+      border-radius: 8px;
+      border: 1px solid rgba(188, 233, 255, .18);
+      background: rgba(188, 233, 255, .1);
+      font: 700 10.5px/1 var(--font-title);
+      letter-spacing: .05em;
+    }
+    .lang-pop button:hover,
+    .lang-pop button:focus-visible {
+      color: #f4fcff;
+      background: rgba(167, 222, 247, .14);
+    }
+    .lang-pop button:focus-visible { outline: 2px solid #a7def7; outline-offset: -2px; }
+    .lang-pop button.active,
+    .lang-pop button[aria-pressed='true'] {
+      color: #04202a;
+      background: linear-gradient(#d7f6ff, #86c1da);
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(84, 187, 255, .3);
+    }
+    .lang-pop button.active b,
+    .lang-pop button[aria-pressed='true'] b {
+      border-color: rgba(4, 32, 42, .22);
+      background: rgba(4, 32, 42, .12);
+      color: #04202a;
     }
 
     /* ── 제목 띠 ─────────────────────────────────────────── */
     .intro-head {
       max-width: 900px;
       margin: 0 auto;
-      padding: 36px 20px 24px;
+      padding: 32px 20px 4px;
       text-align: center;
     }
     .eyebrow {
@@ -135,14 +300,20 @@
       letter-spacing: .32em;
       color: var(--jade);
     }
+    html[lang='en'] .eyebrow { letter-spacing: .18em; }
+    html[lang='zh-CN'] .eyebrow, html[lang='zh-TW'] .eyebrow { letter-spacing: .24em; }
     .intro-head h1 {
       margin: 10px 0 0;
       font-family: var(--font-title);
       font-weight: 400;
       font-size: clamp(30px, 7vw, 46px);
       letter-spacing: .08em;
-      color: #f5e7c6;
+      color: var(--name);
     }
+    html[lang='en'] .intro-head h1,
+    html[lang='zh-CN'] .intro-head h1,
+    html[lang='zh-TW'] .intro-head h1,
+    html[lang='ja'] .intro-head h1 { letter-spacing: .03em; }
     .intro-head h1::after {
       content: "";
       display: block;
@@ -152,32 +323,149 @@
       background: linear-gradient(90deg, transparent, var(--gold), transparent);
     }
     .lede {
-      margin: 14px 0 0;
+      margin: 13px 0 0;
       font-size: 15px;
       color: var(--mist);
     }
 
-    /* ── 세로 뷰어 ───────────────────────────────────────── */
-    .viewer {
+    /* ══ 등장인물 ═══════════════════════════════════════════ */
+    .chars {
       width: 100%;
       max-width: 900px;
       margin: 0 auto;
-      line-height: 0;
-      background: #0f2231;
     }
-    .viewer img {
+    .char {
+      padding-top: 34px;
+      text-align: center;
+    }
+    .char-name {
+      margin: 0;
+      font-family: var(--font-title);
+      font-weight: 400;
+      font-size: clamp(38px, 6.4vw, 58px);
+      line-height: 1.2;
+      letter-spacing: .12em;
+      color: var(--name);
+    }
+    html[lang='en'] .char-name,
+    html[lang='zh-CN'] .char-name,
+    html[lang='zh-TW'] .char-name,
+    html[lang='ja'] .char-name { letter-spacing: .04em; }
+    .char-role {
+      margin: 4px 0 0;
+      font-family: var(--font-ui);
+      font-weight: 500;
+      font-size: clamp(14px, 2.3vw, 21px);
+      letter-spacing: .02em;
+      color: var(--role);
+    }
+    .char-desc {
+      width: calc(100% - 72px);
+      max-width: 828px;
+      margin: 16px auto 0;
+      padding: 13px 22px;
+      background: var(--cream);
+      color: var(--desc-ink);
+      border-radius: 12px;
+      font-family: var(--font-dial);
+      font-weight: 600;
+      font-size: clamp(14px, 2.3vw, 21px);
+      line-height: 1.78;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    .char-desc > span { display: block; }
+    .char-art {
       display: block;
       width: 100%;
       height: auto;
-      margin: 0;
+      margin-top: 28px;
       border: 0;
     }
+
+    /* 다섯 시절의 얼굴 */
+    .faces {
+      margin-top: 44px;
+      text-align: center;
+    }
+    .faces-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      margin: 0;
+      font-family: var(--font-title);
+      font-weight: 400;
+      font-size: clamp(19px, 2.8vw, 26px);
+      letter-spacing: .14em;
+      color: var(--name);
+    }
+    html[lang='en'] .faces-title,
+    html[lang='zh-CN'] .faces-title,
+    html[lang='zh-TW'] .faces-title,
+    html[lang='ja'] .faces-title { letter-spacing: .04em; }
+    .faces-title::before,
+    .faces-title::after {
+      content: "";
+      flex: 1 1 0;
+      min-width: 16px;
+      max-width: 200px;
+      height: 1px;
+      background: rgba(201, 161, 90, .48);
+    }
+    .faces-title > span { white-space: nowrap; }
+    .tiles {
+      list-style: none;
+      margin: 20px auto 0;
+      padding: 0;
+      width: calc(100% - 72px);
+      display: grid;
+    }
+    .tiles-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .tiles-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; margin-top: 17px; }
+    .tiles img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 0;
+    }
+    .tile-label {
+      display: inline-block;
+      margin-top: 9px;
+      padding: 3px 14px 4px;
+      background: var(--cream);
+      color: var(--desc-ink);
+      border-radius: 8px;
+      font-family: var(--font-dial);
+      font-weight: 700;
+      font-size: clamp(11px, 2.05vw, 19px);
+      line-height: 1.35;
+      letter-spacing: .02em;
+      white-space: nowrap;
+    }
+
+    .char-ju { margin-top: 44px; }
+    .char-bae { margin-top: 40px; }
+
+    .credit {
+      margin: 46px 0 0;
+      text-align: center;
+    }
+    .credit a {
+      color: #e7c586;
+      font-family: var(--font-title);
+      font-size: clamp(17px, 2.7vw, 24px);
+      letter-spacing: .04em;
+      text-decoration: none;
+      transition: color .18s ease;
+    }
+    .credit a:hover { color: #fff3cf; text-decoration: underline; text-underline-offset: 4px; }
 
     /* ── 하단 이동 ───────────────────────────────────────── */
     .page-foot {
       max-width: 900px;
-      margin: 0 auto;
-      padding: 36px 20px calc(72px + env(safe-area-inset-bottom, 0px));
+      margin: 42px auto 0;
+      padding: 32px 20px calc(72px + env(safe-area-inset-bottom, 0px));
       text-align: center;
       border-top: 1px solid rgba(201, 161, 90, .16);
     }
@@ -193,24 +481,21 @@
       justify-content: center;
       gap: 10px;
     }
-    .foot-nav a {
-      font-size: 14.5px;
-      padding: 10px 20px;
-    }
+    .foot-nav a { font-size: 14.5px; padding: 10px 20px; }
 
     /* ── 맨 위로 버튼 ────────────────────────────────────── */
     .to-top {
       position: fixed;
       right: max(14px, env(safe-area-inset-right, 0px));
       bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      z-index: 30;
+      z-index: 50;
       display: inline-flex;
       align-items: center;
       gap: 5px;
       padding: 10px 16px;
       border-radius: 999px;
       border: 1px solid rgba(111, 214, 184, .45);
-      background: rgba(9, 32, 47, .88);
+      background: rgba(9, 32, 47, .9);
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
       box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
@@ -225,27 +510,35 @@
       transform: translateY(8px);
       transition: opacity .25s ease, transform .25s ease, visibility .25s ease, background .18s ease;
     }
-    .to-top.show {
-      opacity: 1;
-      visibility: visible;
-      transform: none;
-    }
-    .to-top:hover {
-      background: rgba(58, 168, 143, .35);
-      border-color: rgba(111, 214, 184, .8);
-      color: #ffffff;
-    }
+    .to-top.show { opacity: 1; visibility: visible; transform: none; }
+    .to-top:hover { background: rgba(58, 168, 143, .35); border-color: rgba(111, 214, 184, .8); color: #ffffff; }
 
-    @media (max-width: 420px) {
+    @media (max-width: 600px) {
+      .brand { display: none; }
       .topbar-inner { padding: 8px 12px; gap: 8px; }
-      .brand { font-size: 14px; }
+      .topbar-right { gap: 8px; }
       .nav { gap: 6px; }
       .nav a { padding: 6px 11px; font-size: 12.5px; }
-      .intro-head { padding: 28px 16px 18px; }
+      .lang-circle { width: 40px; height: 40px; }
+      .intro-head { padding: 26px 16px 2px; }
+      .char { padding-top: 26px; }
+      .char-desc { width: calc(100% - 32px); padding: 11px 14px; }
+      .char-art { margin-top: 20px; }
+      .faces { margin-top: 34px; }
+      .faces-title { gap: 10px; }
+      .tiles { width: calc(100% - 32px); margin-top: 14px; }
+      .tiles-2 { gap: 10px; }
+      .tiles-3 { gap: 8px; margin-top: 12px; }
+      .tile-label { margin-top: 6px; padding: 2px 8px 3px; border-radius: 6px; }
+      .char-ju { margin-top: 30px; }
+      .char-bae { margin-top: 26px; }
+      .credit { margin-top: 32px; }
+      .page-foot { margin-top: 28px; padding: 26px 16px calc(70px + env(safe-area-inset-bottom, 0px)); }
     }
     @media (max-width: 360px) {
-      .topbar-inner .brand { display: none; }
-      .topbar .nav { flex-wrap: nowrap; width: 100%; justify-content: space-between; }
+      .nav a { padding: 6px 9px; font-size: 12px; }
+      .tile-label { font-size: 10px; padding: 2px 6px 3px; }
+      html[lang='en'] .tile-label { font-size: 9px; letter-spacing: 0; }
     }
   </style>
 </head>
@@ -253,54 +546,167 @@
 
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="./">심청 · 등장인물</a>
-      <nav class="nav" aria-label="상단 이동">
-        <a href="./prologue.html">프롤로그 보기</a>
-        <a class="home" href="../">심청이 홈페이지</a>
-      </nav>
+      <a class="brand" href="./" data-i18n="ch.brand">심청 · 등장인물</a>
+      <div class="topbar-right">
+        <nav class="nav" aria-label="상단 이동" data-i18n-aria-label="nav.top">
+          <a href="./prologue.html" data-i18n="nav.prologue">프롤로그 보기</a>
+          <a class="home" href="../" data-i18n="nav.home">심청이 홈페이지</a>
+        </nav>
+        <div class="lang-item" id="langItem">
+          <button id="langBtn" class="lang-circle" type="button" aria-label="언어 선택" data-i18n-aria-label="lang.group" aria-expanded="false" aria-controls="langSwitch">
+            <span id="langCode" lang="ko">KO</span>
+          </button>
+          <div class="lang-pop" id="langSwitch" role="group" aria-label="언어 선택" data-i18n-aria-label="lang.group" hidden>
+            <button type="button" data-lang="ko" lang="ko" aria-pressed="true"><b>KO</b><span>한국어</span></button>
+            <button type="button" data-lang="en" lang="en" aria-pressed="false"><b>EN</b><span>English</span></button>
+            <button type="button" data-lang="ja" lang="ja" aria-pressed="false"><b>JA</b><span>日本語</span></button>
+            <button type="button" data-lang="zh-CN" lang="zh-CN" aria-pressed="false"><b>CH</b><span>简体中文</span></button>
+            <button type="button" data-lang="zh-TW" lang="zh-TW" aria-pressed="false"><b>TW</b><span>繁體中文</span></button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
   <main>
     <div class="intro-head">
-      <p class="eyebrow">심청 · 수중궁전 이야기</p>
-      <h1>등장인물</h1>
-      <p class="lede">심청의 다섯 시절, 그리고 곁을 지키는 이들.</p>
+      <p class="eyebrow" data-i18n="story">심청 · 수중궁전 이야기</p>
+      <h1 data-i18n="ch.h1">등장인물</h1>
+      <p class="lede" data-i18n="ch.lede">심청의 다섯 시절, 그리고 곁을 지키는 이들.</p>
     </div>
 
-    <div class="viewer" aria-label="등장인물 소개">
-      <img src="./characters.png" width="900" height="4009"
-           alt="등장인물 소개 — 심청(영아기·유아기·소년기·청소년기·청년기), 주자헌, 배석교"
-           fetchpriority="high" decoding="async">
+    <div class="chars">
+
+      <section class="char char-sim" aria-labelledby="simName">
+        <h2 class="char-name" id="simName" data-i18n="ch.simName">심청</h2>
+        <p class="char-role" data-i18n="ch.simRole">토끼 수인 · 힐틸 왕국 왕자</p>
+        <p class="char-desc">
+          <span data-i18n="ch.simDesc1">매주 월요일 편지를 보내며</span>
+          <span data-i18n="ch.simDesc2">아버지의 답장을 기다리는 눈치많은 아기토끼</span>
+        </p>
+        <img class="char-art" src="./img/char-simcheong-main.webp" width="900" height="503"
+             alt="흰 보자기에 싸여 두 손에 안긴 아기 토끼 심청" data-i18n-alt="ch.altSim"
+             fetchpriority="high" decoding="async">
+      </section>
+
+      <section class="faces" aria-labelledby="facesTitle">
+        <h2 class="faces-title" id="facesTitle"><span data-i18n="ch.faces">다섯 시절의 얼굴</span></h2>
+        <ul class="tiles tiles-2">
+          <li>
+            <img src="./img/char-simcheong-infant.webp" width="405" height="305"
+                 alt="흰 보자기에 싸여 노란 고무젖꼭지를 문 영아기 심청" data-i18n-alt="ch.altInfant"
+                 loading="lazy" decoding="async">
+            <span class="tile-label" data-i18n="ch.ageInfant">영아기</span>
+          </li>
+          <li>
+            <img src="./img/char-simcheong-toddler.webp" width="405" height="305"
+                 alt="양손을 뻗어 웃는 유아기 심청" data-i18n-alt="ch.altToddler"
+                 loading="lazy" decoding="async">
+            <span class="tile-label" data-i18n="ch.ageToddler">유아기</span>
+          </li>
+        </ul>
+        <ul class="tiles tiles-3">
+          <li>
+            <img src="./img/char-simcheong-boy.webp" width="265" height="333"
+                 alt="남색 한복을 입고 정면을 바라보는 소년기 심청" data-i18n-alt="ch.altBoy"
+                 loading="lazy" decoding="async">
+            <span class="tile-label" data-i18n="ch.ageBoy">소년기</span>
+          </li>
+          <li>
+            <img src="./img/char-simcheong-teen.webp" width="266" height="333"
+                 alt="가슴에 손을 얹은 청소년기 심청" data-i18n-alt="ch.altTeen"
+                 loading="lazy" decoding="async">
+            <span class="tile-label" data-i18n="ch.ageTeen">청소년기</span>
+          </li>
+          <li>
+            <img src="./img/char-simcheong-adult.webp" width="265" height="333"
+                 alt="금빛 왕관을 쓰고 턱을 괴고 미소 짓는 청년기 심청" data-i18n-alt="ch.altAdult"
+                 loading="lazy" decoding="async">
+            <span class="tile-label" data-i18n="ch.ageAdult">청년기</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="char char-ju" aria-labelledby="juName">
+        <h2 class="char-name" id="juName" data-i18n="ch.juName">주자헌</h2>
+        <p class="char-role" data-i18n="ch.juRole">해달 수인 · 궁중 신하</p>
+        <p class="char-desc">
+          <span data-i18n="ch.juDesc1">능글맞은 입담과 빠른 눈치로, 심청을 '도련님'이라 부르며</span>
+          <span data-i18n="ch.juDesc2">그 곁의 일상을 돌보는 궁중 신하</span>
+        </p>
+        <img class="char-art" src="./img/char-jujaheon.webp" width="900" height="503"
+             alt="둥근 안경을 쓰고 짙은 붉은 도포를 입은 해달 수인 주자헌" data-i18n-alt="ch.altJu"
+             loading="lazy" decoding="async">
+      </section>
+
+      <section class="char char-bae" aria-labelledby="baeName">
+        <h2 class="char-name" id="baeName" data-i18n="ch.baeName">배석교</h2>
+        <p class="char-role" data-i18n="ch.baeRole">거북이 수인 · 파도 왕국 장군</p>
+        <p class="char-desc">
+          <span data-i18n="ch.baeDesc1">과묵하고 묵직한 충성을 지녔으며,</span>
+          <span data-i18n="ch.baeDesc2">말보다 행동이 앞서는 파도 왕국의 장군</span>
+        </p>
+        <img class="char-art" src="./img/char-baeseokgyo.webp" width="900" height="503"
+             alt="짙은 초록 옷을 입고 정면을 바라보는 거북이 수인 배석교" data-i18n-alt="ch.altBae"
+             loading="lazy" decoding="async">
+      </section>
+
+      <p class="credit"><a href="https://x.com/allsii_82" target="_blank" rel="noopener">X: @allsii_82</a></p>
     </div>
 
     <footer class="page-foot">
-      <p class="fin">이야기 속에서 다시 만나요.</p>
-      <nav class="nav foot-nav" aria-label="하단 이동">
-        <a href="./prologue.html">프롤로그 보기</a>
-        <a class="home" href="../">심청이 홈페이지</a>
+      <p class="fin" data-i18n="ch.fin">이야기 속에서 다시 만나요.</p>
+      <nav class="nav foot-nav" aria-label="하단 이동" data-i18n-aria-label="nav.bottom">
+        <a href="./prologue.html" data-i18n="nav.prologue">프롤로그 보기</a>
+        <a class="home" href="../" data-i18n="nav.home">심청이 홈페이지</a>
       </nav>
     </footer>
   </main>
 
-  <a class="to-top" id="toTop" href="#top">↑ 맨 위로</a>
+  <a class="to-top" id="toTop" href="#top" data-i18n="toTop">↑ 맨 위로</a>
 
   <script>
     (function () {
-      var btn = document.getElementById('toTop');
-      if (!btn) return;
-      var ticking = false;
-      function update() {
-        btn.classList.toggle('show', (window.pageYOffset || document.documentElement.scrollTop) > 480);
-        ticking = false;
+      // 동그란 언어 버튼: 누르면 유리 팝오버를 열고, 바깥 클릭·Esc·선택 시 닫는다.
+      var langBtn = document.getElementById('langBtn');
+      var langPop = document.getElementById('langSwitch');
+      function setLangPop(open) {
+        if (!langPop || !langBtn) return;
+        langPop.hidden = !open;
+        langBtn.setAttribute('aria-expanded', String(open));
       }
-      window.addEventListener('scroll', function () {
-        if (!ticking) {
-          ticking = true;
-          window.requestAnimationFrame(update);
-        }
-      }, { passive: true });
-      update();
+      if (langBtn && langPop) {
+        langBtn.addEventListener('click', function () { setLangPop(langPop.hidden); });
+        langPop.addEventListener('click', function (e) {
+          if (e.target.closest && e.target.closest('button[data-lang]')) setLangPop(false);
+        });
+        document.addEventListener('pointerdown', function (e) {
+          if (!e.target.closest || !e.target.closest('.lang-item')) setLangPop(false);
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !langPop.hidden) {
+            setLangPop(false);
+            langBtn.focus();
+          }
+        });
+      }
+
+      // 맨 위로 버튼
+      var top = document.getElementById('toTop');
+      if (top) {
+        var ticking = false;
+        var update = function () {
+          top.classList.toggle('show', (window.pageYOffset || document.documentElement.scrollTop) > 480);
+          ticking = false;
+        };
+        window.addEventListener('scroll', function () {
+          if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(update);
+          }
+        }, { passive: true });
+        update();
+      }
     })();
   </script>
 </body>
