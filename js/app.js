@@ -3237,7 +3237,7 @@
     {
       id: '382',
       title: '삼백 여든 두 번째 소식(여덟해의 편지)',
-      img: 'assets/simcheong-letter-382.webp',
+      img: 'assets/simcheong-letter-382.webp?v=2',
       alt: '또박또박 적은 심청의 편지가 담긴 누런 한지 편지지와 붉은 낙관 세 개',
       body: `아버지, 청입니다.
 삼백 여든 두 번째 소식을 전합니다.
