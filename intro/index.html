@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>심청 · 수중궁전 이야기 — 인트로</title>
+  <meta name="description" content="심청 · 수중궁전 이야기 인트로. 프롤로그와 등장인물을 보고 본편 홈페이지로 이동합니다.">
+  <meta name="theme-color" content="#060d18">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;500;600;700&family=Song+Myung&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060d18;
+      --ink: #e9e2d0;
+      --mist: #9db7bd;
+      --jade: #6fd6b8;
+      --gold: #c9a15a;
+      --gold-b: #f0d794;
+      --font-title: 'Song Myung', 'Hahmlet', 'Gowun Batang', serif;
+      --font-ui: 'Hahmlet', 'Gowun Batang', serif;
+      --font-body: 'Gowun Batang', 'Hahmlet', serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(120% 55% at 50% -8%, rgba(111, 214, 184, .16), transparent 62%),
+        radial-gradient(90% 45% at 50% 108%, rgba(201, 161, 90, .1), transparent 66%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      line-height: 1.65;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: calc(40px + env(safe-area-inset-top, 0px)) 20px calc(44px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ── 머리말 ──────────────────────────────────────────── */
+    .hub-head {
+      text-align: center;
+      margin-bottom: 26px;
+    }
+    .eyebrow {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .32em;
+      color: var(--jade);
+    }
+    .hub-head h1 {
+      margin: 10px 0 0;
+      font-family: var(--font-title);
+      font-weight: 400;
+      font-size: clamp(40px, 10vw, 64px);
+      letter-spacing: .12em;
+      line-height: 1.2;
+      color: #f5e7c6;
+    }
+    .hub-head h1::after {
+      content: "";
+      display: block;
+      width: 72px;
+      height: 1px;
+      margin: 16px auto 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .lede {
+      margin: 14px 0 0;
+      font-size: 15px;
+      color: var(--mist);
+    }
+
+    /* ── 배너 ────────────────────────────────────────────── */
+    .banner {
+      display: block;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(201, 161, 90, .38);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, .48);
+      line-height: 0;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .banner img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 0;
+    }
+    .banner:hover {
+      transform: translateY(-2px);
+      border-color: rgba(240, 215, 148, .75);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, .55);
+    }
+    .banner:focus-visible,
+    .card:focus-visible,
+    .home-link:focus-visible {
+      outline: 2px solid var(--jade);
+      outline-offset: 3px;
+    }
+
+    /* ── 카드 ────────────────────────────────────────────── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 24px 22px 20px;
+      border-radius: 16px;
+      border: 1px solid rgba(111, 214, 184, .24);
+      background: linear-gradient(160deg, rgba(13, 42, 58, .9), rgba(8, 22, 36, .94));
+      color: inherit;
+      text-decoration: none;
+      overflow: hidden;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), var(--jade), transparent 85%);
+      opacity: .7;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(111, 214, 184, .62);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, .45);
+    }
+    .card-kicker {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .24em;
+      color: var(--jade);
+    }
+    .card-title {
+      margin-top: 6px;
+      font-family: var(--font-title);
+      font-size: 28px;
+      letter-spacing: .08em;
+      line-height: 1.3;
+      color: #f5e7c6;
+    }
+    .card-desc {
+      flex: 1;
+      margin: 10px 0 18px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: var(--mist);
+    }
+    .card-go {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-ui);
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gold-b);
+    }
+    .card-go .arrow {
+      transition: transform .2s ease;
+    }
+    .card:hover .card-go .arrow {
+      transform: translateX(4px);
+    }
+
+    /* ── 홈페이지 링크 ───────────────────────────────────── */
+    .home-row {
+      margin-top: 22px;
+      text-align: center;
+    }
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 161, 90, .55);
+      background: rgba(125, 95, 44, .22);
+      color: var(--gold-b);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: .02em;
+      text-decoration: none;
+      transition: background .18s ease, border-color .18s ease, color .18s ease;
+    }
+    .home-link:hover {
+      background: rgba(201, 161, 90, .3);
+      border-color: rgba(240, 215, 148, .85);
+      color: #fff6dc;
+    }
+
+    .foot {
+      margin: 30px 0 0;
+      text-align: center;
+      font-size: 12.5px;
+      letter-spacing: .12em;
+      color: rgba(157, 183, 189, .7);
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: calc(30px + env(safe-area-inset-top, 0px)) 16px calc(36px + env(safe-area-inset-bottom, 0px)); }
+      .hub-head { margin-bottom: 20px; }
+      .lede { font-size: 14px; }
+      .cards { grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
+      .card { padding: 20px 18px 18px; }
+      .card-title { font-size: 24px; }
+      .banner { border-radius: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <header class="hub-head">
+      <p class="eyebrow">심청 · 수중궁전 이야기</p>
+      <h1>심청</h1>
+      <p class="lede">전래동화와 수중궁전, 조선 궁궐과 심해의 물방울이 어우러진 이야기</p>
+    </header>
+
+    <a class="banner" href="../" aria-label="심청이 홈페이지로 이동">
+      <img src="./banner.png" width="1920" height="360"
+           alt="더 재밌게 즐기려면 홈페이지 클릭" decoding="async">
+    </a>
+
+    <nav class="cards" aria-label="인트로 메뉴">
+      <a class="card" href="./prologue.html">
+        <span class="card-kicker">세로 웹툰</span>
+        <span class="card-title">프롤로그</span>
+        <span class="card-desc">파도 왕국에 불어온 소문, 그리고 보물 상자 속에서 발견된 핏덩이. 심청의 이야기가 시작되는 곳.</span>
+        <span class="card-go">프롤로그 보기 <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+      <a class="card" href="./characters.html">
+        <span class="card-kicker">인물 소개</span>
+        <span class="card-title">등장인물</span>
+        <span class="card-desc">영아기부터 청년기까지 심청의 다섯 시절, 그리고 곁을 지키는 주자헌과 배석교.</span>
+        <span class="card-go">등장인물 보기 <span class="arrow" aria-hidden="true">→</span></span>
+      </a>
+    </nav>
+
+    <div class="home-row">
+      <a class="home-link" href="../">심청이 홈페이지로 이동 <span aria-hidden="true">→</span></a>
+    </div>
+
+    <p class="foot">심청 · 수중궁전 이야기</p>
+  </div>
+
+</body>
+</html>

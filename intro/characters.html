@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>등장인물 — 심청 · 수중궁전 이야기</title>
+  <meta name="description" content="심청 · 수중궁전 이야기 등장인물 소개. 심청의 다섯 시절, 주자헌, 배석교.">
+  <meta name="theme-color" content="#060d18">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@400;500;600;700&family=Song+Myung&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #060d18;
+      --sea: #0a2b3d;
+      --ink: #e9e2d0;
+      --mist: #9db7bd;
+      --jade: #6fd6b8;
+      --jade-2: #3aa88f;
+      --gold: #c9a15a;
+      --gold-b: #f0d794;
+      --font-title: 'Song Myung', 'Hahmlet', 'Gowun Batang', serif;
+      --font-ui: 'Hahmlet', 'Gowun Batang', serif;
+      --font-body: 'Gowun Batang', 'Hahmlet', serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* ── 상단 바 ─────────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(6, 13, 24, .88);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(201, 161, 90, .22);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    .topbar-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      font-family: var(--font-title);
+      font-size: 15px;
+      letter-spacing: .04em;
+      color: var(--gold-b);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand:hover, .brand:focus-visible { color: #fff3cf; }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .nav a {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(111, 214, 184, .38);
+      background: rgba(10, 43, 61, .55);
+      color: #dff3ec;
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      letter-spacing: .01em;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background .18s ease, border-color .18s ease, color .18s ease;
+    }
+    .nav a:hover {
+      background: rgba(58, 168, 143, .28);
+      border-color: rgba(111, 214, 184, .75);
+      color: #ffffff;
+    }
+    .nav a.home {
+      border-color: rgba(201, 161, 90, .5);
+      background: rgba(125, 95, 44, .2);
+      color: var(--gold-b);
+    }
+    .nav a.home:hover {
+      background: rgba(201, 161, 90, .28);
+      border-color: rgba(240, 215, 148, .8);
+      color: #fff6dc;
+    }
+    .nav a:focus-visible,
+    .brand:focus-visible,
+    .to-top:focus-visible {
+      outline: 2px solid var(--jade);
+      outline-offset: 2px;
+    }
+
+    /* ── 제목 띠 ─────────────────────────────────────────── */
+    .intro-head {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 36px 20px 24px;
+      text-align: center;
+    }
+    .eyebrow {
+      margin: 0;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .32em;
+      color: var(--jade);
+    }
+    .intro-head h1 {
+      margin: 10px 0 0;
+      font-family: var(--font-title);
+      font-weight: 400;
+      font-size: clamp(30px, 7vw, 46px);
+      letter-spacing: .08em;
+      color: #f5e7c6;
+    }
+    .intro-head h1::after {
+      content: "";
+      display: block;
+      width: 64px;
+      height: 1px;
+      margin: 16px auto 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .lede {
+      margin: 14px 0 0;
+      font-size: 15px;
+      color: var(--mist);
+    }
+
+    /* ── 세로 뷰어 ───────────────────────────────────────── */
+    .viewer {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 0;
+      background: #0f2231;
+    }
+    .viewer img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0;
+      border: 0;
+    }
+
+    /* ── 하단 이동 ───────────────────────────────────────── */
+    .page-foot {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 36px 20px calc(72px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      border-top: 1px solid rgba(201, 161, 90, .16);
+    }
+    .fin {
+      margin: 0 0 20px;
+      font-size: 14px;
+      letter-spacing: .1em;
+      color: var(--mist);
+    }
+    .foot-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .foot-nav a {
+      font-size: 14.5px;
+      padding: 10px 20px;
+    }
+
+    /* ── 맨 위로 버튼 ────────────────────────────────────── */
+    .to-top {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right, 0px));
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 30;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(111, 214, 184, .45);
+      background: rgba(9, 32, 47, .88);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+      color: #e6f6f0;
+      font-family: var(--font-ui);
+      font-size: 13.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      text-decoration: none;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: opacity .25s ease, transform .25s ease, visibility .25s ease, background .18s ease;
+    }
+    .to-top.show {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+    }
+    .to-top:hover {
+      background: rgba(58, 168, 143, .35);
+      border-color: rgba(111, 214, 184, .8);
+      color: #ffffff;
+    }
+
+    @media (max-width: 420px) {
+      .topbar-inner { padding: 8px 12px; gap: 8px; }
+      .brand { font-size: 14px; }
+      .nav { gap: 6px; }
+      .nav a { padding: 6px 11px; font-size: 12.5px; }
+      .intro-head { padding: 28px 16px 18px; }
+    }
+    @media (max-width: 360px) {
+      .topbar-inner .brand { display: none; }
+      .topbar .nav { flex-wrap: nowrap; width: 100%; justify-content: space-between; }
+    }
+  </style>
+</head>
+<body id="top">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./">심청 · 등장인물</a>
+      <nav class="nav" aria-label="상단 이동">
+        <a href="./prologue.html">프롤로그 보기</a>
+        <a class="home" href="../">심청이 홈페이지</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro-head">
+      <p class="eyebrow">심청 · 수중궁전 이야기</p>
+      <h1>등장인물</h1>
+      <p class="lede">심청의 다섯 시절, 그리고 곁을 지키는 이들.</p>
+    </div>
+
+    <div class="viewer" aria-label="등장인물 소개">
+      <img src="./characters.png" width="900" height="4009"
+           alt="등장인물 소개 — 심청(영아기·유아기·소년기·청소년기·청년기), 주자헌, 배석교"
+           fetchpriority="high" decoding="async">
+    </div>
+
+    <footer class="page-foot">
+      <p class="fin">이야기 속에서 다시 만나요.</p>
+      <nav class="nav foot-nav" aria-label="하단 이동">
+        <a href="./prologue.html">프롤로그 보기</a>
+        <a class="home" href="../">심청이 홈페이지</a>
+      </nav>
+    </footer>
+  </main>
+
+  <a class="to-top" id="toTop" href="#top">↑ 맨 위로</a>
+
+  <script>
+    (function () {
+      var btn = document.getElementById('toTop');
+      if (!btn) return;
+      var ticking = false;
+      function update() {
+        btn.classList.toggle('show', (window.pageYOffset || document.documentElement.scrollTop) > 480);
+        ticking = false;
+      }
+      window.addEventListener('scroll', function () {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(update);
+        }
+      }, { passive: true });
+      update();
+    })();
+  </script>
+</body>
+</html>
