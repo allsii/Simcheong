@@ -3222,7 +3222,7 @@
     {
       id: '1',
       title: '첫번째 소식(첫해의 편지)',
-      img: 'assets/simcheong-letter-1.webp',
+      img: 'assets/simcheong-letter-1.webp?v=2',
       alt: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
       lead: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
       body: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
