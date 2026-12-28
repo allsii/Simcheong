@@ -327,9 +327,9 @@
     }
 
     /* ══ 만화 본문 (세로 웹툰) ═══════════════════════════════
-       PC(720px 이상): 900px 설계 폭 기준으로 컷 위에 HTML 박스를 절대 배치.
-       모바일(719px 이하): 모든 글 상자를 그림 아래 흐름 배치로 바꿔
-       그림을 가리지 않고 글자가 잘리지 않게 한다. */
+       900px 설계 폭 기준 cqw 비율로 컷 위에 HTML 박스를 절대 배치한다.
+       PC·모바일 모두 같은 구도를 쓰며, 박스 크기·위치도 원본 웹툰(prologue.png)과
+       같은 비율로 고정한다. 번역문이 길면 fitPrologue()가 글자 크기만 미세 조정한다. */
     .comic {
       position: relative;
       width: 100%;
@@ -344,24 +344,32 @@
       position: relative;
       z-index: 3;
       margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
       background: #fff;
       color: var(--box-ink);
-      border: 2px solid var(--box-line);
+      border: max(1px, .222cqw) solid var(--box-line);
       text-align: center;
       font-family: var(--font-body);
       font-weight: 400;
+      font-size: calc(var(--fs, 2.44cqw) * var(--tfit, 1));
+      line-height: var(--lh, 1.46);
       word-break: keep-all;
       overflow-wrap: break-word;
     }
-    .nbox > span { display: block; }
+    .nbox > span { display: block; flex: none; }
     .nbox > span.gap { height: .62em; }
 
+    /* 크기·높이는 원본 웹툰(prologue.png) 흰 박스 실측값(900px 기준 ÷ 9 = cqw) */
     .a {
       width: 53.33cqw;
+      height: 21.44cqw;
       margin: 4.5cqw auto 0;
       padding: 5.6cqw 6.2cqw;
-      font-size: 3.33cqw;
-      line-height: 1.46;
+      --fs: 3.33cqw;
+      --lh: 1.46;
     }
 
     .cut {
@@ -386,31 +394,34 @@
     .cut1 { margin-top: 21.7cqw; }
     .cap {
       position: absolute;
-      left: 1%;
-      top: 88%;
-      width: 42%;
+      left: .25%;
+      top: 90.2%;
+      width: 33.67cqw;
+      height: 13cqw;
       padding: 2.5cqw 2.6cqw;
-      font-size: 2.44cqw;
-      line-height: 1.46;
+      --fs: 2.44cqw;
+      --lh: 1.46;
     }
 
     /* 컷 2 — 황제 앞에 선 장수 */
     .b {
       width: 72.22cqw;
+      height: 19.44cqw;
       margin: 24.7cqw auto 0;
       padding: 3.3cqw 4.9cqw;
-      font-size: 2.89cqw;
-      line-height: 1.46;
+      --fs: 2.89cqw;
+      --lh: 1.46;
     }
     .cut2 { margin-top: 19.1cqw; }
     .c {
       position: absolute;
-      right: -2%;
+      right: -2.9%;
       top: 42.8%;
-      width: 39.5%;
+      width: 40.2%;
+      height: 16cqw;
       padding: 2.44cqw 2.9cqw;
-      font-size: 2.44cqw;
-      line-height: 1.5;
+      --fs: 2.44cqw;
+      --lh: 1.5;
     }
 
     /* 말풍선 — 흰 타원 + 꼬리, 대사체 */
@@ -428,42 +439,46 @@
       padding: .9em 1.15em;
       background: #fff;
       color: var(--box-ink);
-      border: 3px solid var(--box-line);
+      border: max(1px, .333cqw) solid var(--box-line);
       border-radius: 999px;
       text-align: center;
       font-family: var(--font-dial);
       font-weight: 600;
+      font-size: calc(var(--fs) * var(--tfit, 1));
       line-height: 1.28;
       letter-spacing: -.01em;
       word-break: keep-all;
       overflow-wrap: anywhere;
     }
-    .bub > span { display: block; }
+    .bub > span { display: block; white-space: nowrap; }
     .bub::after {
       content: "";
       position: absolute;
       width: 1.25em;
       height: 1.25em;
       background: #fff;
-      border-top: 3px solid var(--box-line);
-      border-right: 3px solid var(--box-line);
+      border-top: max(1px, .333cqw) solid var(--box-line);
+      border-right: max(1px, .333cqw) solid var(--box-line);
       pointer-events: none;
     }
-    .bub1 { --cx: 18.5%; --cy: 97.2%; --mw: 44%; font-size: 4cqw; padding: 1.5em 1.5em; }
+    /* 크기·여백은 원본 웹툰 말풍선 실측값에 맞춤(bub1 327×203, bub2 263×172, bub3 143×112, bub4 95×73 @900) */
+    .bub1 { --cx: 18.5%; --cy: 97.2%; --mw: 44%; --fs: 4.8cqw; padding: 1.64em 1.95em; }
     .bub1::after { top: -0.62em; right: 17%; transform: rotate(-45deg); }
-    .bub2 { --cx: 12.4%; --cy: 47.7%; --mw: 35%; font-size: 2.9cqw; padding: 1.15em 1.35em; }
+    .bub2 { --cx: 12.4%; --cy: 47.7%; --mw: 35%; --fs: 3.6cqw; padding: 1.92em 2.02em; }
     .bub2::after { right: 4%; bottom: -0.62em; transform: rotate(70deg); }
-    .bub3 { --cx: 50%; --cy: 14.5%; --mw: 24%; font-size: 3cqw; padding: .95em 1.25em; }
+    .bub3 { --cx: 50%; --cy: 14.5%; --mw: 24%; --fs: 3.2cqw; padding: 1.2em 1.07em; }
     .bub3::after { left: calc(50% - .625em); bottom: -0.62em; transform: rotate(135deg); }
-    .bub4 { --cx: 50%; --cy: 14.5%; --mw: 19%; font-size: 2.25cqw; padding: .8em 1.2em; border-width: 2.5px; }
-    .bub4::after { bottom: -0.62em; left: calc(50% - .5em); transform: rotate(135deg); width: 1em; height: 1em; border-width: 2.5px; }
+    .bub4 { --cx: 50%; --cy: 14.5%; --mw: 19%; --fs: 2.25cqw; padding: 1.04em .85em; border-width: max(1px, .278cqw); }
+    .bub4::after { bottom: -0.62em; left: calc(50% - .5em); transform: rotate(135deg); width: 1em; height: 1em; border-width: max(1px, .278cqw); }
 
     .c2 {
-      width: 60cqw;
-      margin: 37.4cqw auto 0;
+      width: 60.11cqw;
+      height: 21.89cqw;
+      /* 원본 웹툰의 박스처럼 살짝 오른쪽(중심 470.5/900)에 놓는다 */
+      margin: 37.4cqw 0 0 22.22cqw;
       padding: 2.4cqw 4cqw;
-      font-size: 2.44cqw;
-      line-height: 1.5;
+      --fs: 2.44cqw;
+      --lh: 1.5;
     }
 
     /* 컷 3 — 전폭, 보물 상자 */
@@ -472,19 +487,21 @@
       position: absolute;
       left: 8.9%;
       top: -4.6%;
-      width: 37.8%;
+      width: 37.9%;
+      height: 12.56cqw;
       padding: 2.4cqw 3.6cqw;
-      font-size: 2.56cqw;
-      line-height: 1.48;
+      --fs: 2.56cqw;
+      --lh: 1.48;
     }
     .e {
       position: absolute;
       left: 56.9%;
       top: 89.9%;
-      width: 35.6%;
+      width: 35.67%;
+      height: 12.56cqw;
       padding: 2.4cqw 3.4cqw;
-      font-size: 2.56cqw;
-      line-height: 1.48;
+      --fs: 2.56cqw;
+      --lh: 1.48;
     }
 
     /* 컷 4 — 뚜껑을 열고 비단을 헤치는 손 */
@@ -496,10 +513,11 @@
       position: absolute;
       left: 60.5%;
       top: 78.4%;
-      width: 41.5%;
+      width: 42.26%;
+      height: 11.44cqw;
       padding: 2.2cqw 3.3cqw;
-      font-size: 2.33cqw;
-      line-height: 1.48;
+      --fs: 2.33cqw;
+      --lh: 1.48;
     }
 
     /* 컷 6 — 전폭, 아기를 들어 올림 */
@@ -508,10 +526,11 @@
       position: absolute;
       left: 32.8%;
       top: 86%;
-      width: 37%;
+      width: 34.56%;
+      height: 19.44cqw;
       padding: 2.2cqw 3.6cqw;
-      font-size: 2.33cqw;
-      line-height: 1.4;
+      --fs: 2.33cqw;
+      --lh: 1.4;
     }
 
     /* 컷 7·8 — 바둥거리는 아기 */
@@ -747,87 +766,12 @@
       .nav a { padding: 6px 9px; font-size: 12px; }
     }
 
-    /* ── 모바일: 컷·글 분리 흐름 배치 (그림을 가리지 않음) ───── */
+    /* ── 모바일: 컷·글 배치는 PC와 같은 cqw 비율을 그대로 쓴다 ─────
+       (글 상자를 그림 아래로 내리던 흐름 배치 규칙은 제거했다)
+       좁은 화면에서 손볼 것은 상단 바와 에필로그 영문 박자 최소 크기뿐이다. */
     @media (max-width: 719.98px) {
-      .nbox {
-        font-size: 14.5px;
-        line-height: 1.62;
-        padding: 12px 16px;
-      }
-      .a, .b, .c2 {
-        width: auto;
-        margin: 16px 14px 0;
-      }
-      .a { margin-top: 16px; font-size: 15px; }
-
-      .cut,
-      .cut:not(.full) {
-        width: 100%;
-        margin-top: 16px;
-        border: 0;
-      }
-      .cut:not(.full) {
-        width: calc(100% - 20px);
-        border: 2px solid #000;
-      }
-      .cut1 { margin-top: 18px; }
-      .cut2 { margin-top: 14px; }
-      .cut3 { margin-top: 20px; }
-      .cut4 { margin-top: 26px; }
-      .cut5 { margin-top: 8px; }
-      .cut6 { margin-top: 14px; }
-      .cut7 { margin-top: 22px; }
-      .cut8 { margin-top: 8px; }
-
-      .cap, .c, .d, .e, .f, .g {
-        position: static;
-        width: auto;
-        left: auto;
-        right: auto;
-        top: auto;
-        margin: 10px 10px 0;
-        font-size: 14px;
-        line-height: 1.6;
-        padding: 11px 14px;
-      }
-
-      .bub {
-        position: relative;
-        left: auto;
-        top: auto;
-        transform: none;
-        display: flex;
-        width: fit-content;
-        max-width: none;
-        padding: 10px 22px;
-        margin: 14px 12px 0;
-        border-width: 2px;
-        font-size: 16px;
-        line-height: 1.3;
-      }
-      .bub1, .bub2 { margin-right: auto; }
-      .bub3, .bub4 { margin-left: auto; margin-right: auto; }
-      .bub::after {
-        width: 12px;
-        height: 12px;
-        border-width: 2px;
-        top: -7px;
-        bottom: auto;
-        left: 26px;
-        right: auto;
-        transform: rotate(-45deg);
-      }
-      .bub.bub3::after, .bub.bub4::after { left: calc(50% - 6px); right: auto; transform: rotate(-45deg); }
-      .bub.bub2::after { top: -7px; bottom: auto; left: 26px; right: auto; transform: rotate(-45deg); }
-
-      .outro { margin-top: 4px; }
       .turn-line { font-size: 16.5px; padding: 0 18px; }
       .fade { height: 84px; margin-top: 10px; }
-      .sfx1 { top: 7%; }
-      .sfx2 { top: 22%; }
-      .sfx3 { top: 42%; }
-      .sfx4 { top: 38%; }
-      .sfx5 { top: 28%; }
 
       /* 에필로그 캔버스는 모바일에서도 웹툰과 같은 비례 배치를 유지한다 */
       html[lang='en'] .vbox {
@@ -1092,16 +1036,107 @@
           }
         }
       }
-      if (window.SIM_I18N && window.SIM_I18N.onChange) {
-        window.SIM_I18N.onChange(function () { window.requestAnimationFrame(fitEpilogue); });
+
+      // 앞부분(컷 1~8) 독백 박스·말풍선: 원본 웹툰과 같은 박스 크기·위치는 그대로 두고
+      // 번역문이 길 때만 글자 크기 배율(--tfit)을 줄여 박스 밖으로 넘치거나 잘리지 않게 맞춘다
+      function fitPrologue() {
+        var boxes = document.querySelectorAll('.comic .nbox');
+        for (var i = 0; i < boxes.length; i++) {
+          var box = boxes[i];
+          box.style.setProperty('--tfit', '1');
+          var measureBox = function () {
+            var cs = getComputedStyle(box);
+            var br = box.getBoundingClientRect();
+            var bl = parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+            var brr = parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight);
+            var bt = parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+            var bb = parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingBottom);
+            var availW = br.width - bl - brr;
+            var availH = br.height - bt - bb;
+            var needW = 0, minT = Infinity, maxB = -Infinity;
+            for (var j = 0; j < box.children.length; j++) {
+              var r = box.children[j].getBoundingClientRect();
+              if (r.width > needW) needW = r.width;
+              if (r.height > 0) {
+                if (r.top < minT) minT = r.top;
+                if (r.bottom > maxB) maxB = r.bottom;
+              }
+            }
+            return { availW: availW, availH: availH, needW: needW, needH: maxB - minT };
+          };
+          var fits = function (m) {
+            return m.needW <= m.availW + 0.02 && m.needH <= m.availH + 0.02;
+          };
+          var fitsAt = function (scale) {
+            box.style.setProperty('--tfit', String(scale));
+            return fits(measureBox());
+          };
+          if (!isFinite(measureBox().needH) || fitsAt(1)) {
+            box.style.setProperty('--tfit', '1');
+            continue;
+          }
+          // 줄바꿈 수가 갑자기 바뀌어도 과도하게 줄이지 않도록 이분 탐색으로 최대 배율을 찾는다
+          var lo = 0.25, hi = 1;
+          for (var k = 0; k < 12; k++) {
+            var mid = (lo + hi) / 2;
+            if (fitsAt(mid)) lo = mid; else hi = mid;
+          }
+          box.style.setProperty('--tfit', String(Math.floor(lo * 0.985 * 10000) / 10000));
+        }
+
+        var bubs = document.querySelectorAll('.comic .bub');
+        for (var b = 0; b < bubs.length; b++) {
+          var bub = bubs[b];
+          var span = bub.querySelector('span');
+          if (!span) continue;
+          var cs2 = getComputedStyle(bub);
+          var maxW = parseFloat(cs2.maxWidth);
+          if (cs2.maxWidth.indexOf('%') !== -1) {
+            var cb = bub.offsetParent || bub.parentElement;
+            maxW = maxW / 100 * cb.clientWidth;
+          }
+          if (!isFinite(maxW)) { bub.style.setProperty('--tfit', '1'); continue; }
+          var bdW = parseFloat(cs2.borderLeftWidth) + parseFloat(cs2.borderRightWidth);
+          var fitsBubAt = function (scale) {
+            bub.style.setProperty('--tfit', String(scale));
+            var c = getComputedStyle(bub);
+            var pad = parseFloat(c.paddingLeft) + parseFloat(c.paddingRight);
+            var tw = span.getBoundingClientRect().width;
+            return tw + pad + bdW <= maxW + 0.25;
+          };
+          if (fitsBubAt(1)) continue;
+          var loB = 0.25, hiB = 1;
+          for (var kb = 0; kb < 12; kb++) {
+            var midB = (loB + hiB) / 2;
+            if (fitsBubAt(midB)) loB = midB; else hiB = midB;
+          }
+          bub.style.setProperty('--tfit', String(Math.floor(loB * 0.985 * 10000) / 10000));
+        }
       }
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', fitEpilogue);
-      } else {
+
+      function fitAll() {
+        fitPrologue();
         fitEpilogue();
       }
-      window.addEventListener('load', fitEpilogue);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEpilogue);
+      function fitSoon() {
+        window.requestAnimationFrame(fitAll);
+        window.setTimeout(fitAll, 180);
+      }
+      if (window.SIM_I18N && window.SIM_I18N.onChange) {
+        window.SIM_I18N.onChange(fitSoon);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', fitSoon);
+      } else {
+        fitSoon();
+      }
+      window.addEventListener('load', fitSoon);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+      var fitRaf = 0;
+      window.addEventListener('resize', function () {
+        if (fitRaf) cancelAnimationFrame(fitRaf);
+        fitRaf = requestAnimationFrame(function () { fitRaf = 0; fitAll(); });
+      });
 
       // 맨 위로 버튼
       var top = document.getElementById('toTop');
