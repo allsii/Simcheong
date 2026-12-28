@@ -575,81 +575,90 @@
       background: linear-gradient(180deg, #050f19 0%, #050f19 12%, #1e2730 28%, #373f47 38%, #575e65 48%, #a5a8ac 65%, #e0e1e2 84%, #ffffff 100%);
     }
 
-    /* ══ 에필로그 — 흰 바탕, 자라나는 네 시절 ═══════════════════ */
+    /* ══ 에필로그 — 흰 바탕, 자라나는 네 시절 ═══════════════════
+       원본 웹툰(900×13000)의 y=8200~13000 구간을 900:4800 캔버스로 그대로 옮긴다.
+       그림 4명과 세로 독백 박스 6개는 build.py가 찍은 원본 좌표를 9로 나눈 cqw 값으로
+       절대 배치하므로 PC(900px)와 모바일(390·320px) 모두 웹툰과 같은 구도로 비례 축소된다. */
     .light-zone { background: #ffffff; }
     .epilogue {
       position: relative;
       width: 100%;
       max-width: 900px;
       margin: 0 auto;
+      aspect-ratio: 900 / 4800;
       container-type: inline-size;
+      overflow: hidden;
       background: #ffffff;
       color: #1b1b1f;
-      padding: .4cqw 0 8cqw;
     }
-    .age {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4cqw;
-      padding: 2.4cqw 5cqw;
-    }
-    .age + .age { margin-top: 1.6cqw; }
-    .age-art {
+    .ep-art {
+      position: absolute;
       display: block;
-      flex: none;
-      width: auto;
       height: auto;
-      max-width: 100%;
+      max-width: none;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
-    .art1 { height: 34cqw; }
-    .art2 { height: 40cqw; }
-    .art3 { height: 46cqw; }
-    .art4 { height: 52cqw; }
-    .vbcol {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 1.6cqw;
-      flex: 0 1 auto;
-      max-width: 42cqw;
-    }
+    /* 원본 PSD 레이어 좌표(900×13000): 유아기(455,8439) 소년기(-133,8820)
+       청소년기(165,9525) 청년기(-87,11433) — 캔버스 밖으로 나가는 부분은 overflow로 잘린다 */
+    .art1 { left: 50.556cqw; top: 26.556cqw; width: 47.778cqw; }
+    .art2 { left: -14.778cqw; top: 68.889cqw; width: 80.333cqw; }
+    .art3 { left: 18.333cqw; top: 147.222cqw; width: 117.333cqw; }
+    .art4 { left: -9.667cqw; top: 359.222cqw; width: 121.667cqw; }
+
     .vbox {
+      position: absolute;
+      z-index: 3;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: var(--gap, 0px);
       writing-mode: vertical-rl;
       text-orientation: mixed;
-      margin: 0;
-      max-height: 38cqw;
-      padding: 1.5cqw 1.2cqw;
+      padding: 0;
       background: #fff;
-      border: 2px solid var(--box-line);
+      border: max(1px, .222cqw) solid var(--box-line);
       color: var(--box-ink);
       font-family: var(--font-body);
-      font-size: 2.15cqw;
-      line-height: 1.6;
+      font-weight: 400;
+      font-size: calc(var(--fs) * var(--fit, 1));
+      line-height: 1;
       letter-spacing: .06em;
       text-align: center;
       word-break: keep-all;
     }
-    .vbox > span { display: block; }
+    .vbox > span { display: block; flex: none; white-space: nowrap; }
+
+    /* 원본 세로 독백 박스 좌표·크기(900px 기준) — --cx/--cy는 영문 가로 박스가 쓰는 중심 좌표 */
+    .vb1 { left: 16.111cqw; top: 9.444cqw; width: 15.222cqw; height: 43.889cqw; --fs: 2.889cqw; --cx: 23.722cqw; --cy: 31.389cqw; --mw: 30cqw; }
+    .vb2 { left: 71.222cqw; top: 92.667cqw; width: 16.111cqw; height: 54.889cqw; --fs: 3.444cqw; --cx: 79.278cqw; --cy: 120.111cqw; --mw: 21cqw; }
+    .vb3 { left: 5.556cqw; top: 220.222cqw; width: 24.333cqw; height: 71.667cqw; --fs: 3.778cqw; --gap: 5.222cqw; --cx: 17.722cqw; --cy: 256.056cqw; --mw: 29cqw; }
+    .vb4 { left: 67.111cqw; top: 320cqw; width: 22.444cqw; height: 58.111cqw; --fs: 3.667cqw; --gap: 4.63cqw; --cx: 78.333cqw; --cy: 349.056cqw; --mw: 22cqw; }
+    .vb5 { left: 6.778cqw; top: 362.444cqw; width: 23.556cqw; height: 62cqw; --fs: 3.333cqw; --cx: 18.556cqw; --cy: 393.444cqw; --mw: 28cqw; }
+    .vb6 { left: 44.222cqw; top: 480.222cqw; width: 15.111cqw; height: 45.111cqw; --fs: 3.333cqw; --cx: 51.778cqw; --cy: 502.778cqw; --mw: 28cqw; }
+
+    /* 영문(en)은 원래 박스와 같은 중심 좌표에서 가로쓰기 박스로 배치 */
     html[lang='en'] .vbox {
       writing-mode: horizontal-tb;
-      max-height: none;
-      max-width: 25cqw;
-      padding: 2.2cqw 2.4cqw;
+      display: block;
+      left: var(--cx);
+      top: var(--cy);
+      width: max-content;
+      height: auto;
+      max-width: var(--mw, 30cqw);
+      transform: translate(-50%, -50%);
+      padding: 1.4cqw 1.9cqw;
       font-size: 2.45cqw;
-      line-height: 1.55;
+      line-height: 1.42;
       letter-spacing: 0;
+      text-align: center;
+      word-break: normal;
+      overflow-wrap: break-word;
     }
-    .age-end {
-      display: flex;
-      justify-content: center;
-      padding: 4cqw 5cqw 0;
-    }
-    .vbox-end {
-      max-height: none;
-    }
-    html[lang='en'] .vbox-end { max-width: 46cqw; }
+    html[lang='en'] .vbox > span { display: inline; white-space: normal; }
 
     /* ── 하단 이동 ───────────────────────────────────────── */
     .page-foot {
@@ -820,39 +829,10 @@
       .sfx4 { top: 38%; }
       .sfx5 { top: 28%; }
 
-      .epilogue { padding: 4px 0 26px; }
-      .age {
-        gap: 10px;
-        justify-content: space-between;
-        padding: 18px 14px 6px;
-      }
-      .age + .age { margin-top: 8px; }
-      .age-art { height: auto; max-height: 300px; max-width: 52%; }
-      .art1 { max-height: 230px; }
-      .art4 { max-height: 320px; }
-      .vbcol { flex: 0 1 auto; min-width: 0; max-width: 52%; gap: 8px; }
-      .vbox {
-        max-height: 310px;
-        padding: 10px 8px;
-        font-size: 14.5px;
-        letter-spacing: .05em;
-      }
-      html[lang='en'] .vbcol {
-        flex-direction: column;
-        flex-wrap: nowrap;
-        align-items: center;
-        width: 44%;
-        max-width: 44%;
-      }
+      /* 에필로그 캔버스는 모바일에서도 웹툰과 같은 비례 배치를 유지한다 */
       html[lang='en'] .vbox {
-        max-height: none;
-        max-width: 100%;
-        padding: 10px 12px;
-        font-size: 13.8px;
-        line-height: 1.55;
-      }
-      .age-end {
-        padding: 18px 14px 6px;
+        font-size: max(2.45cqw, 10.5px);
+        padding: max(1.4cqw, 7px) max(1.9cqw, 9px);
       }
       .page-foot { padding: 28px 16px calc(70px + env(safe-area-inset-bottom, 0px)); }
     }
@@ -1005,50 +985,28 @@
         <div class="fade" aria-hidden="true"></div>
       </div>
     <section class="epilogue" aria-label="심청이 자라나는 네 시절" data-i18n-aria-label="pr.epiAria">
+      <!-- 원본 웹툰 에필로그(y 8200~13000)와 같은 좌표·크기·겹침 순서: 그림 4명 다음에 독백 박스 6개 -->
+      <img class="ep-art art1" src="./img/prologue-age1.webp" width="430" height="929"
+           alt="먹빛 남색 한복을 입은 유아기 심청" data-i18n-alt="pr.altAge1" loading="lazy" decoding="async">
+      <img class="ep-art art2" src="./img/prologue-age2.webp" width="723" height="1292"
+           alt="짙은 남색 도포를 입고 선 소년기 심청" data-i18n-alt="pr.altAge2" loading="lazy" decoding="async">
+      <img class="ep-art art3" src="./img/prologue-age3.webp" width="1056" height="1888"
+           alt="검푸른 옷을 입고 주먹을 쥔 청소년기 심청" data-i18n-alt="pr.altAge3" loading="lazy" decoding="async">
+      <img class="ep-art art4" src="./img/prologue-age4.webp" width="1095" height="1957"
+           alt="긴 은발을 풀어 내린 청년기 심청" data-i18n-alt="pr.altAge4" loading="lazy" decoding="async">
 
-      <div class="age age-1">
-        <img class="age-art art1" src="./img/prologue-age1.webp" width="430" height="929"
-             alt="먹빛 남색 한복을 입은 유아기 심청" data-i18n-alt="pr.altAge1" loading="lazy" decoding="async">
-        <div class="vbcol">
-          <p class="vbox"><span data-i18n="pr.v1">너는 항상 말이 많았다.</span></p>
-        </div>
-      </div>
-
-      <div class="age age-2">
-        <div class="vbcol">
-          <p class="vbox"><span data-i18n="pr.v2">입을 닫는 법을 가르쳤다.</span></p>
-        </div>
-        <img class="age-art art2" src="./img/prologue-age2.webp" width="723" height="1292"
-             alt="짙은 남색 도포를 입고 선 소년기 심청" data-i18n-alt="pr.altAge2" loading="lazy" decoding="async">
-      </div>
-
-      <div class="age age-3">
-        <img class="age-art art3" src="./img/prologue-age3.webp" width="1056" height="1888"
-             alt="검푸른 옷을 입고 주먹을 쥔 청소년기 심청" data-i18n-alt="pr.altAge3" loading="lazy" decoding="async">
-        <div class="vbcol">
-          <p class="vbox">
-            <span data-i18n="pr.v3a">목소리를 낼 때마다 겁을 주니</span>
-            <span data-i18n="pr.v3b">금방 나에게 복종했다.</span>
-          </p>
-        </div>
-      </div>
-
-      <div class="age age-4">
-        <div class="vbcol">
-          <p class="vbox">
-            <span data-i18n="pr.v4a">녀석은 약소국의 왕자답게</span>
-            <span data-i18n="pr.v4b">주제를 알았다.</span>
-          </p>
-          <p class="vbox"><span data-i18n="pr.v5">스무 해를 그렇게 잘 키워 줬다.</span></p>
-        </div>
-        <img class="age-art art4" src="./img/prologue-age4.webp" width="1095" height="1957"
-             alt="긴 은발을 풀어 내린 청년기 심청" data-i18n-alt="pr.altAge4" loading="lazy" decoding="async">
-      </div>
-
-      <div class="age-end">
-        <p class="vbox vbox-end"><span data-i18n="pr.v6">그렇게 생각했거늘...</span></p>
-      </div>
-
+      <p class="vbox vb1"><span data-i18n="pr.v1">너는 항상 말이 많았다.</span></p>
+      <p class="vbox vb2"><span data-i18n="pr.v2">입을 닫는 법을 가르쳤다.</span></p>
+      <p class="vbox vb3">
+        <span data-i18n="pr.v3a">목소리를 낼 때마다 겁을 주니</span>
+        <span data-i18n="pr.v3b">금방 나에게 복종했다.</span>
+      </p>
+      <p class="vbox vb4">
+        <span data-i18n="pr.v4a">녀석은 약소국의 왕자답게</span>
+        <span data-i18n="pr.v4b">주제를 알았다.</span>
+      </p>
+      <p class="vbox vb5"><span data-i18n="pr.v5">스무 해를 그렇게 잘 키워 줬다.</span></p>
+      <p class="vbox vb6"><span data-i18n="pr.v6">그렇게 생각했거늘...</span></p>
     </section>
 
     <footer class="page-foot">
@@ -1088,6 +1046,62 @@
           }
         });
       }
+
+      // 에필로그 세로 독백 박스: 번역문이 원본 박스 밖으로 넘치지 않게 글자 크기를 맞춘다
+      function fitEpilogue() {
+        var isEn = document.documentElement.getAttribute('lang') === 'en';
+        var boxes = document.querySelectorAll('.epilogue .vbox');
+        for (var i = 0; i < boxes.length; i++) {
+          var box = boxes[i];
+          box.style.setProperty('--fit', '1');
+          if (isEn) continue;
+          var measure = function () {
+            var cs = getComputedStyle(box);
+            var br = box.getBoundingClientRect();
+            var bl = parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+            var brr = parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight);
+            var bt = parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+            var bb = parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingBottom);
+            var minL = Infinity, maxR = -Infinity, minT = Infinity, maxB = -Infinity;
+            for (var j = 0; j < box.children.length; j++) {
+              var r = box.children[j].getBoundingClientRect();
+              if (!r.width || !r.height) continue;
+              if (r.left < minL) minL = r.left;
+              if (r.right > maxR) maxR = r.right;
+              if (r.top < minT) minT = r.top;
+              if (r.bottom > maxB) maxB = r.bottom;
+            }
+            return {
+              availW: br.width - bl - brr,
+              availH: br.height - bt - bb,
+              needW: maxR - minL,
+              needH: maxB - minT
+            };
+          };
+          var m = measure();
+          if (!isFinite(m.needW) || !isFinite(m.needH)) continue;
+          var ratio = Math.min(m.availW / m.needW, m.availH / m.needH);
+          // 자리가 남으면 원본 글자 크기의 최대 1.15배까지만 키우고, 모자라면 줄인다
+          var fit = ratio >= 1 ? Math.min(1.15, ratio * 0.985) : ratio * 0.985;
+          box.style.setProperty('--fit', fit.toFixed(4));
+          for (var k = 0; k < 6; k++) {
+            m = measure();
+            if (m.needW <= m.availW && m.needH <= m.availH) break;
+            fit *= Math.min(m.availW / m.needW, m.availH / m.needH) * 0.985;
+            box.style.setProperty('--fit', fit.toFixed(4));
+          }
+        }
+      }
+      if (window.SIM_I18N && window.SIM_I18N.onChange) {
+        window.SIM_I18N.onChange(function () { window.requestAnimationFrame(fitEpilogue); });
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', fitEpilogue);
+      } else {
+        fitEpilogue();
+      }
+      window.addEventListener('load', fitEpilogue);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitEpilogue);
 
       // 맨 위로 버튼
       var top = document.getElementById('toTop');
