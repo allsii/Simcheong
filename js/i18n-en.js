@@ -133,6 +133,7 @@ window.SIM_I18N.register("en", {
     "seasons.winter.label": "Winter",
     "play.aria": "Chat",
     "play.portalAria": "Father, may you live ten thousand years in health — Chat on CRACK (opens in a new window)",
+    "play.portalAriaCaveduck": "Father, may you live ten thousand years in health — Chat on Caveduck (opens in a new window)",
     "play.backNav": "Go back",
     "play.prev": "← To Festivals & Sights",
     "play.home": "To the entrance",

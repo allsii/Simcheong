@@ -133,6 +133,7 @@ window.SIM_I18N.register("ja", {
     "seasons.winter.label": "冬",
     "play.aria": "チャット",
     "play.portalAria": "父よ、万寿無疆であれ — CRACKでチャットする（新しいウィンドウで開く）",
+    "play.portalAriaCaveduck": "父よ、万寿無疆であれ — Caveduckでチャットする（新しいウィンドウで開く）",
     "play.backNav": "戻る",
     "play.prev": "← 祭り・名所へ",
     "play.home": "入口へ",

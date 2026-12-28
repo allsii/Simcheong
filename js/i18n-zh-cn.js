@@ -133,6 +133,7 @@ window.SIM_I18N.register("zh-CN", {
     "seasons.winter.label": "冬",
     "play.aria": "对话",
     "play.portalAria": "父亲，愿您万寿无疆 — 在 CRACK 上开始对话（在新窗口打开）",
+    "play.portalAriaCaveduck": "父亲，愿您万寿无疆 — 在 Caveduck 上开始对话（在新窗口打开）",
     "play.backNav": "返回",
     "play.prev": "← 回庆典·名胜",
     "play.home": "去入口",

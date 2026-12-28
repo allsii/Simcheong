@@ -14,6 +14,8 @@
   const MAP_H = 1300;
   const MAP_SY = MAP_H / 1000; // 1.3
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 하위 경로(caveduck/ 등)에서도 루트 자산(assets/…)을 찾도록 페이지가 미리 window.SIM_ROOT를 정할 수 있다(루트 페이지는 '').
+  const ROOT = typeof window.SIM_ROOT === 'string' ? window.SIM_ROOT : '';
 
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -2959,7 +2961,7 @@
     {
       label: '영아기',
       sub: '생후 10개월 무렵',
-      img: 'assets/simcheong-infant.png?v=infant3',
+      img: ROOT + 'assets/simcheong-infant.png?v=infant3',
       alt: '거북이 등껍질을 메고 노란 공갈젖꼭지를 물고 앉아 있는 아기 토끼 수인 심청',
       chips: ['생후 10개월 무렵', '은발 · 군청빛 눈', '호기심 많음'],
       look: '은빛 머리카락 끝이 점점 검게 물들고, 길고 복슬한 은빛 토끼 귀와 까만 끝의 솜꼬리가 보여요. 눈처럼 흰 살결에 발그레한 뺨, 크고 맑은 군청색 눈동자와 길다란 속눈썹. 웃을 때 보이는 작은 앞니가 위아래로 하나씩 있어요.',
@@ -2969,7 +2971,7 @@
     {
       label: '유아기',
       sub: '만 1~5세 무렵',
-      img: 'assets/simcheong-toddler.png',
+      img: ROOT + 'assets/simcheong-toddler.png',
       alt: '두 주먹을 볼에 대고 환하게 웃는 유아기 심청',
       chips: ['만 1~5세 무렵', '남색 한복', '장난기 한 뼘'],
       look: '머리카락이 한결 길어져 양쪽 끝을 남색 끈으로 묶었어요. 깃과 소매에 은은한 무늬가 들어간 남색 한복이 잘 어울리고, 커다란 군청빛 눈과 길게 늘어진 토끼 귀는 그대로예요.',
@@ -2979,7 +2981,7 @@
     {
       label: '소년기',
       sub: '만 6~12세 무렵',
-      img: 'assets/simcheong-boy.png?v=20261225',
+      img: ROOT + 'assets/simcheong-boy.png?v=20261225',
       alt: '두 손을 모으고 서 있는 소년기 심청',
       chips: ['만 6~12세 무렵', '남색 도포', '옳고 그름을 따짐'],
       look: '이목구비가 또렷해지고, 흰 속옷 위에 짙은 남색 도포를 곱게 입어요. 길어진 토끼 귀와 양갈래로 묶은 은발, 까맣게 물든 귀 끝이 인상적이지요.',
@@ -2989,7 +2991,7 @@
     {
       label: '청소년기',
       sub: '만 13~17세 무렵',
-      img: 'assets/simcheong-teen.png',
+      img: ROOT + 'assets/simcheong-teen.png',
       alt: '흰 한복을 입고 단정하게 서 있는 청소년기 심청',
       chips: ['만 13~17세 무렵', '흰 한복', '대금 · 활쏘기'],
       look: '어른의 키에 가까워지고, 흰 한복을 단정하게 차려입어요. 은빛 장발과 길게 뻗은 토끼 귀, 맑은 군청빛 눈빛이 한결 깊어졌지요.',
@@ -2999,7 +3001,7 @@
     {
       label: '청년기',
       sub: '성인이 된 뒤',
-      img: 'assets/simcheong-adult.png?v=20261226a',
+      img: ROOT + 'assets/simcheong-adult.png?v=20261226a',
       alt: '부드럽게 미소 짓는 청년기 심청',
       chips: ['성인이 된 뒤', '차분한 미소', '차분하고 신중함'],
       look: '어깨까지 흐르는 은빛 머리와 검은 끝의 귀, 남색과 흰빛이 어우러진 성인 도포. 눈매는 차분하고, 웃을 때의 미소는 한결 부드러워요.',
@@ -3018,7 +3020,7 @@
       name: '주자헌',
       role: '해달 수인 · 궁중 신하',
       kind: 'ju',
-      img: 'assets/jujaheon.png?v=20261225',
+      img: ROOT + 'assets/jujaheon.png?v=20261225',
       alt: '둥근 안경을 쓰고 흰 떡을 든 채 미소 짓는 해달 수인 주자헌의 상반신',
       chips: ['25세', '182cm', '가는 동그란 안경'],
       look: '연갈색 머리와 눈, 가느다란 눈매에 가는 둥근 안경이 잘 어울려요. 작고 둥근 해달 귀와 길고 매끈한 꼬리, 단정한 적갈색(밤색) 도포를 차려입고 손에는 흰 떡을 들고 있지요.',
@@ -3031,7 +3033,7 @@
       name: '배석교',
       role: '거북이 수인 · 파도 왕국 장군',
       kind: 'bae',
-      img: 'assets/baeseokgyo.png?v=20261228a',
+      img: ROOT + 'assets/baeseokgyo.png?v=20261228a',
       alt: '초록 두건과 군복을 갖추고 양손을 허리에 짚은 거북이 수인 배석교의 상반신',
       chips: ['42세', '198cm', '초록 두건 · 금색 어깨 장식'],
       look: '두툼한 골격과 굵은 근육, 구릿빛 피부. 검은 초록빛 머리와 짙은 눈썹, 수염 자국이 남아 있어요. 등껍질은 없어요. 앙증맞은 짧은 거북이 꼬리는 있지요. 금색 어깨 장식이 달린 짙은 초록빛 무복을 입지요.',
@@ -3222,7 +3224,7 @@
     {
       id: '1',
       title: '첫번째 소식(첫해의 편지)',
-      img: 'assets/simcheong-letter-1.webp?v=2',
+      img: ROOT + 'assets/simcheong-letter-1.webp?v=2',
       alt: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
       lead: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
       body: '형체를 알아볼 수 없을 만큼 젖고 검게 번진 첫 그림 편지',
@@ -3230,14 +3232,14 @@
     {
       id: 'toddler',
       title: '이백 서른 아홉 번째 소식(다섯해의 편지)',
-      img: 'assets/simcheong-letter-toddler.webp',
+      img: ROOT + 'assets/simcheong-letter-toddler.webp',
       alt: '연분홍빛 줄지에 붓·먹으로 동그랗게 그린 토끼·물고기 그림과 삐뚤빼뚤 쓴 아기 글씨 「아버ㅇ너재오새ㅇㅗㅍㄴ ㅣㄱㄱ거」',
       body: '아버ㅇ너재오새ㅇㅗㅍㄴ ㅣㄱㄱ거',
     },
     {
       id: '382',
       title: '삼백 여든 두 번째 소식(여덟해의 편지)',
-      img: 'assets/simcheong-letter-382.webp?v=2',
+      img: ROOT + 'assets/simcheong-letter-382.webp?v=2',
       alt: '또박또박 적은 심청의 편지가 담긴 누런 한지 편지지와 붉은 낙관 세 개',
       body: `아버지, 청입니다.
 삼백 여든 두 번째 소식을 전합니다.
@@ -3264,21 +3266,21 @@
     {
       id: '744',
       title: '칠백마흔 네번째 소식(열넷해의 편지)',
-      img: 'assets/simcheong-letter-744.webp',
+      img: ROOT + 'assets/simcheong-letter-744.webp',
       alt: '한지에 적은 심청의 편지 — 아버지, 저를 버리신 겁니까. 제가 미운겁니까 오신다면서 거짓말쟁이. 이제 편지는 안쓸겁니다. 아버지도 당해보십시오.',
       body: '아버지, 저를 버리신 겁니까. 제가 미운겁니까 오신다면서 거짓말쟁이. 이제 편지는 안쓸겁니다. 아버지도 당해보십시오.',
     },
     {
       id: '747',
       title: '칠백마흔 일흔번째 소식(열넷해의 편지)',
-      img: 'assets/simcheong-letter-747.webp',
+      img: ROOT + 'assets/simcheong-letter-747.webp',
       alt: '한지에 적은 심청의 편지 — 떼 써서 죄송합니다. 투정부리지 않겠습니다 안 데리러 와도 좋으니 답장만이라도 해주세요 보고싶습니다. 제발',
       body: '떼 써서 죄송합니다. 투정부리지 않겠습니다  안 데리러 와도 좋으니 답장만이라도 해주세요 보고싶습니다. 제발',
     },
     {
       id: '1000',
       title: '일천번째 소식(스무해의 편지)',
-      img: 'assets/simcheong-letter-1000.webp?v=3',
+      img: ROOT + 'assets/simcheong-letter-1000.webp?v=3',
       alt: '대부분이 불에 타 버려 「아버지」만 간신히 남아 있는 한지 편지',
       lead: '「아버지」라는 말만 남기고 대부분이 불에 타 버린 편지',
       body: '아버지\n\n(대부분이 불에 타 알아볼 수 없다.)',
@@ -4788,7 +4790,7 @@
     hubBgReady = true;
     if (!reduceMotion && hubFxActive()) drawHubSea(performance.now());
   };
-  hubBgImg.src = 'assets/depths-hub.webp';
+  hubBgImg.src = ROOT + 'assets/depths-hub.webp';
   hubWhaleBodyImg.onload = () => {
     hubWhaleReady = true;
     if (reduceMotion || hubFxActive()) drawHubWhale(performance.now());
@@ -4797,13 +4799,13 @@
     hubWhaleFinReady = true;
     if (reduceMotion || hubFxActive()) drawHubWhale(performance.now());
   };
-  hubWhaleBodyImg.src = 'assets/whale-hub-body.webp';
-  hubWhaleFinImg.src = 'assets/whale-hub-fin.webp';
+  hubWhaleBodyImg.src = ROOT + 'assets/whale-hub-body.webp';
+  hubWhaleFinImg.src = ROOT + 'assets/whale-hub-fin.webp';
   hubMaskImg.onload = () => {
     hubMaskReady = true;
     if (!reduceMotion && hubFxActive()) drawHubSea(performance.now());
   };
-  hubMaskImg.src = 'assets/hub-sea-mask.png';
+  hubMaskImg.src = ROOT + 'assets/hub-sea-mask.png';
 
   let hubFxResize = 0;
   window.addEventListener('resize', () => {

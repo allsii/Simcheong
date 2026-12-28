@@ -3,6 +3,7 @@
 전래동화와 수중궁전, 조선 궁궐과 심해의 물방울이 어우러진 인터랙티브 홈페이지입니다.
 
 - **배포 주소**: https://allsii.github.io/Simcheong/
+- **케이브덕용 페이지**: https://allsii.github.io/Simcheong/caveduck/ — 같은 홈페이지에서 ‘대화하기’(플레이 포털·noscript 링크·문구)만 케이브덕 캐릭터 페이지(https://caveduck.io/ko/characters/a13ee35f-3310-4c71-a1cd-4f649af5699a)로 연결한 판본입니다. `caveduck/index.html`은 루트 `index.html`을 바탕으로 만들며, `window.SIM_ROOT = '../'`로 루트의 `css/`·`js/`·`assets/`를 불러옵니다(루트 `index.html`·크랙 링크·크랙 로고는 그대로).
 - **구성**
   - `index.html` — 해수면 입구(터치하면 심해로 급강하 잠수) · 입구 허브 · 세계관 · 인물 · 수중궁전 안내도 · 축제·명소 · 플레이 포털 (장면 전환형)
   - `css/style.css` — 조선 궁궐 × 심해 수중궁전 스타일 (해수면 입구·물방울 허브·궁궐 안내도, 단청·비취·금박·한지 질감)
